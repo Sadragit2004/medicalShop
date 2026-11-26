@@ -7,4 +7,7 @@ app_name = "torob"
 urlpatterns = [
     path("products", torob_products_view, name="products"),
     path("products/", torob_products_view),
+
+
+    
 ]
