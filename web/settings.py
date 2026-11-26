@@ -49,7 +49,8 @@ INSTALLED_APPS = [
     'django_cleanup.apps.CleanupConfig',
     'django_celery_results',
     'django.contrib.sites',
-    'django.contrib.sitemaps'
+    'django.contrib.sitemaps',
+    'apps.torob.apps.TorobConfig'
 
 ]
 

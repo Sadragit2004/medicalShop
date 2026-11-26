@@ -47,6 +47,7 @@ urlpatterns = [
         gone_page,
         name='invalid_category_favorite_url'
     ),
+    path("torob/", include("apps.torob.urls")),
 
     # Sitemap & Robots
     path('sitemap.xml', index,
