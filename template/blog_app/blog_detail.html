@@ -1,3 +1,4 @@
+
 {% extends "main_template.html" %}
 {% load humanize %}
 
@@ -84,7 +85,6 @@
                 </div>
             </header>
 
-            {# ---------- رسانه شاخص: ویدیو اپارات در اولویت، در غیر این صورت تصویر شاخص ---------- #}
             {% if blog.aparat_video_id or video_embed_url or blog.video_url %}
                 <figure class="blog-video-wrapper mb-8" aria-label="ویدیو معرفی مقاله">
                     <div class="blog-video-frame">
@@ -326,13 +326,13 @@
 </main>
 
 <style>
-    /* ===== استایل محتوای مقاله ===== */
     .article-content {
         direction: rtl;
         font-size: 1.125rem;
         line-height: 2.1;
         text-align: justify;
         overflow-wrap: break-word;
+        min-width: 0;
     }
 
     .article-content p {
@@ -383,17 +383,51 @@
         text-decoration: underline;
     }
 
-    .article-content img,
-    .article-content video,
-    .article-content iframe {
-        max-width: 100%;
-        height: auto;
-        border-radius: .5rem;
-    }
-
+    /* Responsive article images */
     .article-content img {
         display: block;
-        margin: 1rem auto;
+        width: auto;
+        max-width: min(100%, 900px);
+        height: auto;
+        max-height: 620px;
+        object-fit: contain;
+        object-position: center;
+        margin: 2rem auto;
+        border-radius: 14px;
+        background: #f8fafc;
+        padding: 6px;
+        box-shadow: 0 4px 20px rgba(15, 23, 42, .07);
+    }
+
+    .dark .article-content img {
+        background: #1f2937;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, .2);
+    }
+
+    .article-content figure {
+        max-width: 100%;
+        margin: 2rem auto;
+        text-align: center;
+    }
+
+    .article-content figcaption {
+        margin-top: .75rem;
+        font-size: .875rem;
+        line-height: 1.8;
+        color: #6b7280;
+        text-align: center;
+    }
+
+    .article-content video,
+    .article-content iframe {
+        display: block;
+        width: 100%;
+        max-width: 900px;
+        aspect-ratio: 16 / 9;
+        height: auto;
+        margin: 2rem auto;
+        border: 0;
+        border-radius: 14px;
     }
 
     .article-content table {
@@ -402,6 +436,7 @@
         margin: 1.5rem 0;
         display: block;
         overflow-x: auto;
+        max-width: 100%;
     }
 
     .article-content th,
@@ -428,9 +463,46 @@
         .article-content {
             font-size: 1.25rem;
         }
+
+        .article-content img {
+            max-width: min(100%, 900px);
+            max-height: 680px;
+            margin-top: 2.5rem;
+            margin-bottom: 2.5rem;
+        }
     }
 
-    /* ===== استایل ویدیو شاخص (به جای تصویر شاخص) ===== */
+    @media (max-width: 768px) {
+        .article-content {
+            font-size: 1rem;
+            line-height: 2;
+            text-align: right;
+        }
+
+        .article-content img {
+            width: auto;
+            max-width: 100%;
+            max-height: 420px;
+            margin: 1.5rem auto;
+            border-radius: 10px;
+            padding: 3px;
+        }
+
+        .article-content figure {
+            margin: 1.5rem auto;
+        }
+
+        .article-content table {
+            font-size: .875rem;
+        }
+    }
+
+    @media (max-width: 480px) {
+        .article-content img {
+            max-height: 340px;
+        }
+    }
+
     .blog-video-wrapper {
         position: relative;
         margin: 0 0 2rem;
@@ -483,6 +555,7 @@
         .blog-video-wrapper {
             border-radius: .75rem;
         }
+
         .blog-video-caption {
             font-size: .72rem;
             padding: .5rem .75rem;
