@@ -84,6 +84,7 @@
                 </div>
             </header>
 
+            {# ---------- رسانه شاخص: ویدیو اپارات در اولویت، در غیر این صورت تصویر شاخص ---------- #}
             {% if blog.aparat_video_id or video_embed_url or blog.video_url %}
                 <figure class="blog-video-wrapper mb-8" aria-label="ویدیو معرفی مقاله">
                     <div class="blog-video-frame">
@@ -325,25 +326,17 @@
 </main>
 
 <style>
-    /* =====================================================
-       استایل‌های پایه متن مقاله
-       ===================================================== */
+    /* ===== استایل محتوای مقاله ===== */
     .article-content {
         direction: rtl;
-        width: 100%;
-        max-width: 100%;
-        min-width: 0;
         font-size: 1.125rem;
         line-height: 2.1;
         text-align: justify;
-        overflow-wrap: anywhere;
-        word-break: normal;
+        overflow-wrap: break-word;
     }
 
     .article-content p {
         margin: 0 0 1.25rem;
-        max-width: 100%;
-        line-height: 2.1;
     }
 
     .article-content h1,
@@ -357,8 +350,6 @@
         margin: 2rem 0 1rem;
         text-align: right;
         color: #111827;
-        max-width: 100%;
-        overflow-wrap: anywhere;
     }
 
     .article-content h1 { font-size: 2rem; }
@@ -392,6 +383,39 @@
         text-decoration: underline;
     }
 
+    .article-content img,
+    .article-content video,
+    .article-content iframe {
+        max-width: 100%;
+        height: auto;
+        border-radius: .5rem;
+    }
+
+    .article-content img {
+        display: block;
+        margin: 1rem auto;
+    }
+
+    .article-content table {
+        width: 100%;
+        border-collapse: collapse;
+        margin: 1.5rem 0;
+        display: block;
+        overflow-x: auto;
+    }
+
+    .article-content th,
+    .article-content td {
+        border: 1px solid #d1d5db;
+        padding: .6rem .9rem;
+        text-align: right;
+    }
+
+    .article-content th {
+        font-weight: 700;
+        background: rgba(156, 163, 175, .15);
+    }
+
     .article-content blockquote {
         margin: 1.5rem 0;
         padding: .75rem 1.25rem;
@@ -400,114 +424,17 @@
         border-radius: .5rem;
     }
 
-    /* =====================================================
-       عکس‌های داخل محتوا: دقیقاً همان سیاست عکس شاخص
-       (w-full h-auto rounded-xl object-cover)
-       ===================================================== */
-    .article-content img {
-        display: block !important;
-        width: 100% !important;
-        height: auto !important;
-        max-width: 100% !important;
-        object-fit: cover !important;
-        border-radius: 0.75rem !important; /* معادل rounded-xl */
-        margin: 1.5rem 0 !important;
-    }
-
-    /* اگر عکس داخل figure باشد، figure هم تمام‌عرض شود و حاشیه اضافی ندهد */
-    .article-content figure {
-        display: block !important;
-        width: 100% !important;
-        max-width: 100% !important;
-        margin: 1.5rem 0 !important;
-        text-align: center;
-    }
-
-    .article-content figure img {
-        margin: 0 auto !important;
-    }
-
-    .article-content figcaption {
-        margin-top: 0.75rem;
-        font-size: .875rem;
-        line-height: 1.8;
-        color: #6b7280;
-        text-align: center;
-    }
-
-    /* =====================================================
-       ویدیوها
-       ===================================================== */
-    .article-content video,
-    .article-content iframe {
-        display: block;
-        width: 100%;
-        max-width: 100%;
-        aspect-ratio: 16 / 9;
-        height: auto;
-        margin: 2rem auto;
-        border: 0;
-        border-radius: 0.75rem;
-    }
-
-    /* =====================================================
-       جدول‌ها
-       ===================================================== */
-    .article-content table {
-        display: block;
-        width: 100%;
-        max-width: 100%;
-        border-collapse: collapse;
-        margin: 1.5rem 0;
-        overflow-x: auto;
-        -webkit-overflow-scrolling: touch;
-    }
-
-    .article-content th,
-    .article-content td {
-        border: 1px solid #d1d5db;
-        padding: .6rem .9rem;
-        text-align: right;
-        white-space: nowrap;
-    }
-
-    .article-content th {
-        font-weight: 700;
-        background: rgba(156, 163, 175, .15);
-    }
-
-    /* =====================================================
-       ریسپانسیو
-       ===================================================== */
     @media (min-width: 1024px) {
         .article-content {
             font-size: 1.25rem;
         }
     }
 
-    @media (max-width: 768px) {
-        .article-content {
-            font-size: 1rem;
-            line-height: 2;
-            text-align: right;
-        }
-
-        .article-content img {
-            margin: 1rem 0 !important;
-        }
-
-        .article-content table {
-            font-size: .875rem;
-        }
-    }
-
-    /* =====================================================
-       ویدیو شاخص بالای مقاله
-       ===================================================== */
+    /* ===== استایل ویدیو شاخص (به جای تصویر شاخص) ===== */
     .blog-video-wrapper {
         position: relative;
         margin: 0 0 2rem;
-        border-radius: 0.75rem;
+        border-radius: 1rem;
         overflow: hidden;
         background: #0f172a;
         box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
@@ -543,7 +470,23 @@
         font-size: .8rem;
         color: #e5e7eb;
         background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
-        border-top: 1px solid rgba(255, 255, 255, 0.08);
+        border-top: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .blog-video-caption span {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    @media (max-width: 640px) {
+        .blog-video-wrapper {
+            border-radius: .75rem;
+        }
+        .blog-video-caption {
+            font-size: .72rem;
+            padding: .5rem .75rem;
+        }
     }
 </style>
 {% endblock %}
