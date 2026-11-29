@@ -1,4 +1,3 @@
-
 {% extends "main_template.html" %}
 {% load humanize %}
 
@@ -326,19 +325,25 @@
 </main>
 
 <style>
-    /* Article content */
+    /* =====================================================
+       استایل‌های پایه متن مقاله
+       ===================================================== */
     .article-content {
         direction: rtl;
         width: 100%;
+        max-width: 100%;
         min-width: 0;
         font-size: 1.125rem;
         line-height: 2.1;
         text-align: justify;
-        overflow-wrap: break-word;
+        overflow-wrap: anywhere;
+        word-break: normal;
     }
 
     .article-content p {
         margin: 0 0 1.25rem;
+        max-width: 100%;
+        line-height: 2.1;
     }
 
     .article-content h1,
@@ -352,6 +357,8 @@
         margin: 2rem 0 1rem;
         text-align: right;
         color: #111827;
+        max-width: 100%;
+        overflow-wrap: anywhere;
     }
 
     .article-content h1 { font-size: 2rem; }
@@ -385,19 +392,28 @@
         text-decoration: underline;
     }
 
-    /* All article images: show complete original image */
+    .article-content blockquote {
+        margin: 1.5rem 0;
+        padding: .75rem 1.25rem;
+        border-inline-start: 4px solid #3b82f6;
+        background: rgba(59, 130, 246, .08);
+        border-radius: .5rem;
+    }
+
+    /* =====================================================
+       تصاویر مقاله (دقیقاً مطابق صفحه محصول)
+       ===================================================== */
     .article-content img {
         display: block !important;
         width: auto !important;
         height: auto !important;
         max-width: 100% !important;
-        max-height: none !important;
-        object-fit: unset !important;
+        object-fit: contain !important;
         object-position: center !important;
-        margin: 28px auto !important;
-        padding: 0 !important;
-        border: 0 !important;
-        border-radius: 12px;
+        margin: 24px auto !important;
+        float: none !important;
+        box-sizing: border-box;
+        border-radius: 16px;
         box-shadow: 0 4px 18px rgba(0, 0, 0, 0.07);
     }
 
@@ -406,15 +422,12 @@
         width: 100%;
         max-width: 100%;
         height: auto;
-        margin: 28px auto;
+        margin: 24px auto;
         text-align: center;
+        box-sizing: border-box;
     }
 
     .article-content figure img {
-        width: auto !important;
-        height: auto !important;
-        max-width: 100% !important;
-        max-height: none !important;
         margin: 0 auto !important;
     }
 
@@ -430,7 +443,9 @@
         box-shadow: 0 4px 18px rgba(0, 0, 0, 0.2);
     }
 
-    /* Videos */
+    /* =====================================================
+       ویدیوها
+       ===================================================== */
     .article-content video,
     .article-content iframe {
         display: block;
@@ -443,14 +458,17 @@
         border-radius: 14px;
     }
 
-    /* Tables */
+    /* =====================================================
+       جدول‌های مقاله (با اسکرول افقی در موبایل)
+       ===================================================== */
     .article-content table {
+        display: block;
         width: 100%;
+        max-width: 100%;
         border-collapse: collapse;
         margin: 1.5rem 0;
-        display: block;
         overflow-x: auto;
-        max-width: 100%;
+        -webkit-overflow-scrolling: touch;
     }
 
     .article-content th,
@@ -458,6 +476,7 @@
         border: 1px solid #d1d5db;
         padding: .6rem .9rem;
         text-align: right;
+        white-space: nowrap;
     }
 
     .article-content th {
@@ -465,15 +484,9 @@
         background: rgba(156, 163, 175, .15);
     }
 
-    /* Blockquotes */
-    .article-content blockquote {
-        margin: 1.5rem 0;
-        padding: .75rem 1.25rem;
-        border-inline-start: 4px solid #3b82f6;
-        background: rgba(59, 130, 246, .08);
-        border-radius: .5rem;
-    }
-
+    /* =====================================================
+       واکنش‌گرایی (ریسپانسیو)
+       ===================================================== */
     @media (min-width: 1024px) {
         .article-content {
             font-size: 1.25rem;
@@ -489,13 +502,13 @@
 
         .article-content img {
             max-width: 100% !important;
-            max-height: none !important;
-            margin: 20px auto !important;
-            border-radius: 9px;
+            height: auto !important;
+            margin: 16px auto !important;
+            border-radius: 14px;
         }
 
         .article-content figure {
-            margin: 20px auto;
+            margin: 16px auto;
         }
 
         .article-content table {
@@ -503,7 +516,9 @@
         }
     }
 
-    /* Featured video */
+    /* =====================================================
+       ویدیو شاخص بالای مقاله
+       ===================================================== */
     .blog-video-wrapper {
         position: relative;
         margin: 0 0 2rem;
@@ -543,24 +558,7 @@
         font-size: .8rem;
         color: #e5e7eb;
         background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
-        border-top: 1px solid rgba(255, 255, 255, 0.06);
-    }
-
-    .blog-video-caption span {
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-    }
-
-    @media (max-width: 640px) {
-        .blog-video-wrapper {
-            border-radius: .75rem;
-        }
-
-        .blog-video-caption {
-            font-size: .72rem;
-            padding: .5rem .75rem;
-        }
+        border-top: 1px solid rgba(255, 255, 255, 0.08);
     }
 </style>
 {% endblock %}
