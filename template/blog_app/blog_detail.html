@@ -401,30 +401,26 @@
     }
 
     /* =====================================================
-       تصاویر مقاله (دقیقاً مطابق صفحه محصول)
+       عکس‌های داخل محتوا: دقیقاً همان سیاست عکس شاخص
+       (w-full h-auto rounded-xl object-cover)
        ===================================================== */
     .article-content img {
         display: block !important;
-        width: auto !important;
+        width: 100% !important;
         height: auto !important;
         max-width: 100% !important;
-        object-fit: contain !important;
-        object-position: center !important;
-        margin: 24px auto !important;
-        float: none !important;
-        box-sizing: border-box;
-        border-radius: 16px;
-        box-shadow: 0 4px 18px rgba(0, 0, 0, 0.07);
+        object-fit: cover !important;
+        border-radius: 0.75rem !important; /* معادل rounded-xl */
+        margin: 1.5rem 0 !important;
     }
 
+    /* اگر عکس داخل figure باشد، figure هم تمام‌عرض شود و حاشیه اضافی ندهد */
     .article-content figure {
-        display: block;
-        width: 100%;
-        max-width: 100%;
-        height: auto;
-        margin: 24px auto;
+        display: block !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        margin: 1.5rem 0 !important;
         text-align: center;
-        box-sizing: border-box;
     }
 
     .article-content figure img {
@@ -432,15 +428,11 @@
     }
 
     .article-content figcaption {
-        margin-top: 12px;
+        margin-top: 0.75rem;
         font-size: .875rem;
         line-height: 1.8;
         color: #6b7280;
         text-align: center;
-    }
-
-    .dark .article-content img {
-        box-shadow: 0 4px 18px rgba(0, 0, 0, 0.2);
     }
 
     /* =====================================================
@@ -455,11 +447,11 @@
         height: auto;
         margin: 2rem auto;
         border: 0;
-        border-radius: 14px;
+        border-radius: 0.75rem;
     }
 
     /* =====================================================
-       جدول‌های مقاله (با اسکرول افقی در موبایل)
+       جدول‌ها
        ===================================================== */
     .article-content table {
         display: block;
@@ -485,7 +477,7 @@
     }
 
     /* =====================================================
-       واکنش‌گرایی (ریسپانسیو)
+       ریسپانسیو
        ===================================================== */
     @media (min-width: 1024px) {
         .article-content {
@@ -501,14 +493,7 @@
         }
 
         .article-content img {
-            max-width: 100% !important;
-            height: auto !important;
-            margin: 16px auto !important;
-            border-radius: 14px;
-        }
-
-        .article-content figure {
-            margin: 16px auto;
+            margin: 1rem 0 !important;
         }
 
         .article-content table {
@@ -522,7 +507,7 @@
     .blog-video-wrapper {
         position: relative;
         margin: 0 0 2rem;
-        border-radius: 1rem;
+        border-radius: 0.75rem;
         overflow: hidden;
         background: #0f172a;
         box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
