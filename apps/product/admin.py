@@ -125,7 +125,7 @@ class CategoryAdmin(admin.ModelAdmin):
     )
 
     readonly_fields = ('image_preview',)
-    list_editable = ('isMain',)
+    list_editable = ('is_mainpage',)
 
     def image_preview(self, obj):
         if obj.image:
