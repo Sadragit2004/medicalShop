@@ -28,7 +28,13 @@ class BaseModel(models.Model):
 # دسته‌بندی (Category)
 # ========================
 class Category(BaseModel):
-    image = models.ImageField(upload_to='category/', verbose_name="تصویر", null=True, blank=True)
+    image = models.ImageField(
+        upload_to='category/',
+        verbose_name="تصویر",
+        null=True,
+        blank=True,
+    )
+
     parent = models.ForeignKey(
         'self',
         on_delete=models.CASCADE,
@@ -37,6 +43,12 @@ class Category(BaseModel):
         blank=True,
         related_name='children',
     )
+
+    is_mainpage = models.BooleanField(
+        default=False,
+        verbose_name="نمایش در صفحه اصلی",
+    )
+
     description = RichTextUploadingField(
         verbose_name="توضیحات محصول",
         config_name="special",

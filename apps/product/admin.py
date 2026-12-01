@@ -103,11 +103,10 @@ class RatingInline(admin.TabularInline):
 
 
 # ========================
-# ادمین کلاس‌ها
-# ========================
+# ادمین کلاس‌ها# ========================
 @admin.register(Category)
 class CategoryAdmin(admin.ModelAdmin):
-    list_display = ('title', 'parent', 'image_preview', 'isActive', 'createdAt')
+    list_display = ('title', 'parent', 'image_preview', 'isActive', 'is_mainpage', 'createdAt')
     list_filter = (IsActiveFilter, HasParentFilter)
     search_fields = ('title', 'slug')
     prepopulated_fields = {'slug': ('title',)}
@@ -116,7 +115,7 @@ class CategoryAdmin(admin.ModelAdmin):
 
     fieldsets = (
         ('اطلاعات اصلی', {
-            'fields': ('title', 'slug', 'parent', 'isActive','description')
+            'fields': ('title', 'slug', 'parent', 'isActive', 'is_mainpage', 'description')
         }),
         ('تصویر', {
             'fields': ('image', 'image_preview'),
@@ -128,20 +127,25 @@ class CategoryAdmin(admin.ModelAdmin):
 
     def image_preview(self, obj):
         if obj.image:
-            return format_html('<img src="{}" width="60" height="60" style="object-fit:cover;border-radius:8px;" />', obj.image.url)
+            return format_html(
+                '<img src="{}" width="60" height="60" style="object-fit:cover;border-radius:8px;" />',
+                obj.image.url
+            )
         return "بدون تصویر"
+
     image_preview.short_description = 'پیش‌نمایش'
 
     def make_active(self, request, queryset):
         updated = queryset.update(isActive=True)
         self.message_user(request, f'{updated} دسته‌بندی فعال شدند.')
+
     make_active.short_description = 'فعال کردن دسته‌بندی‌های انتخاب شده'
 
     def make_inactive(self, request, queryset):
         updated = queryset.update(isActive=False)
         self.message_user(request, f'{updated} دسته‌بندی غیرفعال شدند.')
-    make_inactive.short_description = 'غیرفعال کردن دسته‌بندی‌های انتخاب شده'
 
+    make_inactive.short_description = 'غیرفعال کردن دسته‌بندی‌های انتخاب شده'
 
 @admin.register(Brand)
 class BrandAdmin(admin.ModelAdmin):

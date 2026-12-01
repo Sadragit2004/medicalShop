@@ -68,8 +68,6 @@ def popular_brands(request):
         "product_app/brand/popular_brands.html",
         {"brands": brands},
     )
-
-
 def rich_categories(request):
     categories = cache.get(RICH_CATEGORIES_CACHE_KEY)
 
@@ -81,6 +79,7 @@ def rich_categories(request):
         categories = list(
             Category.objects.filter(
                 isActive=True,
+                is_mainpage=True,
                 parent__isnull=False,
                 parent__parent__isnull=True,
             ).annotate(
