@@ -106,7 +106,8 @@ class RatingInline(admin.TabularInline):
 # ادمین کلاس‌ها# ========================
 @admin.register(Category)
 class CategoryAdmin(admin.ModelAdmin):
-    list_display = ('title', 'parent', 'image_preview', 'isActive', 'is_mainpage', 'createdAt')
+    list_display = ('title', 'parent', 'image_preview', 'isActive', 'createdAt')
+    list_editable = ('title', 'parent', 'isActive')
     list_filter = (IsActiveFilter, HasParentFilter)
     search_fields = ('title', 'slug')
     prepopulated_fields = {'slug': ('title',)}
@@ -115,7 +116,7 @@ class CategoryAdmin(admin.ModelAdmin):
 
     fieldsets = (
         ('اطلاعات اصلی', {
-            'fields': ('title', 'slug', 'parent', 'isActive', 'is_mainpage', 'description')
+            'fields': ('title', 'slug', 'parent', 'isActive', 'description')
         }),
         ('تصویر', {
             'fields': ('image', 'image_preview'),
