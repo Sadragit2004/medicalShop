@@ -68,6 +68,8 @@ def popular_brands(request):
         "product_app/brand/popular_brands.html",
         {"brands": brands},
     )
+
+
 def rich_categories(request):
     categories = cache.get(RICH_CATEGORIES_CACHE_KEY)
 
@@ -79,7 +81,6 @@ def rich_categories(request):
         categories = list(
             Category.objects.filter(
                 isActive=True,
-                is_mainpage=True,
                 parent__isnull=False,
                 parent__parent__isnull=True,
             ).annotate(
@@ -91,7 +92,8 @@ def rich_categories(request):
             ).filter(
                 total_products__gt=0
             ).order_by(
-                "-total_products"
+                "-is_mainpage",
+                "-total_products",
             )[:10]
         )
 
@@ -106,7 +108,6 @@ def rich_categories(request):
         "product_app/category/popular_categories.html",
         {"categories": categories},
     )
-
 
 def latest_products(request):
     product_list = cache.get(LATEST_PRODUCTS_CACHE_KEY)

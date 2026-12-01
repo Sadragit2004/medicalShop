@@ -107,7 +107,7 @@ class RatingInline(admin.TabularInline):
 # ========================
 @admin.register(Category)
 class CategoryAdmin(admin.ModelAdmin):
-    list_display = ('title', 'parent', 'image_preview', 'isActive', 'createdAt')
+    list_display = ('title', 'parent', 'image_preview', 'isActive', 'createdAt','is_mainpage')
     list_filter = (IsActiveFilter, HasParentFilter)
     search_fields = ('title', 'slug')
     prepopulated_fields = {'slug': ('title',)}
