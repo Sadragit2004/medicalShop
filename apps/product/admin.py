@@ -116,7 +116,7 @@ class CategoryAdmin(admin.ModelAdmin):
 
     fieldsets = (
         ('اطلاعات اصلی', {
-            'fields': ('title', 'slug', 'parent', 'isActive','description')
+            'fields': ('title', 'slug', 'parent', 'isActive','description','is_mainpage')
         }),
         ('تصویر', {
             'fields': ('image', 'image_preview'),
