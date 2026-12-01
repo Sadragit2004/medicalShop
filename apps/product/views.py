@@ -81,19 +81,15 @@ def rich_categories(request):
         categories = list(
             Category.objects.filter(
                 isActive=True,
-                parent__isnull=False,
-                parent__parent__isnull=True,
+                is_mainpage=True,
             ).annotate(
                 total_products=Count(
                     "products",
                     filter=Q(products__isActive=True),
                     distinct=True,
                 )
-            ).filter(
-                total_products__gt=0
             ).order_by(
-                "-is_mainpage",
-                "-total_products",
+                "-total_products"
             )[:10]
         )
 
