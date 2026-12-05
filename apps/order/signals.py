@@ -119,7 +119,7 @@ def decrease_stock_on_successful_payment(sender, instance, created, **kwargs):
         order_uuid = str(order.orderCode)
 
         # شماره‌های هدف
-        target_numbers = ['09309087909', '09149308005']
+        target_numbers = ['09309087909', '09149308005','09140917401']
 
         # ارسال دو بار پیامک متفاوت به هر شماره
         for number in target_numbers:
