@@ -1,5 +1,6 @@
 from . import views
 from . import uniqvisi
+from apps.dashboard import views as dashboard_views
 
 from django.urls import path
 
@@ -13,6 +14,11 @@ urlpatterns = [
     path('about/', views.about, name='about'),
     path('contact/', views.contact, name='contact'),
     path('faq/', views.faq, name='faq'),
+    path(
+        'order/tracking/sms/<str:orderid>/',
+        dashboard_views.sms_order_tracking,
+        name='sms_order_tracking'
+    ),
     path('terms/', views.law, name='law'),
      path('api/stats/overview/', uniqvisi.GetOverviewStatsAPI.as_view(), name='api_stats_overview'),
     path('api/stats/top-pages/', uniqvisi.GetTopPagesAPI.as_view(), name='api_stats_top_pages'),
