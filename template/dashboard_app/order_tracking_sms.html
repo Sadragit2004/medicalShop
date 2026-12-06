@@ -1,0 +1,190 @@
+
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>پیگیری سفارش | سایامدیکال</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            padding: 24px 16px;
+            background: #f5f7fa;
+            color: #263445;
+            font-family: Tahoma, sans-serif;
+        }
+
+        .container {
+            max-width: 760px;
+            margin: 30px auto;
+        }
+
+        .card {
+            background: #fff;
+            border: 1px solid #e8edf2;
+            border-radius: 16px;
+            padding: 22px;
+            margin-bottom: 16px;
+        }
+
+        h1 {
+            font-size: 21px;
+            margin: 0 0 20px;
+        }
+
+        h2 {
+            font-size: 16px;
+            margin: 0 0 16px;
+        }
+
+        .info {
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 12px 0;
+            border-bottom: 1px solid #edf0f3;
+            font-size: 14px;
+        }
+
+        .info:last-child {
+            border-bottom: 0;
+        }
+
+        .label {
+            color: #788493;
+        }
+
+        .status {
+            color: #087c58;
+            font-weight: bold;
+        }
+
+        .product {
+            padding: 14px 0;
+            border-bottom: 1px solid #edf0f3;
+        }
+
+        .product:last-child {
+            border-bottom: 0;
+        }
+
+        .product-name {
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        .muted {
+            color: #788493;
+            font-size: 13px;
+            line-height: 2;
+        }
+
+        .total {
+            font-size: 17px;
+            font-weight: bold;
+            color: #087c58;
+        }
+
+        @media (max-width: 480px) {
+            .card {
+                padding: 16px;
+            }
+
+            .info {
+                font-size: 12px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+
+    <div class="card">
+        <h1>جزئیات سفارش شما</h1>
+
+        <div class="info">
+            <span class="label">کد پیگیری پیامک</span>
+            <strong>{{ order.smscode }}</strong>
+        </div>
+
+        <div class="info">
+            <span class="label">وضعیت سفارش</span>
+            <span class="status">{{ order.get_status_display }}</span>
+        </div>
+
+        <div class="info">
+            <span class="label">تاریخ ثبت</span>
+            <strong>{{ order.get_jalali_register_datetime }}</strong>
+        </div>
+    </div>
+
+    <div class="card">
+        <h2>اطلاعات مشتری</h2>
+
+        <div class="info">
+            <span class="label">نام مشتری</span>
+            <strong>
+                {{ order.customer.name|default:"" }}
+                {{ order.customer.family|default:"" }}
+            </strong>
+        </div>
+
+        <div class="info">
+            <span class="label">شماره موبایل</span>
+            <strong>{{ order.customer.mobileNumber }}</strong>
+        </div>
+    </div>
+
+    <div class="card">
+        <h2>محصولات سفارش</h2>
+
+        {% for item in details %}
+            <div class="product">
+                <div class="product-name">
+                    {{ item.product.title }}
+                </div>
+
+                <div class="muted">
+                    تعداد: {{ item.qty }}<br>
+                    قیمت واحد: {{ item.price|floatformat:0 }} تومان<br>
+                    قیمت کل:
+                    {{ item.getTotalPrice|floatformat:0 }} تومان
+                </div>
+            </div>
+        {% empty %}
+            <p class="muted">محصولی برای این سفارش ثبت نشده است.</p>
+        {% endfor %}
+    </div>
+
+    {% if order.address %}
+        <div class="card">
+            <h2>آدرس تحویل سفارش</h2>
+            <p class="muted">{{ order.address.fullAddress }}</p>
+
+            {% if order.address.postalCode %}
+                <div class="info">
+                    <span class="label">کد پستی</span>
+                    <strong>{{ order.address.postalCode }}</strong>
+                </div>
+            {% endif %}
+        </div>
+    {% endif %}
+
+    <div class="card">
+        <div class="info">
+            <span>مبلغ نهایی سفارش</span>
+            <span class="total">
+                {{ order.get_order_total_price|floatformat:0 }} تومان
+            </span>
+        </div>
+    </div>
+
+</div>
+
+</body>
+</html>

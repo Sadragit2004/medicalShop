@@ -1152,3 +1152,39 @@ def complete_profile(request):
             context['birth_date_jalali'] = None
 
     return render(request, 'dashboard_app/profile/complete_profile.html', context)
+
+
+
+
+
+
+from django.shortcuts import get_object_or_404, render
+from apps.order.models import Order
+
+
+def sms_order_tracking(request, orderid):
+    """
+    نمایش جزئیات سفارش با کد پیامک
+    """
+
+    order = get_object_or_404(
+        Order.objects.select_related(
+            'customer',
+            'address',
+            'address__state',
+            'address__city',
+        ).prefetch_related(
+            'details__product',
+            'details__brand',
+        ),
+        smscode=orderid,
+    )
+
+    return render(
+        request,
+        'order_tracking_sms.html',
+        {
+            'order': order,
+            'details': order.details.all(),
+        }
+    )
