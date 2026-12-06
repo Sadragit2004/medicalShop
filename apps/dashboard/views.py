@@ -1182,7 +1182,7 @@ def sms_order_tracking(request, orderid):
 
     return render(
         request,
-        'order_tracking_sms.html',
+        'dashboard_app/order_tracking_sms.html',
         {
             'order': order,
             'details': order.details.all(),
