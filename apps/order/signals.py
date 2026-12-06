@@ -109,17 +109,14 @@ def decrease_stock_on_successful_payment(sender, instance, created, **kwargs):
         first_name = (user.name or "").strip()
         last_name = (user.family or "").strip()
 
-        # نام و نام خانوادگی یا هرکدام که موجود باشد
         fullname = " ".join(
             part for part in [first_name, last_name] if part
         )
 
-        # اگر هیچ‌کدام وارد نشده بود، شماره موبایل جایگزین شود
         if not fullname:
             fullname = user.mobileNumber
 
         mobilenumber = user.mobileNumber
-        order_uuid = str(order.orderCode)
 
         # ======================== ارسال پیامک به مشتری ========================
 
@@ -131,35 +128,33 @@ def decrease_stock_on_successful_payment(sender, instance, created, **kwargs):
                 order.smscode = str(utils.create_random_code(6))
                 order.save(update_fields=['smscode'])
 
-            # دریافت وضعیت فارسی مستقیماً از مدل سفارش
+            # دریافت وضعیت فارسی از مدل سفارش
             order_status = order.get_status_display()
 
-            # ارسال پیامک به مشتری
+            # ارسال کد ۶ رقمی در پارامتر CODE
             utils.send_order_status_sms(
                 number=mobilenumber,
                 namecustomer=fullname,
-                code=order_uuid,
+                code=order.smscode,
                 status=order_status,
                 idorder=order.smscode,
             )
 
         # ======================== ارسال پیامک قبلی مدیران ========================
 
-        # شماره‌های هدف
         target_numbers = [
             '09309087909',
             '09149308005',
             '09140917401'
         ]
 
-        # ارسال دو بار پیامک متفاوت به هر شماره
         for number in target_numbers:
 
             # بار اول
             utils.sendVerfiryOrder(
                 number=number,
                 fullname=fullname,
-                orderid=order_uuid,
+                orderid=str(order.orderCode),
                 mobilenumber=mobilenumber,
             )
 
@@ -167,7 +162,7 @@ def decrease_stock_on_successful_payment(sender, instance, created, **kwargs):
             utils.sendVerfiryOrder(
                 number=number,
                 fullname=f"{fullname}",
-                orderid=f"0",
+                orderid="0",
                 mobilenumber=mobilenumber,
             )
 
