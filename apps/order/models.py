@@ -129,6 +129,14 @@ class Order(models.Model):
         verbose_name="تخفیف (%)"
     )
 
+
+    smscode = models.CharField(
+    max_length=100,
+    null=True,
+    blank=True,
+    verbose_name="کد پیامک"
+)
+
     isFinally = models.BooleanField(
         default=False,
         verbose_name="نهایی شده"

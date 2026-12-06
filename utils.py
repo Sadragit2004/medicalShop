@@ -203,3 +203,39 @@ def sendVerfiryOrder(number,fullname,orderid,mobilenumber):
             },
         ],
     )
+
+
+
+
+def send_order_status_sms(number, namecustomer, code, status, idorder):
+    try:
+        sms_ir = SmsIr('aOdP7bVrffnd5D56iRlaYbtKs6Cm4zIcsaxhoe3aQXLT04u8')
+
+        result = sms_ir.send_verify_code(
+            number=str(number),
+            template_id=964282,
+            parameters=[
+                {
+                    "name": "NAMECUSTOMER",
+                    "value": str(namecustomer)
+                },
+                {
+                    "name": "CODE",
+                    "value": str(code)
+                },
+                {
+                    "name": "STATUS",
+                    "value": str(status)
+                },
+                {
+                    "name": "IDORDER",
+                    "value": str(idorder)
+                },
+            ],
+        )
+
+        return result
+
+    except Exception:
+        logger.exception("Failed to send order status SMS")
+        return None

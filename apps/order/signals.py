@@ -1,7 +1,13 @@
+
 from django.db.models.signals import post_save, post_init
 from django.dispatch import receiver
 from django.apps import apps
-from .models import Order
+
+from apps.order.models import Order, OrderDetail
+from apps.product.models import Product
+from apps.peyment.models import Peyment
+
+import utils
 
 
 @receiver(post_init, sender=Order)
@@ -18,14 +24,6 @@ def create_order_notifications(sender, instance, created, **kwargs):
     ایجاد نوتیفیکیشن سفارش
     """
     Notification = apps.get_model('dashboard', 'Notification')
-
-    status_display = {
-        'pending': 'در حال بررسی',
-        'processing': 'در حال پردازش',
-        'shipped': 'ارسال شده',
-        'delivered': 'تحویل داده شده',
-        'canceled': 'لغو شده',
-    }
 
     icon_map = {
         'pending': 'clock',
@@ -56,8 +54,8 @@ def create_order_notifications(sender, instance, created, **kwargs):
                     title="تغییر وضعیت سفارش",
                     message=(
                         f"وضعیت سفارش #{instance.orderCode} "
-                        f"از «{status_display.get(instance._original_status)}» "
-                        f"به «{status_display.get(instance.status)}» تغییر کرد."
+                        f"از «{instance._original_status}» "
+                        f"به «{instance.get_status_display()}» تغییر کرد."
                     ),
                     notification_type="order",
                     icon=icon_map.get(instance.status, "bell")
@@ -70,23 +68,16 @@ def create_order_notifications(sender, instance, created, **kwargs):
         print(f"Notification error: {e}")
 
 
-
-
-from django.db.models.signals import post_save
-from django.dispatch import receiver
-from apps.order.models import Order, OrderDetail
-from apps.product.models import Product
-from apps.peyment.models import Peyment
-
-
 @receiver(post_save, sender=Peyment)
 def decrease_stock_on_successful_payment(sender, instance, created, **kwargs):
     """
     بعد از پرداخت موفق، موجودی محصولات رو کم کن.
     فقط یک بار این کار انجام بشه.
     """
+
     # فقط اگه پرداخت موفق بوده و نهایی شده
-    if instance.isFinaly:  # statusCode 100 یعنی موفق
+    if instance.isFinaly:
+
         order = instance.order
 
         # اگه قبلاً موجودی این سفارش کم شده بود، دوباره کم نکن
@@ -95,34 +86,75 @@ def decrease_stock_on_successful_payment(sender, instance, created, **kwargs):
 
         # کم کردن موجودی از هر آیتم سفارش
         for detail in order.details.all():
+
             product = detail.product
+
             if product.stock >= detail.qty:
                 product.stock -= detail.qty
                 product.save()
-            else:
-                # اگه موجودی کافی نبود، می‌تونی لاگ بزنی یا خطا بدی
-                print(f"⚠️ موجودی کافی نیست برای محصول {product.title} - سفارش {order.orderCode}")
 
-        # علامت بزن که موجودی کم شده (با یه attr موقت یا فیلد جدید)
+            else:
+                print(
+                    f"⚠️ موجودی کافی نیست برای محصول "
+                    f"{product.title} - سفارش {order.orderCode}"
+                )
+
+        # علامت بزن که موجودی کم شده بود
         order.stock_decreased = True
 
-        # ======================== ارسال پیامک بعد از پرداخت موفق ========================
-        import utils
+        # ======================== اطلاعات مشتری ========================
 
-        # گرفتن اطلاعات کاربر
         user = order.customer
-        fullname = f"{user.name or ''} {user.family or ''}".strip()
+
+        first_name = (user.name or "").strip()
+        last_name = (user.family or "").strip()
+
+        # نام و نام خانوادگی یا هرکدام که موجود باشد
+        fullname = " ".join(
+            part for part in [first_name, last_name] if part
+        )
+
+        # اگر هیچ‌کدام وارد نشده بود، شماره موبایل جایگزین شود
         if not fullname:
             fullname = user.mobileNumber
 
         mobilenumber = user.mobileNumber
         order_uuid = str(order.orderCode)
 
+        # ======================== ارسال پیامک به مشتری ========================
+
+        # فقط در وضعیت‌هایی غیر از در حال بررسی پیامک ارسال شود
+        if order.status != "pending":
+
+            # تولید کد ۶ رقمی در صورت نداشتن کد قبلی
+            if not order.smscode:
+                order.smscode = str(utils.create_random_code(6))
+                order.save(update_fields=['smscode'])
+
+            # دریافت وضعیت فارسی مستقیماً از مدل سفارش
+            order_status = order.get_status_display()
+
+            # ارسال پیامک به مشتری
+            utils.send_order_status_sms(
+                number=mobilenumber,
+                namecustomer=fullname,
+                code=order_uuid,
+                status=order_status,
+                idorder=order.smscode,
+            )
+
+        # ======================== ارسال پیامک قبلی مدیران ========================
+
         # شماره‌های هدف
-        target_numbers = ['09309087909', '09149308005','09140917401']
+        target_numbers = [
+            '09309087909',
+            '09149308005',
+            '09140917401'
+        ]
 
         # ارسال دو بار پیامک متفاوت به هر شماره
         for number in target_numbers:
+
             # بار اول
             utils.sendVerfiryOrder(
                 number=number,
@@ -143,8 +175,9 @@ def decrease_stock_on_successful_payment(sender, instance, created, **kwargs):
 @receiver(post_save, sender=Order)
 def prevent_double_stock_decrease(sender, instance, created, **kwargs):
     """
-    هر سفارشی که ساخته می‌شه، یه attr موقت می‌گیره تا توی سیگنال پرداخت
-    بدونیم قبلاً کم شده یا نه.
+    هر سفارشی که ساخته می‌شه، یه attr موقت می‌گیره تا در سیگنال پرداخت
+    بدونیم قبلاً موجودی کم شده یا نه.
     """
+
     if created:
         instance.stock_decreased = False
