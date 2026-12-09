@@ -1,1464 +1,660 @@
 {% extends "main_template.html" %}
-
 {% load humanize %}
-
-
-
 {% block content %}
-
 <style>
-
     /* ============ تم (روشن / تاریک) — همه‌چیز داخل .ck محدود شده تا به بقیه‌ی سایت دست نزند ============ */
-
     .ck {
-
         --primary: #22adbd;
-
         --primary-dark: #1b8d9a;
-
         --primary-light: #eef9fa;
-
         --primary-soft: rgba(34, 173, 189, .22);
-
-
-
         --ck-bg: #f5f7fb;
-
         --ck-card: #ffffff;
-
         --ck-border: #e8ecf1;
-
         --ck-text: #1f2937;
-
         --ck-muted: #6b7280;
-
         --ck-input: #f8fafc;
-
         --ck-shadow: 0 2px 10px rgba(15, 23, 42, .05);
-
         --ck-danger-bg: #fee2e2;
-
         --ck-danger-text: #991b1b;
-
-
-
         background: var(--ck-bg);
-
         color: var(--ck-text);
-
         padding: 1rem 0 calc(96px + env(safe-area-inset-bottom));
-
         min-height: 60vh;
-
         box-sizing: border-box;
-
     }
-
-
-
     .dark .ck {
-
         --primary-light: rgba(34, 173, 189, .14);
-
-
-
         --ck-bg: transparent;
-
         --ck-card: #181d26;
-
         --ck-border: #2a3241;
-
         --ck-text: #e5e7eb;
-
         --ck-muted: #9ca3af;
-
         --ck-input: #0f141b;
-
         --ck-shadow: none;
-
         --ck-danger-bg: rgba(239, 68, 68, .14);
-
         --ck-danger-text: #fca5a5;
-
         color-scheme: dark;
-
     }
-
-
-
     .ck *, .ck *::before, .ck *::after { box-sizing: border-box; }
-
-
-
     .ck-wrap { max-width: 1200px; margin: 0 auto; padding: 0 1rem; }
-
-
-
     /* ============ ناوبری پایین موبایل: در این صفحه نمایش داده نمی‌شود ============ */
-
     .bottom-navbar,
-
     .bottom-nav,
-
     #bottom-navbar { display: none !important; }
-
-
-
     /* ============ سربرگ ============ */
-
     .ck-head { display: flex; align-items: center; gap: .75rem; margin-bottom: 1rem; }
-
     .ck-back {
-
         display: inline-flex; align-items: center; justify-content: center;
-
         width: 40px; height: 40px; flex-shrink: 0;
-
         border-radius: 12px; background: var(--ck-card); border: 1px solid var(--ck-border);
-
         color: var(--ck-text); text-decoration: none;
-
     }
-
     .ck-title { font-size: 1.15rem; font-weight: 700; line-height: 1.4; margin: 0; }
-
     .ck-crumb {
-
         display: none; align-items: center; gap: .5rem; flex-wrap: wrap;
-
         font-size: .85rem; color: var(--ck-muted); margin-bottom: 1rem;
-
     }
-
     .ck-crumb a { color: var(--primary); text-decoration: none; }
-
     .ck-crumb a:hover { text-decoration: underline; }
-
-
-
     /* ============ پیام‌ها ============ */
-
     .ck-msg { border-radius: 14px; padding: .85rem 1rem; margin-bottom: .75rem; font-size: .9rem; }
-
     .ck-msg.success { background: #d1fae5; color: #065f46; border: 1px solid #a7f3d0; }
-
     .ck-msg.error { background: var(--ck-danger-bg); color: var(--ck-danger-text); border: 1px solid rgba(239, 68, 68, .3); }
-
     .ck-msg.info { background: #dbeafe; color: #1e40af; border: 1px solid #bfdbfe; }
-
     .dark .ck-msg.success { background: rgba(16, 185, 129, .14); color: #6ee7b7; border-color: rgba(16, 185, 129, .3); }
-
     .dark .ck-msg.info { background: rgba(59, 130, 246, .14); color: #93c5fd; border-color: rgba(59, 130, 246, .3); }
-
-
-
     /* ============ چیدمان ============ */
-
     .ck-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; align-items: start; }
-
     .ck-col { display: flex; flex-direction: column; gap: 1rem; min-width: 0; }
-
-
-
     .ck-card {
-
         background: var(--ck-card);
-
         border: 1px solid var(--ck-border);
-
         border-radius: 20px;
-
         padding: 1.1rem;
-
         box-shadow: var(--ck-shadow);
-
     }
-
-
-
     .ck-section-title { display: flex; align-items: center; gap: .65rem; margin-bottom: 1rem; }
-
     .ck-section-title .ico {
-
         display: inline-flex; align-items: center; justify-content: center;
-
         width: 36px; height: 36px; border-radius: 12px;
-
         background: var(--primary-light); color: var(--primary);
-
     }
-
     .ck-section-title .ico svg { width: 19px; height: 19px; }
-
     .ck-section-title span.t { font-size: 1.02rem; font-weight: 700; }
-
-
-
     /* ============ فرم ============ */
-
     .ck-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; }
-
     .ck-field { margin-top: .9rem; }
-
     .ck-row-2 .ck-field { margin-top: 0; }
-
     .ck-label { display: block; font-size: .82rem; font-weight: 600; color: var(--ck-muted); margin-bottom: .4rem; }
-
     .ck-help { font-size: .75rem; color: var(--ck-muted); margin-top: .35rem; }
-
-
-
     .ck input[type="text"],
-
     .ck input[type="tel"],
-
     .ck textarea,
-
     .ck select {
-
         width: 100%;
-
         padding: .8rem 1rem;
-
         border: 1px solid var(--ck-border);
-
         border-radius: 14px;
-
         background: var(--ck-input);
-
         color: var(--ck-text);
-
         font-size: 16px; /* جلوگیری از زوم خودکار iOS */
-
         font-family: inherit;
-
         transition: border-color .2s, box-shadow .2s, background-color .2s;
-
     }
-
     .ck input::placeholder, .ck textarea::placeholder { color: var(--ck-muted); opacity: .7; }
-
     .ck input:focus, .ck textarea:focus, .ck select:focus {
-
         outline: none;
-
         border-color: var(--primary);
-
         box-shadow: 0 0 0 3px var(--primary-soft);
-
     }
-
     .ck select:disabled { opacity: .55; }
-
-
-
     /* ============ آدرس‌ها ============ */
-
     #addressListContainer { display: flex; flex-direction: column; gap: .65rem; margin-bottom: .9rem; }
-
-
-
     .address-card {
-
         display: flex; gap: .75rem; align-items: flex-start;
-
         padding: .9rem 1rem;
-
         border: 1.5px solid var(--ck-border);
-
         border-radius: 16px;
-
         background: var(--ck-card);
-
         cursor: pointer;
-
         transition: border-color .2s, background-color .2s, box-shadow .2s;
-
     }
-
     .address-card:hover { border-color: var(--primary); background: var(--primary-light); }
-
     .address-card.active {
-
         border-color: var(--primary);
-
         background: var(--primary-light);
-
         box-shadow: 0 4px 14px rgba(34, 173, 189, .14);
-
     }
-
     .address-card input[type="radio"] {
-
         width: 1.2rem; height: 1.2rem; margin-top: .15rem; flex-shrink: 0;
-
         accent-color: var(--primary); cursor: pointer;
-
     }
-
     .ck-addr-body { flex: 1; min-width: 0; }
-
     .ck-addr-title { font-weight: 700; font-size: .95rem; }
-
     .ck-addr-text { font-size: .85rem; color: var(--ck-muted); margin-top: .25rem; line-height: 1.8; word-break: break-word; }
-
     .ck-addr-post { font-size: .75rem; color: var(--ck-muted); margin-top: .25rem; }
-
-
-
     .ck-empty {
-
         text-align: center; padding: 1.25rem; border: 2px dashed var(--ck-border);
-
         border-radius: 16px; color: var(--ck-muted);
-
     }
-
     .ck-empty svg { width: 30px; height: 30px; color: var(--primary); }
-
     .ck-empty .a { margin-top: .4rem; font-weight: 600; color: var(--ck-text); }
-
     .ck-empty .b { font-size: .8rem; margin-top: .2rem; }
-
-
-
     .btn-dashed {
-
         display: flex; align-items: center; justify-content: center; gap: .4rem;
-
         width: 100%; padding: .8rem;
-
         border: 2px dashed var(--primary); background: var(--primary-light); color: var(--primary);
-
         border-radius: 14px; font-weight: 600; font-size: .92rem; font-family: inherit;
-
         cursor: pointer; transition: background-color .2s, transform .1s;
-
     }
-
     .btn-dashed svg { width: 18px; height: 18px; }
-
     .btn-dashed:active { transform: scale(.99); }
-
-
-
     /* ============ دکمه‌ها ============ */
-
     .ck button { font-family: inherit; }
-
     .btn-primary {
-
         display: inline-flex; align-items: center; justify-content: center; gap: .45rem;
-
         background: var(--primary); color: #fff; border: 0;
-
         height: 48px; padding: 0 1.25rem; border-radius: 14px;
-
         font-weight: 700; font-size: .95rem; cursor: pointer;
-
         transition: background-color .2s, opacity .2s, transform .1s;
-
     }
-
     .btn-primary svg { width: 18px; height: 18px; }
-
     .btn-primary:hover:not(:disabled) { background: var(--primary-dark); }
-
     .btn-primary:active:not(:disabled) { transform: scale(.98); }
-
     .btn-primary:disabled { opacity: .45; cursor: not-allowed; }
-
     .btn-outline {
-
         display: inline-flex; align-items: center; justify-content: center;
-
         height: 48px; padding: 0 1.25rem; border-radius: 14px;
-
         background: transparent; color: var(--ck-text);
-
         border: 1px solid var(--ck-border); font-weight: 600; font-size: .95rem; cursor: pointer;
-
         transition: background-color .2s;
-
     }
-
     .btn-outline:hover { background: var(--ck-input); }
-
-
-
     /* ============ خلاصه سفارش ============ */
-
     .order-scroll { max-height: 360px; overflow-y: auto; display: flex; flex-direction: column; gap: .85rem; margin-bottom: 1rem; scrollbar-width: thin; }
-
     .ck-item { display: flex; gap: .75rem; padding-bottom: .85rem; border-bottom: 1px solid var(--ck-border); }
-
     .ck-item:last-child { border-bottom: 0; padding-bottom: 0; }
-
     .ck-item-img {
-
         width: 64px; height: 64px; flex-shrink: 0; border-radius: 14px; overflow: hidden;
-
         background: var(--ck-input); border: 1px solid var(--ck-border);
-
     }
-
     .ck-item-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
-
     .ck-item-body { flex: 1; min-width: 0; }
-
     .ck-item-title { font-weight: 600; font-size: .9rem; line-height: 1.7; }
-
     .ck-item-opt { font-size: .75rem; color: var(--ck-muted); margin-top: .15rem; }
-
     .ck-item-foot { display: flex; justify-content: space-between; align-items: center; margin-top: .4rem; font-size: .82rem; color: var(--ck-muted); }
-
     .ck-item-price { color: var(--primary); font-weight: 700; }
-
     .ck-no-items { text-align: center; padding: 1.25rem; color: var(--ck-muted); }
-
-
-
     .ck-sum { border-top: 1px solid var(--ck-border); padding-top: .9rem; }
-
     .ck-sum-row { display: flex; justify-content: space-between; align-items: center; gap: .5rem; margin-bottom: .65rem; font-size: .9rem; color: var(--ck-muted); }
-
     .ck-sum-row b { color: var(--ck-text); font-weight: 600; }
-
     .ck-sum-row.discount { color: #ef4444; }
-
     .ck-sum-row.discount b { color: #ef4444; }
-
     .ck-sum-total {
-
         display: flex; justify-content: space-between; align-items: center; gap: .5rem;
-
         margin-top: .35rem; padding-top: .85rem; border-top: 2px dashed var(--ck-border);
-
     }
-
     .ck-sum-total .l { font-weight: 700; }
-
     .ck-sum-total .v { color: var(--primary); font-weight: 800; font-size: 1.2rem; }
-
     .ck-unit { font-size: .75rem; color: var(--ck-muted); font-weight: 400; margin-right: .2rem; }
-
-
-
     /* ============ نوار پرداخت ============ */
-
     /* موبایل: ثابت پایین صفحه، جمع‌وجور */
-
     .bottom-bar {
-
         position: fixed; bottom: 0; left: 0; right: 0; z-index: 50;
-
         background: color-mix(in srgb, var(--ck-card) 92%, transparent);
-
         -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
-
         border-top: 1px solid var(--ck-border);
-
         box-shadow: 0 -6px 24px rgba(0, 0, 0, .08);
-
         border-radius: 22px 22px 0 0;
-
         padding: .7rem 1rem calc(.7rem + env(safe-area-inset-bottom));
-
     }
-
     .dark .bottom-bar { box-shadow: 0 -6px 24px rgba(0, 0, 0, .4); }
-
     .ck-pay-inner { display: flex; align-items: center; gap: .85rem; }
-
     .ck-pay-total { display: flex; flex-direction: column; line-height: 1.5; flex-shrink: 0; }
-
     .ck-pay-total .l { font-size: .72rem; color: var(--ck-muted); }
-
     .ck-pay-total .v { font-size: 1.05rem; font-weight: 800; color: var(--primary); white-space: nowrap; }
-
     .ck-pay-total .v small { font-size: .7rem; color: var(--ck-muted); font-weight: 400; margin-right: .15rem; }
-
     #paymentForm { flex: 1; margin: 0; }
-
     #finalPayBtn { width: 100%; }
-
     .ck-hint { text-align: center; font-size: .72rem; color: var(--ck-muted); margin: 0 0 .5rem; }
-
-
-
     /* ============ مودال آدرس ============ */
-
     #addressModal {
-
         position: fixed; inset: 0; z-index: 1000;
-
         background: rgba(0, 0, 0, .55);
-
         -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px);
-
         display: none; align-items: flex-end; justify-content: center;
-
     }
-
     #addressModal .modal-content {
-
         background: var(--ck-card); color: var(--ck-text);
-
         width: 100%; max-width: 32rem; max-height: 92vh; overflow-y: auto;
-
         border-radius: 24px 24px 0 0;
-
         border: 1px solid var(--ck-border);
-
         animation: ckSheet .28s ease-out;
-
         padding-bottom: env(safe-area-inset-bottom);
-
     }
-
     .ck-modal-head { display: flex; justify-content: space-between; align-items: center; padding: 1rem 1.25rem; border-bottom: 1px solid var(--ck-border); }
-
     .ck-modal-head h3 { margin: 0; font-size: 1.05rem; font-weight: 700; }
-
     #closeModalBtn {
-
         width: 36px; height: 36px; border-radius: 10px; border: 0; background: var(--ck-input);
-
         color: var(--ck-muted); font-size: 1.4rem; line-height: 1; cursor: pointer;
-
     }
-
     .ck-modal-body { padding: 1.25rem; display: flex; flex-direction: column; gap: 1rem; }
-
     .ck-modal-foot { display: flex; gap: .75rem; padding: 1rem 1.25rem; border-top: 1px solid var(--ck-border); }
-
     .ck-modal-foot button { flex: 1; }
-
     #modalErrorMsg { background: var(--ck-danger-bg); color: var(--ck-danger-text); padding: .7rem .9rem; border-radius: 12px; font-size: .85rem; }
-
-
-
     .ck .hidden { display: none !important; }
-
-
-
     @keyframes ckSheet { from { opacity: 0; transform: translateY(40px); } to { opacity: 1; transform: translateY(0); } }
-
-
-
     /* ============ توست ============ */
-
     .toast-message {
-
         position: fixed; top: 20px; left: 50%; transform: translateX(-50%);
-
         z-index: 2000; padding: 12px 22px; border-radius: 14px;
-
         font-weight: 500; font-size: .9rem; max-width: 90vw;
-
         animation: ckToast .3s ease-out; box-shadow: 0 6px 18px rgba(0, 0, 0, .18);
-
     }
-
     @keyframes ckToast {
-
         from { opacity: 0; transform: translateX(-50%) translateY(-20px); }
-
         to { opacity: 1; transform: translateX(-50%) translateY(0); }
-
     }
-
-
-
     /* ============ دسکتاپ ============ */
-
     @media (min-width: 1024px) {
-
         .ck { padding: 1.5rem 0 3rem; }
-
         .ck-wrap { padding: 0 1.25rem; }
-
         .ck-grid { grid-template-columns: minmax(0, 1fr) 380px; gap: 1.5rem; }
-
         .ck-card { padding: 1.4rem; }
-
-
-
         .ck-head .ck-back { display: none; }
-
         .ck-crumb { display: flex; }
-
         .ck-title { font-size: 1.4rem; }
-
-
-
         .ck-summary { position: sticky; top: 1rem; }
-
-
-
         /* نوار پرداخت: دیگر ثابت و بزرگ نیست، داخل کارت خلاصه سفارش قرار می‌گیرد */
-
         .bottom-bar {
-
             position: static; z-index: auto;
-
             background: transparent; -webkit-backdrop-filter: none; backdrop-filter: none;
-
             border: 0; box-shadow: none; border-radius: 0; padding: 1.1rem 0 0;
-
         }
-
         .dark .bottom-bar { box-shadow: none; }
-
         .ck-pay-total { display: none; }
-
         .ck-hint { margin-bottom: .6rem; }
-
-
-
         #addressModal { align-items: center; }
-
         #addressModal .modal-content { border-radius: 24px; width: 92%; }
-
     }
-
-
-
     @media (max-width: 380px) {
-
         .ck-row-2 { grid-template-columns: 1fr; }
-
         .ck-row-2 .ck-field + .ck-field { margin-top: .75rem; }
-
     }
-
 </style>
-
-
-
 <div class="ck">
-
 <main class="ck-wrap">
-
-
-
     <div class="ck-head">
-
         <a href="{% url 'order:cart_page' %}" class="ck-back" aria-label="بازگشت به سبد خرید">
-
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
-
         </a>
-
         <h1 class="ck-title">تسویه حساب</h1>
-
     </div>
-
-
-
     <nav class="ck-crumb" aria-label="Breadcrumb">
-
         <a href="{% url 'main:index' %}">صفحه اصلی</a>
-
         <span>/</span>
-
         <a href="{% url 'order:cart_page' %}">سبد خرید</a>
-
         <span>/</span>
-
         <span style="font-weight: 500;">تسویه حساب</span>
-
     </nav>
-
-
-
     {% if messages %}
-
     <div>
-
         {% for message in messages %}
-
         <div class="ck-msg {% if message.tags == 'success' %}success{% elif message.tags == 'error' %}error{% else %}info{% endif %}">
-
             {{ message }}
-
         </div>
-
         {% endfor %}
-
     </div>
-
     {% endif %}
-
-
-
     <div class="ck-grid">
-
         <div class="ck-col">
-
-
-
             <!-- اطلاعات شخصی -->
-
             <section class="ck-card">
-
                 <div class="ck-section-title">
-
                     <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span>
-
                     <span class="t">اطلاعات شخصی</span>
-
                 </div>
-
-
-
                 <div class="ck-row-2">
-
                     <div class="ck-field">
-
                         <label class="ck-label" for="firstName">نام *</label>
-
                         <input type="text" id="firstName" autocomplete="given-name" value="{{ checkout_data.first_name|default:request.user.name }}" placeholder="نام">
-
                     </div>
-
                     <div class="ck-field">
-
                         <label class="ck-label" for="lastName">نام خانوادگی *</label>
-
                         <input type="text" id="lastName" autocomplete="family-name" value="{{ checkout_data.last_name|default:request.user.family }}" placeholder="نام خانوادگی">
-
                     </div>
-
                 </div>
-
-
-
                 <div class="ck-field">
-
                     <label class="ck-label" for="phone">تلفن ثابت (با کد شهر) *</label>
-
                     <input type="tel" id="phone" inputmode="tel" maxlength="11" autocomplete="tel" value="{{ checkout_data.phone }}" placeholder="مثال: 02112345678">
-
                     <p class="ck-help">فقط اعداد، 11 رقم با صفر ابتدا</p>
-
                 </div>
-
-
-
                 <div class="ck-field">
-
                     <label class="ck-label" for="orderDescription">توضیحات سفارش (اختیاری)</label>
-
                     <textarea id="orderDescription" rows="3" placeholder="توضیحات سفارش..." style="resize: vertical;">{{ checkout_data.description }}</textarea>
-
                 </div>
-
             </section>
-
-
-
             <!-- آدرس ارسال -->
-
             <section class="ck-card">
-
                 <div class="ck-section-title">
-
                     <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg></span>
-
                     <span class="t">آدرس ارسال</span>
-
                 </div>
-
-
-
                 <div id="addressListContainer">
-
                     {% if user_addresses %}
-
                         {% for address in user_addresses %}
-
                         <div class="address-card" data-address-id="{{ address.id }}">
-
                             <input type="radio" name="address_radio" value="{{ address.id }}" {% if checkout_data.selected_address_id|stringformat:'s' == address.id|stringformat:'s' %}checked{% endif %}>
-
                             <div class="ck-addr-body">
-
                                 <div class="ck-addr-title">{{ address.state.name }}، {{ address.city.name }}</div>
-
                                 <div class="ck-addr-text">{{ address.addressDetail }}</div>
-
                                 {% if address.postalCode %}
-
                                 <div class="ck-addr-post">کد پستی: {{ address.postalCode }}</div>
-
                                 {% endif %}
-
                             </div>
-
                         </div>
-
                         {% endfor %}
-
                     {% else %}
-
                         <div id="noAddressMsg" class="ck-empty">
-
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
-
                             <div class="a">شما هنوز آدرسی ثبت نکرده‌اید</div>
-
                             <div class="b">برای ادامه، آدرس خود را اضافه کنید</div>
-
                         </div>
-
                     {% endif %}
-
                 </div>
-
-
-
+                <div id="addressSelectionWarning" class="ck-msg error hidden" role="alert" style="margin-top:.75rem;font-weight:700;line-height:1.9;">
+                    لطفاً آدرس خود را ایجاد کنید یا یکی از آدرس‌های ثبت‌شده را انتخاب کنید. انتخاب آدرس برای ادامه پرداخت ضروری است.
+                </div>
                 <button id="addNewAddressBtn" type="button" class="btn-dashed">
-
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-
                     افزودن آدرس جدید
-
                 </button>
-
             </section>
-
         </div>
-
-
-
         <!-- خلاصه سفارش -->
-
         <aside class="ck-summary">
-
             <div class="ck-card">
-
                 <div class="ck-section-title">
-
                     <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg></span>
-
                     <span class="t">خلاصه سفارش</span>
-
                 </div>
-
-
-
                 <div class="order-scroll">
-
                     {% for item in order_items %}
-
                     <div class="ck-item">
-
                         <div class="ck-item-img">
-
                             <img src="{{ item.product.mainImage.url }}" loading="lazy" alt="{{ item.product.title }}">
-
                         </div>
-
                         <div class="ck-item-body">
-
                             <div class="ck-item-title">{{ item.product.title }}</div>
-
                             {% if item.selectedOptions %}
-
                             <div class="ck-item-opt">{{ item.selectedOptions }}</div>
-
                             {% endif %}
-
                             <div class="ck-item-foot">
-
                                 <span>تعداد: {{ item.qty }}</span>
-
                                 <span class="ck-item-price">{{ item.price|intcomma }} تومان</span>
-
                             </div>
-
                         </div>
-
                     </div>
-
                     {% empty %}
-
                     <div class="ck-no-items">محصولی در سبد خرید وجود ندارد</div>
-
                     {% endfor %}
-
                 </div>
-
-
-
                 <div class="ck-sum">
-
                     <div class="ck-sum-row">
-
                         <span>قیمت کالاها ({{ order_items|length }} آیتم)</span>
-
                         <b>{{ subtotal|intcomma }} <span class="ck-unit">تومان</span></b>
-
                     </div>
-
                     <div class="ck-sum-row discount {% if discount_amount <= 0 %}hidden{% endif %}">
-
                         <span>تخفیف ({{ discount_percent }}%)</span>
-
                         <b>-{{ discount_amount|intcomma }} <span class="ck-unit">تومان</span></b>
-
                     </div>
-
                     <div class="ck-sum-total">
-
                         <span class="l">مجموع قابل پرداخت:</span>
-
                         <span class="v"><span id="finalTotalSpan">{{ final_total|intcomma }}</span> <span class="ck-unit">تومان</span></span>
-
                     </div>
-
                 </div>
-
-
-
                 <!-- نوار پرداخت: روی موبایل ثابت پایین، روی دسکتاپ داخل همین کارت -->
-
                 <div class="bottom-bar">
-
                     <p id="payHint" class="ck-hint hidden">برای ادامه، اطلاعات شخصی و آدرس را تکمیل کنید</p>
-
                     <div class="ck-pay-inner">
-
                         <div class="ck-pay-total">
-
                             <span class="l">مبلغ قابل پرداخت</span>
-
                             <span class="v"><span id="bottomTotalPrice">{{ final_total|intcomma }}</span><small>تومان</small></span>
-
                         </div>
-
                         <form id="paymentForm" method="post" action="{% url 'peyment:request' order.id %}">
-
                             {% csrf_token %}
-
                             <input type="hidden" name="selected_address" id="paymentSelectedAddress" value="{{ checkout_data.selected_address_id }}">
-
                             <input type="hidden" name="first_name" id="paymentFirstName" value="{{ checkout_data.first_name|default:request.user.name }}">
-
                             <input type="hidden" name="last_name" id="paymentLastName" value="{{ checkout_data.last_name|default:request.user.family }}">
-
                             <input type="hidden" name="phone" id="paymentPhone" value="{{ checkout_data.phone }}">
-
                             <input type="hidden" name="description" id="paymentDescription" value="{{ checkout_data.description }}">
-
                             <button type="submit" id="finalPayBtn" class="btn-primary">
-
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-
                                 پرداخت نهایی
-
                             </button>
-
                         </form>
-
                     </div>
-
                 </div>
-
             </div>
-
         </aside>
-
     </div>
-
 </main>
-
-
-
 <!-- مودال آدرس جدید -->
-
 <div id="addressModal">
-
     <div class="modal-content">
-
         <div class="ck-modal-head">
-
             <h3>آدرس جدید</h3>
-
-            <button id="closeModalBtn" type="button" aria-label="بستن">\&times;</button>
-
+            <button id="closeModalBtn" type="button" aria-label="بستن">&times;</button>
         </div>
-
-
-
         <div class="ck-modal-body">
-
             <div>
-
                 <label class="ck-label" for="modalState">استان *</label>
-
                 <select id="modalState">
-
                     <option value="">انتخاب استان</option>
-
                     {% for state in states %}
-
                     <option value="{{ state.id }}">{{ state.name }}</option>
-
                     {% endfor %}
-
                 </select>
-
             </div>
-
-
-
             <div>
-
                 <label class="ck-label" for="modalCity">شهر *</label>
-
                 <select id="modalCity" disabled>
-
                     <option value="">ابتدا استان را انتخاب کنید</option>
-
                 </select>
-
             </div>
-
-
-
             <div>
-
                 <label class="ck-label" for="modalAddressDetail">آدرس کامل *</label>
-
                 <textarea id="modalAddressDetail" rows="3" placeholder="خیابان، پلاک، واحد ..." style="resize: vertical;"></textarea>
-
             </div>
-
-
-
             <div>
-
                 <label class="ck-label" for="modalPostalCode">کد پستی</label>
-
                 <input type="text" id="modalPostalCode" inputmode="numeric" maxlength="10" placeholder="کد پستی ده رقمی">
-
             </div>
-
-
-
             <div id="modalErrorMsg" class="hidden"></div>
-
         </div>
-
-
-
         <div class="ck-modal-foot">
-
             <button id="cancelModalBtn" type="button" class="btn-outline">انصراف</button>
-
             <button id="submitAddressBtn" type="button" class="btn-primary">ذخیره آدرس</button>
-
         </div>
-
     </div>
-
 </div>
-
 </div>
-
-
-
 <script>
-
 // دریافت CSRF token
-
 function getCookie(name) {
-
     let cookieValue = null;
-
     if (document.cookie && document.cookie !== '') {
-
         const cookies = document.cookie.split(';');
-
         for (let i = 0; i < cookies.length; i++) {
-
             const cookie = cookies[i].trim();
-
             if (cookie.substring(0, name.length + 1) === (name + '=')) {
-
                 cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
-
                 break;
-
             }
-
         }
-
     }
-
     return cookieValue;
-
 }
-
-
-
 const csrftoken = getCookie('csrftoken');
-
 const orderId = {{ order.id }};
-
-
-
 // ========== توابع کمکی ==========
-
 function showToast(message, isSuccess = true) {
-
     const toast = document.createElement('div');
-
     toast.className = 'toast-message';
-
     toast.style.backgroundColor = isSuccess ? '#d1fae5' : '#fee2e2';
-
     toast.style.color = isSuccess ? '#065f46' : '#991b1b';
-
     toast.style.border = isSuccess ? '1px solid #a7f3d0' : '1px solid #fecaca';
-
     toast.innerHTML = `<div style="display:flex;align-items:center;gap:.5rem;"><span>${isSuccess ? '✅' : '❌'}</span><span>${message}</span></div>`;
-
     document.body.appendChild(toast);
-
     setTimeout(() => toast.remove(), 3000);
-
 }
-
-
-
 // ذخیره خودکار - فقط برای فیلدهایی که مقدار معتبر دارند
-
 function autoSaveField(fieldName, fieldValue) {
-
     // اگر selected_address هست و مقدار نداره، ذخیره نکن (مهم برای رفع خطا)
-
     if (fieldName === 'selected_address' && (!fieldValue || fieldValue === '')) {
-
         console.log('Skipping save for empty address');
-
         return;
-
     }
-
-
-
     // اگر فیلدهای دیگه خالی بودن، ذخیره نکن
-
     if (!fieldValue && fieldName !== 'description') {
-
         return;
-
     }
-
-
-
     fetch('/order/api/save-checkout-info/', {
-
         method: 'POST',
-
         headers: {
-
             'Content-Type': 'application/json',
-
             'X-CSRFToken': csrftoken
-
         },
-
         body: JSON.stringify({
-
             order_id: orderId,
-
             field_name: fieldName,
-
             field_value: fieldValue || ''
-
         })
-
     }).catch(error => console.error('AutoSave Error:', error));
-
 }
-
-
-
 // به روز رسانی دکمه پرداخت
-
 function updatePaymentForm() {
-
     const firstName = document.getElementById('firstName').value.trim();
-
     const lastName = document.getElementById('lastName').value.trim();
-
     const phone = document.getElementById('phone').value.trim();
-
     const selectedRadio = document.querySelector('input[name="address_radio"]:checked');
-
-
-
+    const addressWarning = document.getElementById('addressSelectionWarning');
+    if (addressWarning) {
+        addressWarning.classList.toggle('hidden', Boolean(selectedRadio && selectedRadio.value));
+    }
     // آپدیت hidden fields
-
     document.getElementById('paymentFirstName').value = firstName;
-
     document.getElementById('paymentLastName').value = lastName;
-
     document.getElementById('paymentPhone').value = phone;
-
     document.getElementById('paymentDescription').value = document.getElementById('orderDescription').value.trim();
-
-
-
     // فقط اگر آدرسی انتخاب شده بود، مقدارش رو ست کن
-
     if (selectedRadio && selectedRadio.value) {
-
         document.getElementById('paymentSelectedAddress').value = selectedRadio.value;
-
     } else {
-
         document.getElementById('paymentSelectedAddress').value = '';
-
     }
-
-
-
     // دکمه پرداخت همیشه فعال می‌ماند؛ اعتبارسنجی هنگام کلیک انجام می‌شود.
-
     const finalPayBtn = document.getElementById('finalPayBtn');
-
     const payHint = document.getElementById('payHint');
-
     if (finalPayBtn) finalPayBtn.disabled = false;
-
     if (payHint) payHint.classList.add('hidden');
-
 }
-
-
-
 // اضافه کردن آدرس جدید به لیست
-
 function addAddressToList(address) {
-
     const container = document.getElementById('addressListContainer');
-
     const noAddressMsg = document.getElementById('noAddressMsg');
-
-
-
     if (noAddressMsg) {
-
         noAddressMsg.remove();
-
     }
-
-
-
     const addressHtml = `
-
         <div class="address-card" data-address-id="${address.id}">
-
             <input type="radio" name="address_radio" value="${address.id}">
-
             <div class="ck-addr-body">
-
                 <div class="ck-addr-title">${address.state_name}، ${address.city_name}</div>
-
                 <div class="ck-addr-text">${address.address_detail}</div>
-
                 ${address.postal_code ? `<div class="ck-addr-post">کد پستی: ${address.postal_code}</div>` : ''}
-
             </div>
-
         </div>
-
     `;
-
-
-
     container.insertAdjacentHTML('beforeend', addressHtml);
-
-
-
     const newCard = container.lastElementChild;
-
     const newRadio = newCard.querySelector('input[type="radio"]');
-
-
-
     // رویداد تغییر رادیو
-
     newRadio.addEventListener('change', function() {
-
         document.querySelectorAll('.address-card').forEach(card => card.classList.remove('active'));
-
         newCard.classList.add('active');
-
         if (this.value) {
-
             autoSaveField('selected_address', this.value);
-
         }
-
         updatePaymentForm();
-
     });
-
-
-
     // رویداد کلیک روی کارت
-
     newCard.addEventListener('click', function(e) {
-
         if (e.target.tagName !== 'INPUT') {
-
             const radio = this.querySelector('input[type="radio"]');
-
             if (radio && !radio.checked) {
-
                 radio.checked = true;
-
                 radio.dispatchEvent(new Event('change'));
-
             }
-
         }
-
     });
-
-
-
     // انتخاب خودکار آدرس جدید
-
     newRadio.checked = true;
-
     newCard.classList.add('active');
-
-
-
     // مقداردهی مستقیم فیلد مخفی پرداخت برای اطمینان ۱۰۰٪
-
     document.getElementById('paymentSelectedAddress').value = address.id;
-
-
-
     // شبیه‌سازی رویداد change و ذخیره در دیتابیس
-
     newRadio.dispatchEvent(new Event('change'));
-
-
-
     // ✨ راه حل اصلی: اعمال تاخیر ۵۰ میلی‌ثانیه‌ای برای اطمینان از آپدیت شدن المان‌های صفحه
-
     setTimeout(() => {
-
         updatePaymentForm();
-
     }, 50);
-
-
-
     showToast('✅ آدرس با موفقیت اضافه شد', true);
-
 }
-
-
-
-
-
 // ========== رویدادهای فرم اطلاعات شخصی ==========
-
 const firstNameInput = document.getElementById('firstName');
-
 const lastNameInput = document.getElementById('lastName');
-
 const phoneInput = document.getElementById('phone');
-
 const descriptionInput = document.getElementById('orderDescription');
-
-
-
 firstNameInput.addEventListener('blur', function() {
-
     const value = this.value.trim();
-
     if (value) autoSaveField('first_name', value);
-
     updatePaymentForm();
-
 });
-
 firstNameInput.addEventListener('input', updatePaymentForm);
-
-
-
 lastNameInput.addEventListener('blur', function() {
-
     const value = this.value.trim();
-
     if (value) autoSaveField('last_name', value);
-
     updatePaymentForm();
-
 });
-
 lastNameInput.addEventListener('input', updatePaymentForm);
-
-
-
 phoneInput.addEventListener('blur', function() {
-
     let value = this.value.trim();
-
     if (value && !value.match(/^0\d{10}$/)) {
-
         showToast('❌ تلفن ثابت باید با 0 شروع و 11 رقم باشد', false);
-
         return;
-
     }
-
     if (value) autoSaveField('phone', value);
-
     updatePaymentForm();
-
 });
-
 phoneInput.addEventListener('input', updatePaymentForm);
-
-
-
 descriptionInput.addEventListener('blur', function() {
-
     autoSaveField('description', this.value.trim());
-
 });
-
-
-
 // دکمه همیشه قابل کلیک است؛ فقط قبل از ارسال پرداخت، موارد ضروری بررسی می‌شوند.
 document.getElementById('paymentForm').addEventListener('submit', function(event) {
     updatePaymentForm();
-
     const firstName = firstNameInput.value.trim();
     const lastName = lastNameInput.value.trim();
     const selectedAddress = document.getElementById('paymentSelectedAddress').value;
-
     const missing = [];
     if (!firstName) missing.push('نام');
     if (!lastName) missing.push('نام خانوادگی');
     if (!selectedAddress) missing.push('انتخاب آدرس');
-
     if (missing.length) {
         event.preventDefault();
         showToast('برای ادامه پرداخت، ' + missing.join('، ') + ' را تکمیل کنید.', false);
-
         if (!firstName) {
             firstNameInput.focus();
         } else if (!lastName) {
@@ -1469,344 +665,156 @@ document.getElementById('paymentForm').addEventListener('submit', function(event
         }
     }
 });
-
-
-
 // ========== رویدادهای آدرس‌های موجود ==========
-
 document.querySelectorAll('input[name="address_radio"]').forEach(radio => {
-
     radio.addEventListener('change', function() {
-
         document.querySelectorAll('.address-card').forEach(card => card.classList.remove('active'));
-
         const parentCard = this.closest('.address-card');
-
         if (parentCard) parentCard.classList.add('active');
-
         if (this.value) {
-
             autoSaveField('selected_address', this.value);
-
         }
-
         updatePaymentForm();
-
     });
-
-
-
     if (radio.checked) {
-
         const parentCard = radio.closest('.address-card');
-
         if (parentCard) parentCard.classList.add('active');
-
     }
-
 });
-
-
-
 document.querySelectorAll('.address-card').forEach(card => {
-
     card.addEventListener('click', function(e) {
-
         if (e.target.tagName !== 'INPUT') {
-
             const radio = this.querySelector('input[type="radio"]');
-
             if (radio && !radio.checked) {
-
                 radio.checked = true;
-
                 radio.dispatchEvent(new Event('change'));
-
             }
-
         }
-
     });
-
 });
-
-
-
 // ========== مودال آدرس جدید ==========
-
 const modal = document.getElementById('addressModal');
-
 const modalState = document.getElementById('modalState');
-
 const modalCity = document.getElementById('modalCity');
-
 const modalAddressDetail = document.getElementById('modalAddressDetail');
-
 const modalPostalCode = document.getElementById('modalPostalCode');
-
 const modalErrorMsg = document.getElementById('modalErrorMsg');
-
-
-
 document.getElementById('addNewAddressBtn').onclick = () => {
-
     modal.style.display = 'flex';
-
     document.body.style.overflow = 'hidden';
-
     modalState.value = '';
-
     modalCity.innerHTML = '<option value="">ابتدا استان را انتخاب کنید</option>';
-
     modalCity.disabled = true;
-
     modalAddressDetail.value = '';
-
     modalPostalCode.value = '';
-
     modalErrorMsg.classList.add('hidden');
-
 };
-
-
-
 function closeModal() {
-
     modal.style.display = 'none';
-
     document.body.style.overflow = 'auto';
-
 }
-
 document.getElementById('closeModalBtn').onclick = closeModal;
-
 document.getElementById('cancelModalBtn').onclick = closeModal;
-
 modal.onclick = (e) => { if (e.target === modal) closeModal(); };
-
-
-
 // بارگذاری شهرها
-
 modalState.addEventListener('change', function() {
-
     const stateId = this.value;
-
     if (!stateId) {
-
         modalCity.innerHTML = '<option value="">ابتدا استان را انتخاب کنید</option>';
-
         modalCity.disabled = true;
-
         return;
-
     }
-
     modalCity.innerHTML = '<option value="">در حال بارگذاری...</option>';
-
     modalCity.disabled = true;
-
-
-
     fetch(`/order/api/cities/${stateId}/`)
-
         .then(response => response.json())
-
         .then(data => {
-
             if (data.success && data.cities && data.cities.length > 0) {
-
                 modalCity.innerHTML = '<option value="">انتخاب شهر</option>';
-
                 data.cities.forEach(city => {
-
                     modalCity.innerHTML += `<option value="${city.id}">${city.name}</option>`;
-
                 });
-
                 modalCity.disabled = false;
-
             } else {
-
                 modalCity.innerHTML = '<option value="">شهری یافت نشد</option>';
-
                 modalCity.disabled = true;
-
             }
-
         })
-
         .catch(error => {
-
             console.error('Error:', error);
-
             modalCity.innerHTML = '<option value="">خطا در بارگذاری</option>';
-
             modalCity.disabled = true;
-
         });
-
 });
-
-
-
 // ثبت آدرس جدید
-
 document.getElementById('submitAddressBtn').addEventListener('click', function() {
-
     const stateId = modalState.value;
-
     const cityId = modalCity.value;
-
     const addressDetail = modalAddressDetail.value.trim();
-
     const postalCode = modalPostalCode.value.trim();
-
     const stateName = modalState.options[modalState.selectedIndex]?.text;
-
     const cityName = modalCity.options[modalCity.selectedIndex]?.text;
-
-
-
     if (!stateId || !cityId || !addressDetail) {
-
         modalErrorMsg.innerText = 'لطفاً استان، شهر و آدرس کامل را وارد کنید';
-
         modalErrorMsg.classList.remove('hidden');
-
         return;
-
     }
-
-
-
     const originalText = this.innerHTML;
-
     this.innerHTML = '⏳ در حال ذخیره...';
-
     this.disabled = true;
-
-
-
     const formData = new FormData();
-
     formData.append('state', stateId);
-
     formData.append('city', cityId);
-
     formData.append('address_detail', addressDetail);
-
     if (postalCode) formData.append('postal_code', postalCode);
-
-
-
     fetch('/order/api/addresses/create/', {
-
         method: 'POST',
-
         body: formData,
-
         headers: { 'X-CSRFToken': csrftoken }
-
     })
-
     .then(response => response.json())
-
     .then(data => {
-
         if (data.success) {
-
             addAddressToList({
-
                 id: data.address_id,
-
                 state_name: stateName,
-
                 city_name: cityName,
-
                 address_detail: addressDetail,
-
                 postal_code: postalCode
-
             });
-
             closeModal();
-
             // آدرس به‌صورت زنده به فهرست اضافه و انتخاب می‌شود؛ نیازی به رفرش نیست.
-
         } else {
-
             modalErrorMsg.innerText = data.error || 'خطا در ذخیره آدرس';
-
             modalErrorMsg.classList.remove('hidden');
-
         }
-
         this.innerHTML = originalText;
-
         this.disabled = false;
-
     })
-
     .catch(error => {
-
         console.error('Error:', error);
-
         modalErrorMsg.innerText = 'خطا در ارتباط با سرور';
-
         modalErrorMsg.classList.remove('hidden');
-
         this.innerHTML = originalText;
-
         this.disabled = false;
-
     });
-
 });
-
-
-
 // مقداردهی اولیه
-
 updatePaymentForm();
-
 </script>
-
-
-
 <script>
-
     // پاک کردن مقدار None از فیلدهای ورودی
-
 function clearNoneFields() {
-
     const firstName = document.getElementById('firstName');
-
     const lastName = document.getElementById('lastName');
-
-
-
     if (firstName && firstName.value === 'None') {
-
         firstName.value = '';
-
     }
-
-
-
     if (lastName && lastName.value === 'None') {
-
         lastName.value = '';
-
     }
-
 }
-
-
-
 // اجرا هنگام بارگذاری صفحه
-
 clearNoneFields();
-
 </script>
 {% endblock content %}
