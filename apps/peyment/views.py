@@ -2,13 +2,14 @@ from django.shortcuts import render, redirect, HttpResponse
 from django.views import View
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
+from django.contrib.auth.views import redirect_to_login
 from django.http import JsonResponse
 from django.views.decorators.csrf import csrf_exempt
 from django.utils.decorators import method_decorator
 import json
 import requests
 import time
-
+from django.urls import reverse
 from apps.order.models import Order
 from apps.peyment.models import Peyment
 from apps.user.models.user import CustomUser
@@ -128,14 +129,14 @@ def send_request(request, order_id):
 
 
 # صفحه واسط قبل از رفتن به زرین‌پال
+# لینک پیامک نیز از همین مسیر وارد می‌شود.
 def payment_review(request, order_id):
-    """
-    صفحه واسط روی دامنه sayamedical.com.
-    فقط اطلاعات نمایشی سفارش برای قالب آماده می‌شود؛ منطق ایجاد و تأیید پرداخت تغییر نکرده است.
-    """
+    """نمایش فاکتور و در صورت نیاز شروع پرداخت برای همان سفارش."""
     if not request.user.is_authenticated:
-        messages.error(request, "لطفا ابتدا وارد حساب کاربری خود شوید")
-        return redirect("user:login")
+        return redirect_to_login(
+            request.get_full_path(),
+            login_url=reverse("user:login"),
+        )
 
     try:
         order = Order.objects.select_related(
@@ -145,26 +146,58 @@ def payment_review(request, order_id):
         messages.error(request, "سفارش یافت نشد")
         return redirect("order:cart_page")
 
+    # در مدل فعلی، isFinally=True یعنی سفارش نهایی/پرداخت‌شده است.
     if order.isFinally:
-        messages.error(request, "این سفارش قبلا پرداخت شده است")
+        messages.error(request, "این سفارش قبلاً پرداخت شده است")
         return redirect("main:index")
 
-    # گرفتن authority از session - همان منطق قبلی
-    session_key = request.session.get("current_peyment_key")
+    # Authority را فقط وقتی می‌پذیریم که متعلق به همین سفارش و همین کاربر باشد.
+    # از last_authority به‌تنهایی استفاده نمی‌کنیم؛ ممکن است مربوط به سفارش دیگری باشد.
+    amount_in_rial = order.get_order_total_price()
     authority = None
-    if session_key and session_key in request.session:
-        authority = request.session[session_key].get("authority")
+    matching_session_key = None
 
-    if not authority:
-        authority = request.session.get("last_authority")
+    for key in list(request.session.keys()):
+        if not isinstance(key, str) or not key.startswith("peyment_"):
+            continue
 
+        session_data = request.session.get(key)
+        if not isinstance(session_data, dict):
+            continue
+        if str(session_data.get("order_id")) != str(order.pk):
+            continue
+
+        payment_id = session_data.get("peyment_id")
+        candidate_authority = session_data.get("authority")
+        if not payment_id or not candidate_authority:
+            continue
+
+        payment_is_valid = Peyment.objects.filter(
+            pk=payment_id,
+            order=order,
+            customer=request.user,
+            amount=amount_in_rial,
+            isFinaly=False,
+        ).exists()
+
+        if payment_is_valid:
+            authority = candidate_authority
+            matching_session_key = key
+            break
+
+    # لینک فاکتور پیامکی معمولاً در مرورگر مشتری Authority قبلی ندارد.
+    # در این حالت، همان تابع اصلی و بدون تغییر درخواست پرداخت را می‌سازد.
+    # پس از ساخت Authority، send_request دوباره به همین صفحه Review برمی‌گردد.
     if not authority:
-        messages.error(request, "اطلاعات پرداخت یافت نشد. لطفا مجددا تلاش کنید.")
-        return redirect("order:cart_page")
+        return send_request(request, order_id)
+
+    request.session["current_peyment_key"] = matching_session_key
+    request.session["last_authority"] = authority
+    request.session.modified = True
 
     gateway_url = ZP_API_STARTPAY.format(authority=authority)
 
-    # اطلاعات دقیق ردیف‌های سفارش برای نمایش در صفحه Review
+    # اطلاعات جزئی محصولات فقط برای نمایش فاکتور است و مبلغ درگاه را تغییر نمی‌دهد.
     order_items = []
     details = order.details.select_related(
         "product", "brand", "product__brand"
@@ -195,13 +228,12 @@ def payment_review(request, order_id):
             "image_url": image_url,
         })
 
-    # این مقادیر صرفاً برای نمایش شفاف سبد هستند؛ مبلغ ارسالی به درگاه دست‌نخورده است.
     subtotal = order.getTotalPrice()
     discount_amount = (subtotal * order.discount) // 100 if order.discount else 0
 
-    address = order.address
     address_info = None
-    if address:
+    if order.address_id:
+        address = order.address
         address_info = {
             "state": address.state.name,
             "city": address.city.name,
@@ -213,7 +245,7 @@ def payment_review(request, order_id):
         "order": order,
         "authority": authority,
         "gateway_url": gateway_url,
-        # مبلغ دقیق ریالی؛ همان متد و همان واحد قبلی برای زرین‌پال
+        # همان مبلغ ریالی متد اصلی؛ این مقدار برای پرداخت دست‌کاری نشده است.
         "amount": order.get_order_total_price(),
         "order_items": order_items,
         "item_count": sum(item["quantity"] for item in order_items),
