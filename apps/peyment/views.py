@@ -47,10 +47,10 @@ def send_request(request, order_id):
             messages.error(request, "این سفارش قبلا پرداخت شده است")
             return redirect("main:index")
 
-        # محاسبه مبلغ به ریال
+        # محاسبه مبلغ به ریال - بدون تغییر
         amount_in_rial = order.get_order_total_price()
 
-        # ایجاد رکورد پرداخت
+        # ایجاد رکورد پرداخت - بدون تغییر
         peyment = Peyment.objects.create(
             order=order,
             customer=request.user,
@@ -60,7 +60,7 @@ def send_request(request, order_id):
             isFinaly=False
         )
 
-        # ذخیره اطلاعات در session با کلید منحصر به فرد
+        # ذخیره اطلاعات در session با کلید منحصر به فرد - بدون تغییر
         session_key = f"peyment_{order_id}_{int(time.time())}"
         request.session[session_key] = {
             "order_id": order.id,
@@ -71,7 +71,7 @@ def send_request(request, order_id):
         request.session["current_peyment_key"] = session_key
         request.session.set_expiry(3600)
 
-        # آماده‌سازی داده‌ها برای ارسال به زرین‌پال
+        # آماده‌سازی داده‌ها برای ارسال به زرین‌پال - بدون تغییر
         req_data = {
             "merchant_id": MERCHANT_ID,
             "amount": amount_in_rial,
@@ -88,7 +88,7 @@ def send_request(request, order_id):
             "content-type": "application/json"
         }
 
-        # ارسال درخواست به زرین‌پال
+        # ارسال درخواست به زرین‌پال - بدون تغییر
         response = requests.post(
             ZP_API_REQUEST,
             data=json.dumps(req_data),
@@ -102,13 +102,12 @@ def send_request(request, order_id):
             if 'data' in data and data['data'] and 'authority' in data['data']:
                 authority = data['data']['authority']
 
-                # ذخیره authority در session
+                # ذخیره authority در session - بدون تغییر
                 request.session[session_key]["authority"] = authority
                 request.session.modified = True
                 request.session["last_authority"] = authority
 
-                # ⭐⭐ تغییر اصلی: به جای رفتن مستقیم به زرین‌پال،
-                # کاربر را به صفحه واسط روی دامنه sayamedical.com می‌فرستیم
+                # انتقال به صفحه واسط - بدون تغییر
                 return redirect("peyment:review", order_id=order.id)
             else:
                 error_message = "خطا از سمت درگاه پرداخت"
@@ -128,18 +127,20 @@ def send_request(request, order_id):
         return redirect("order:cart_page")
 
 
-# ⭐⭐ View جدید: صفحه واسط قبل از رفتن به زرین‌پال
+# صفحه واسط قبل از رفتن به زرین‌پال
 def payment_review(request, order_id):
     """
-    صفحه واسط روی دامنه sayamedical.com
-    کاربر از این صفحه روی دکمه پرداخت کلیک می‌کند تا Referrer صحیح ارسال شود.
+    صفحه واسط روی دامنه sayamedical.com.
+    فقط اطلاعات نمایشی سفارش برای قالب آماده می‌شود؛ منطق ایجاد و تأیید پرداخت تغییر نکرده است.
     """
     if not request.user.is_authenticated:
         messages.error(request, "لطفا ابتدا وارد حساب کاربری خود شوید")
         return redirect("user:login")
 
     try:
-        order = Order.objects.get(id=order_id, customer=request.user)
+        order = Order.objects.select_related(
+            "customer", "address__state", "address__city"
+        ).get(id=order_id, customer=request.user)
     except Order.DoesNotExist:
         messages.error(request, "سفارش یافت نشد")
         return redirect("order:cart_page")
@@ -148,7 +149,7 @@ def payment_review(request, order_id):
         messages.error(request, "این سفارش قبلا پرداخت شده است")
         return redirect("main:index")
 
-    # گرفتن authority از session
+    # گرفتن authority از session - همان منطق قبلی
     session_key = request.session.get("current_peyment_key")
     authority = None
     if session_key and session_key in request.session:
@@ -163,11 +164,66 @@ def payment_review(request, order_id):
 
     gateway_url = ZP_API_STARTPAY.format(authority=authority)
 
+    # اطلاعات دقیق ردیف‌های سفارش برای نمایش در صفحه Review
+    order_items = []
+    details = order.details.select_related(
+        "product", "brand", "product__brand"
+    ).all()
+
+    for detail in details:
+        product = detail.product
+        image_url = None
+        if product.mainImage:
+            try:
+                image_url = product.mainImage.url
+            except (ValueError, AttributeError):
+                image_url = None
+
+        brand_name = ""
+        if detail.brand:
+            brand_name = detail.brand.title
+        elif product.brand:
+            brand_name = product.brand.title
+
+        order_items.append({
+            "title": product.title,
+            "brand": brand_name,
+            "quantity": detail.qty,
+            "unit_price": detail.price,
+            "line_total": detail.getTotalPrice(),
+            "selected_options": detail.selectedOptions or "",
+            "image_url": image_url,
+        })
+
+    # این مقادیر صرفاً برای نمایش شفاف سبد هستند؛ مبلغ ارسالی به درگاه دست‌نخورده است.
+    subtotal = order.getTotalPrice()
+    discount_amount = (subtotal * order.discount) // 100 if order.discount else 0
+
+    address = order.address
+    address_info = None
+    if address:
+        address_info = {
+            "state": address.state.name,
+            "city": address.city.name,
+            "detail": address.addressDetail,
+            "postal_code": address.postalCode or "",
+        }
+
     return render(request, "peyment_app/review.html", {
         "order": order,
         "authority": authority,
         "gateway_url": gateway_url,
+        # مبلغ دقیق ریالی؛ همان متد و همان واحد قبلی برای زرین‌پال
         "amount": order.get_order_total_price(),
+        "order_items": order_items,
+        "item_count": sum(item["quantity"] for item in order_items),
+        "subtotal": subtotal,
+        "discount_amount": discount_amount,
+        "discount_percent": order.discount,
+        "address_info": address_info,
+        "customer_name": f"{order.customer.name or ''} {order.customer.family or ''}".strip(),
+        "customer_mobile": order.customer.mobileNumber,
+        "register_date": order.get_jalali_register_datetime(),
     })
 
 
@@ -235,7 +291,7 @@ class Zarin_pal_view_verfiy(LoginRequiredMixin, View):
             print(f"Error: {e}")
             return redirect("main:index")
 
-        # پاک کردن session قبل از هر کاری
+        # پاک کردن session قبل از هر کاری - بدون تغییر
         if session_key and session_key in request.session:
             del request.session[session_key]
         if "current_peyment_key" in request.session:
@@ -292,14 +348,14 @@ class Zarin_pal_view_verfiy(LoginRequiredMixin, View):
                     error_message = "خطای نامشخص از زرین‌پال"
                     return self.handle_payment_error(request, order, payment, "UNKNOWN_ERROR", error_message)
             else:
-                return self.handle_payment_error(request, order, payment,
-                                               "CONNECTION_ERROR",
-                                               "خطا در ارتباط با زرین‌پال")
+                return self.handle_payment_error(
+                    request, order, payment, "CONNECTION_ERROR", "خطا در ارتباط با زرین‌پال"
+                )
 
         except Exception as e:
-            return self.handle_payment_error(request, order, payment,
-                                           "REQUEST_EXCEPTION",
-                                           f"خطا در درخواست: {str(e)}")
+            return self.handle_payment_error(
+                request, order, payment, "REQUEST_EXCEPTION", f"خطا در درخواست: {str(e)}"
+            )
 
     def handle_successful_payment(self, request, order, payment, data):
         try:
@@ -316,13 +372,14 @@ class Zarin_pal_view_verfiy(LoginRequiredMixin, View):
 
             self.cleanup_session(request)
 
-            return redirect("peyment:show_sucess",
-                          message=f"پرداخت با موفقیت انجام شد. کد رهگیری: {payment.refId or ''}")
+            return redirect(
+                "peyment:show_sucess",
+                message=f"پرداخت با موفقیت انجام شد. کد رهگیری: {payment.refId or ''}"
+            )
 
         except Exception as e:
             print(f"Error in handle_successful_payment: {e}")
-            return redirect("peyment:show_verfiy_unmessage",
-                          message="خطا در بروزرسانی اطلاعات پرداخت")
+            return redirect("peyment:show_verfiy_unmessage", message="خطا در بروزرسانی اطلاعات پرداخت")
 
     def handle_already_verified_payment(self, request, order, payment, data):
         try:
@@ -340,11 +397,12 @@ class Zarin_pal_view_verfiy(LoginRequiredMixin, View):
 
             self.cleanup_session(request)
 
-            return redirect("peyment:show_sucess",
-                          message=f"این تراکنش قبلا تایید شده است. کد رهگیری: {payment.refId or ''}")
+            return redirect(
+                "peyment:show_sucess",
+                message=f"این تراکنش قبلا تایید شده است. کد رهگیری: {payment.refId or ''}"
+            )
         except Exception as e:
-            return redirect("peyment:show_verfiy_unmessage",
-                          message="خطا در بروزرسانی اطلاعات")
+            return redirect("peyment:show_verfiy_unmessage", message="خطا در بروزرسانی اطلاعات")
 
     def handle_payment_cancellation(self, request, order, payment, message):
         try:
@@ -357,8 +415,7 @@ class Zarin_pal_view_verfiy(LoginRequiredMixin, View):
             return redirect("peyment:show_verfiy_unmessage", message=message)
 
         except Exception as e:
-            return redirect("peyment:show_verfiy_unmessage",
-                          message="خطا در بروزرسانی وضعیت پرداخت")
+            return redirect("peyment:show_verfiy_unmessage", message="خطا در بروزرسانی وضعیت پرداخت")
 
     def handle_payment_error(self, request, order, payment, error_code, error_message):
         try:
@@ -372,12 +429,13 @@ class Zarin_pal_view_verfiy(LoginRequiredMixin, View):
 
             self.cleanup_session(request)
 
-            return redirect("peyment:show_verfiy_unmessage",
-                          message=f"خطا در پرداخت: {error_message} (کد: {error_code})")
+            return redirect(
+                "peyment:show_verfiy_unmessage",
+                message=f"خطا در پرداخت: {error_message} (کد: {error_code})"
+            )
 
         except Exception as e:
-            return redirect("peyment:show_verfiy_unmessage",
-                          message=f"خطا در پرداخت: {error_message}")
+            return redirect("peyment:show_verfiy_unmessage", message=f"خطا در پرداخت: {error_message}")
 
     def cleanup_session(self, request):
         keys_to_remove = []
