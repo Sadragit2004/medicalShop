@@ -257,7 +257,7 @@ def send_manual_order_invoice_sms(number, name, amount, order_id, product_count)
             logger.error("SMS_IR_API_KEY is not configured; invoice SMS was not sent.")
             return None
 
-        sms_ir = SmsIr(api_key)
+        sms_ir = SmsIr('aOdP7bVrffnd5D56iRlaYbtKs6Cm4zIcsaxhoe3aQXLT04u8')
         return sms_ir.send_verify_code(
             number=str(number),
             template_id=666367,
