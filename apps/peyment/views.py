@@ -34,7 +34,7 @@ def send_request(request, order_id):
         # بررسی احراز هویت
         if not request.user.is_authenticated:
             messages.error(request, "لطفا ابتدا وارد حساب کاربری خود شوید")
-            return redirect("user:login")
+            return redirect("user:send_mobile")
 
         # دریافت سفارش
         try:
@@ -135,7 +135,7 @@ def payment_review(request, order_id):
     if not request.user.is_authenticated:
         return redirect_to_login(
             request.get_full_path(),
-            login_url=reverse("user:login"),
+            login_url=reverse("user:send_mobile"),
         )
 
     try:
