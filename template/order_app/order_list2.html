@@ -384,6 +384,12 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 }
 .manual-control:focus { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-soft); }
 .manual-control:disabled { opacity: .6; cursor: not-allowed; }
+.manual-control:read-only { opacity: .85; background: var(--card-soft); cursor: default; }
+.manual-customer-feedback { min-height: 18px; margin-top: 6px; color: var(--muted); font-size: 10px; line-height: 1.8; }
+.manual-customer-feedback[data-state="exists"] { color: var(--success); }
+.manual-customer-feedback[data-state="new"] { color: var(--primary); }
+.manual-customer-feedback[data-state="error"] { color: var(--danger); }
+.manual-field-hint { color: var(--muted); font-size: 9px; font-weight: 400; }
 textarea.manual-control { min-height: 76px; resize: vertical; line-height: 1.8; }
 .manual-products-layout { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr); gap: 13px; align-items: start; }
 .manual-products-panel { min-width: 0; }
@@ -649,10 +655,10 @@ textarea.manual-control { min-height: 76px; resize: vertical; line-height: 1.8; 
                 <section class="manual-section">
                     <h3 class="manual-section-title"><i class="fa-solid fa-user"></i> اطلاعات مشتری</h3>
                     <div class="manual-form-grid">
-                        <div class="manual-field"><label for="manualMobile">شماره موبایل *</label><input class="manual-control" id="manualMobile" type="tel" inputmode="tel" maxlength="11" placeholder="09123456789" autocomplete="tel" required></div>
-                        <div class="manual-field"><label for="manualFirstName">نام *</label><input class="manual-control" id="manualFirstName" type="text" maxlength="60" placeholder="نام مشتری" required></div>
-                        <div class="manual-field"><label for="manualLastName">نام خانوادگی *</label><input class="manual-control" id="manualLastName" type="text" maxlength="60" placeholder="نام خانوادگی" required></div>
-                        <div class="manual-field full"><label for="manualEmail">ایمیل (اختیاری)</label><input class="manual-control" id="manualEmail" type="email" maxlength="100" placeholder="example@email.com" autocomplete="email" dir="ltr"></div>
+                        <div class="manual-field full"><label for="manualMobile">شماره موبایل *</label><input class="manual-control" id="manualMobile" type="tel" inputmode="tel" maxlength="11" placeholder="09123456789" autocomplete="tel" required><div class="manual-customer-feedback" id="manualCustomerFeedback" role="status" aria-live="polite">پس از واردکردن شماره، سیستم حساب مشتری را بررسی می‌کند.</div></div>
+                        <div class="manual-field"><label for="manualFirstName">نام <span class="manual-field-hint">(برای حساب جدید الزامی)</span></label><input class="manual-control" id="manualFirstName" type="text" maxlength="60" placeholder="نام مشتری"></div>
+                        <div class="manual-field"><label for="manualLastName">نام خانوادگی <span class="manual-field-hint">(برای حساب جدید الزامی)</span></label><input class="manual-control" id="manualLastName" type="text" maxlength="60" placeholder="نام خانوادگی"></div>
+                        <div class="manual-field full"><label for="manualEmail">ایمیل (اختیاری؛ اطلاعات حساب قبلی تغییر نمی‌کند)</label><input class="manual-control" id="manualEmail" type="email" maxlength="100" placeholder="example@email.com" autocomplete="email" dir="ltr"></div>
                     </div>
                 </section>
                 <section class="manual-section">
@@ -1178,11 +1184,15 @@ textarea.manual-control { min-height: 76px; resize: vertical; line-height: 1.8; 
     const manualTotalEl = document.getElementById('manualOrderTotal');
     const productSearchUrl = "{% url 'order:order_product_search' %}";
     const manualOrderUrl = "{% url 'order:manual_order_create' %}";
+    const customerLookupUrl = "{% url 'order:customer_lookup' %}";
     const cityUrlTemplate = "{% url 'order:get_cities_by_state' 0 %}";
     let selectedManualProducts = [];
     let productSearchResults = [];
     let productSearchTimer = null;
     let productSearchController = null;
+    let customerLookupController = null;
+    let customerLookupTimer = null;
+    let manualCustomerLookup = { mobile: '', exists: false, customer: null };
     let previousBodyOverflow = '';
 
     function normalizeDigits(value) {
@@ -1192,6 +1202,106 @@ textarea.manual-control { min-height: 76px; resize: vertical; line-height: 1.8; 
     function formatNumber(value) {
         return Number(value || 0).toLocaleString('fa-IR');
     }
+
+    function setCustomerFeedback(message, state = '') {
+        const feedback = document.getElementById('manualCustomerFeedback');
+        if (!feedback) return;
+        feedback.textContent = message;
+        feedback.dataset.state = state;
+    }
+
+    function setCustomerProfileField(id, value) {
+        const field = document.getElementById(id);
+        if (!field) return;
+        const storedValue = String(value || '').trim();
+        if (storedValue) {
+            field.value = storedValue;
+            field.readOnly = true;
+            field.dataset.customerAutofilled = 'true';
+        } else {
+            if (field.dataset.customerAutofilled === 'true') field.value = '';
+            field.readOnly = false;
+            delete field.dataset.customerAutofilled;
+        }
+    }
+
+    function clearAutofilledCustomerFields() {
+        ['manualFirstName', 'manualLastName', 'manualEmail'].forEach(id => {
+            const field = document.getElementById(id);
+            if (!field) return;
+            if (field.dataset.customerAutofilled === 'true') field.value = '';
+            field.readOnly = false;
+            delete field.dataset.customerAutofilled;
+        });
+    }
+
+    async function lookupManualCustomer(force = false) {
+        const mobileInput = document.getElementById('manualMobile');
+        const mobile = normalizeDigits(mobileInput.value);
+        if (!/^09\d{9}$/.test(mobile)) {
+            manualCustomerLookup = { mobile: '', exists: false, customer: null };
+            setCustomerFeedback('شماره موبایل را کامل و با ۰۹ وارد کنید.');
+            return null;
+        }
+        if (!force && manualCustomerLookup.mobile === mobile) return manualCustomerLookup;
+
+        if (customerLookupController) customerLookupController.abort();
+        customerLookupController = new AbortController();
+        const currentController = customerLookupController;
+        setCustomerFeedback('در حال بررسی شماره موبایل در حساب‌های کاربران...', 'loading');
+
+        try {
+            const response = await fetch(`${customerLookupUrl}?mobile=${encodeURIComponent(mobile)}`, {
+                signal: currentController.signal,
+                headers: { 'X-Requested-With': 'XMLHttpRequest' }
+            });
+            const data = await response.json();
+            if (!response.ok || !data.success) throw new Error(data.message || 'بررسی حساب مشتری انجام نشد.');
+            if (normalizeDigits(mobileInput.value) !== mobile) return null;
+
+            if (data.exists && data.customer) {
+                const customer = data.customer;
+                manualCustomerLookup = { mobile, exists: true, customer };
+                setCustomerProfileField('manualFirstName', customer.first_name);
+                setCustomerProfileField('manualLastName', customer.last_name);
+                setCustomerProfileField('manualEmail', customer.email);
+                const profileName = [customer.first_name, customer.last_name].filter(Boolean).join(' ').trim();
+                const accountState = customer.is_active ? 'حساب فعال' : 'حساب غیرفعال';
+                setCustomerFeedback(
+                    `این شماره متعلق به مشتری ثبت‌شده است${profileName ? `: ${profileName}` : ''}. اطلاعات موجود حفظ می‌شود؛ ${customer.orders_count} سفارش قبلی و ${customer.addresses_count} آدرس ثبت‌شده دارد. (${accountState})`,
+                    'exists'
+                );
+            } else {
+                manualCustomerLookup = { mobile, exists: false, customer: null };
+                clearAutofilledCustomerFields();
+                setCustomerFeedback('این شماره در کاربران وجود ندارد؛ با ثبت سفارش، حساب جدیدی با همین شماره ساخته می‌شود.', 'new');
+            }
+            return manualCustomerLookup;
+        } catch (error) {
+            if (error.name === 'AbortError') return null;
+            manualCustomerLookup = { mobile: '', exists: false, customer: null };
+            setCustomerFeedback(error.message || 'بررسی مشتری انجام نشد؛ دوباره تلاش کنید.', 'error');
+            throw error;
+        }
+    }
+
+    const manualMobileInput = document.getElementById('manualMobile');
+    manualMobileInput?.addEventListener('input', () => {
+        const currentMobile = normalizeDigits(manualMobileInput.value);
+        if (manualCustomerLookup.mobile && currentMobile !== manualCustomerLookup.mobile) {
+            if (customerLookupController) customerLookupController.abort();
+            manualCustomerLookup = { mobile: '', exists: false, customer: null };
+            clearAutofilledCustomerFields();
+            setCustomerFeedback('شماره تغییر کرد؛ حساب مشتری جدید بررسی می‌شود.');
+        }
+        clearTimeout(customerLookupTimer);
+        if (/^09\d{9}$/.test(currentMobile)) {
+            customerLookupTimer = setTimeout(() => lookupManualCustomer().catch(() => {}), 350);
+        }
+    });
+    manualMobileInput?.addEventListener('blur', () => {
+        lookupManualCustomer().catch(() => {});
+    });
 
     function openManualOrderModal() {
         resetManualOrderForm();
@@ -1210,6 +1320,11 @@ textarea.manual-control { min-height: 76px; resize: vertical; line-height: 1.8; 
 
     function resetManualOrderForm() {
         document.getElementById('manualOrderForm').reset();
+        clearTimeout(customerLookupTimer);
+        if (customerLookupController) customerLookupController.abort();
+        manualCustomerLookup = { mobile: '', exists: false, customer: null };
+        clearAutofilledCustomerFields();
+        setCustomerFeedback('پس از واردکردن شماره، سیستم حساب مشتری را بررسی می‌کند.');
         const citySelect = document.getElementById('manualCity');
         citySelect.innerHTML = '<option value="">ابتدا استان را انتخاب کنید</option>';
         citySelect.disabled = true;
@@ -1375,35 +1490,74 @@ textarea.manual-control { min-height: 76px; resize: vertical; line-height: 1.8; 
     });
 
     async function submitManualOrder() {
-        const payload = {
-            mobile: normalizeDigits(document.getElementById('manualMobile').value),
-            first_name: document.getElementById('manualFirstName').value.trim(),
-            last_name: document.getElementById('manualLastName').value.trim(),
-            email: document.getElementById('manualEmail').value.trim(),
-            state_id: document.getElementById('manualState').value,
-            city_id: document.getElementById('manualCity').value,
-            postal_code: normalizeDigits(document.getElementById('manualPostal').value),
-            address_detail: document.getElementById('manualAddress').value.trim(),
-            description: document.getElementById('manualDescription').value.trim(),
-            products: selectedManualProducts.map(item => ({ product_id: item.product_id, sale_type_id: item.sale_type_id, qty: item.qty }))
-        };
-
-        if (!/^09\d{9}$/.test(payload.mobile)) { showToast('شماره موبایل باید ۱۱ رقم و با ۰۹ شروع شود.', 'error'); document.getElementById('manualMobile').focus(); return; }
-        if (!payload.first_name || !payload.last_name) { showToast('نام و نام خانوادگی مشتری را وارد کنید.', 'error'); return; }
-        if (!payload.state_id || !payload.city_id || !payload.address_detail) { showToast('استان، شهر و آدرس کامل را وارد کنید.', 'error'); return; }
-        if (!/^\d{10}$/.test(payload.postal_code)) { showToast('کد پستی باید دقیقاً ۱۰ رقم باشد.', 'error'); document.getElementById('manualPostal').focus(); return; }
-        if (!payload.products.length) { showToast('حداقل یک محصول به سفارش اضافه کنید.', 'error'); return; }
+        const mobile = normalizeDigits(document.getElementById('manualMobile').value);
+        if (!/^09\d{9}$/.test(mobile)) {
+            showToast('شماره موبایل باید ۱۱ رقم و با ۰۹ شروع شود.', 'error');
+            document.getElementById('manualMobile').focus();
+            return;
+        }
 
         manualSubmitButton.disabled = true;
-        manualSubmitButton.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> در حال ثبت سفارش...';
+        manualSubmitButton.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> در حال بررسی مشتری...';
         try {
+            // Server lookup is repeated before submit; the POST view also checks
+            // the mobile under a database transaction and remains authoritative.
+            const customerLookup = await lookupManualCustomer(true);
+            if (!customerLookup) throw new Error('بررسی حساب مشتری کامل نشد. دوباره تلاش کنید.');
+
+            const payload = {
+                mobile,
+                first_name: document.getElementById('manualFirstName').value.trim(),
+                last_name: document.getElementById('manualLastName').value.trim(),
+                email: document.getElementById('manualEmail').value.trim(),
+                state_id: document.getElementById('manualState').value,
+                city_id: document.getElementById('manualCity').value,
+                postal_code: normalizeDigits(document.getElementById('manualPostal').value),
+                address_detail: document.getElementById('manualAddress').value.trim(),
+                description: document.getElementById('manualDescription').value.trim(),
+                products: selectedManualProducts.map(item => ({
+                    product_id: item.product_id,
+                    sale_type_id: item.sale_type_id,
+                    qty: item.qty
+                }))
+            };
+
+            if (!customerLookup.exists && (!payload.first_name || !payload.last_name)) {
+                showToast('این شماره کاربر جدید است؛ برای ساخت حساب، نام و نام خانوادگی را وارد کنید.', 'error');
+                if (!payload.first_name) document.getElementById('manualFirstName').focus();
+                else document.getElementById('manualLastName').focus();
+                return;
+            }
+            if (!payload.state_id || !payload.city_id || !payload.address_detail) {
+                showToast('استان، شهر و آدرس کامل را وارد کنید.', 'error');
+                return;
+            }
+            if (!/^\d{10}$/.test(payload.postal_code)) {
+                showToast('کد پستی باید دقیقاً ۱۰ رقم باشد.', 'error');
+                document.getElementById('manualPostal').focus();
+                return;
+            }
+            if (!payload.products.length) {
+                showToast('حداقل یک محصول به سفارش اضافه کنید.', 'error');
+                return;
+            }
+
+            manualSubmitButton.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> در حال ثبت سفارش...';
             const response = await fetch(manualOrderUrl, {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrftoken, 'X-Requested-With': 'XMLHttpRequest' },
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': csrftoken,
+                    'X-Requested-With': 'XMLHttpRequest'
+                },
                 body: JSON.stringify(payload)
             });
             let data = {};
-            try { data = await response.json(); } catch (parseError) { throw new Error('پاسخ سرور قابل خواندن نیست.'); }
+            try {
+                data = await response.json();
+            } catch (parseError) {
+                throw new Error('پاسخ سرور قابل خواندن نیست.');
+            }
             if (!response.ok || !data.success) throw new Error(data.message || 'ثبت سفارش انجام نشد.');
 
             closeManualOrderModal();

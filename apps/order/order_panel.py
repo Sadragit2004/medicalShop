@@ -233,6 +233,7 @@ class OrderListView(LoginRequiredMixin, AdminRequiredMixin, View):
             "customer_gender_choices": CustomUser.GENDER_CHOICES,
             "product_search_url": reverse("order:order_product_search"),
             "manual_order_url": reverse("order:manual_order_create"),
+            "customer_lookup_url": reverse("order:customer_lookup"),
             "city_url_template": reverse("order:get_cities_by_state", args=[0]),
         }
         return render(request, self.template_name, context)
@@ -328,49 +329,72 @@ class ProductSearchView(LoginRequiredMixin, AdminRequiredMixin, View):
         return JsonResponse({"results": results})
 
 
+class CustomerLookupView(LoginRequiredMixin, AdminRequiredMixin, View):
+    """Find an existing account by mobile number without creating or changing it."""
+
+    login_url = "/login/"
+
+    def get(self, request):
+        mobile = _normalize_digits(request.GET.get("mobile"))
+        if not re.fullmatch(r"09\d{9}", mobile):
+            return _json_error("شماره موبایل معتبر نیست.")
+
+        customer = CustomUser.objects.filter(mobileNumber=mobile).first()
+        if customer is None:
+            return JsonResponse({"success": True, "exists": False})
+
+        return JsonResponse({
+            "success": True,
+            "exists": True,
+            "customer": {
+                "id": str(customer.pk),
+                "first_name": customer.name or "",
+                "last_name": customer.family or "",
+                "email": customer.email or "",
+                "mobile": customer.mobileNumber,
+                "is_active": customer.is_active,
+                "orders_count": customer.orders.count(),
+                "addresses_count": customer.addresses.count(),
+            },
+        })
+
+
 class ManualOrderCreateView(LoginRequiredMixin, AdminRequiredMixin, View):
-    """Create a customer/address/order and order details in one transaction."""
+    """Reuse an account by mobile, create it only when absent, then create the order atomically."""
 
     login_url = "/login/"
 
     def post(self, request):
         try:
             data = json.loads(request.body or "{}")
-        except json.JSONDecodeError:
+        except (json.JSONDecodeError, UnicodeDecodeError):
             return _json_error("اطلاعات فرم قابل خواندن نیست.")
         if not isinstance(data, dict):
             return _json_error("ساختار اطلاعات فرم معتبر نیست.")
 
         mobile = _normalize_digits(data.get("mobile"))
-        first_name = str(data.get("first_name", "")).strip()
-        last_name = str(data.get("last_name", "")).strip()
-        email = str(data.get("email", "")).strip()
+        first_name = str(data.get("first_name") or "").strip()
+        last_name = str(data.get("last_name") or "").strip()
+        email = str(data.get("email") or "").strip()
+        address_detail = str(data.get("address_detail") or "").strip()
+        description = str(data.get("description") or "").strip()
+        postal_code = _normalize_digits(data.get("postal_code"))
         state_id = data.get("state_id")
         city_id = data.get("city_id")
-        address_detail = str(data.get("address_detail", "")).strip()
-        postal_code = _normalize_digits(data.get("postal_code"))
-        description = str(data.get("description", "")).strip()
         products = data.get("products") or []
 
         if not re.fullmatch(r"09\d{9}", mobile):
-            return _json_error("شماره موبایل باید با 09 شروع شود و ۱۱ رقم باشد.")
-        if not first_name or not last_name:
-            return _json_error("نام و نام خانوادگی مشتری الزامی است.")
+            return _json_error("شماره موبایل باید با ۰۹ شروع شود و ۱۱ رقم باشد.")
         if len(first_name) > 60 or len(last_name) > 60:
             return _json_error("نام و نام خانوادگی حداکثر باید ۶۰ کاراکتر باشند.")
-        if not email:
-            email = None
-        else:
-            try:
-                validate_email(email)
-            except ValidationError:
-                return _json_error("ایمیل واردشده معتبر نیست.")
-            if len(email) > 100:
-                return _json_error("ایمیل نباید بیشتر از ۱۰۰ کاراکتر باشد.")
+        # Email is validated only if it will actually be saved. An existing
+        # customer's stored email is preserved and does not block the order.
         if not state_id or not city_id or not address_detail:
             return _json_error("استان، شهر و آدرس کامل را وارد کنید.")
+        if len(address_detail) > 5000:
+            return _json_error("آدرس واردشده بیش از حد طولانی است.")
         if not re.fullmatch(r"\d{10}", postal_code):
-            return _json_error("کد پستی باید ۱۰ رقم باشد.")
+            return _json_error("کد پستی باید دقیقاً ۱۰ رقم باشد.")
         if not isinstance(products, list) or not products:
             return _json_error("حداقل یک محصول به سفارش اضافه کنید.")
         if len(products) > 50:
@@ -382,13 +406,16 @@ class ManualOrderCreateView(LoginRequiredMixin, AdminRequiredMixin, View):
         except (State.DoesNotExist, City.DoesNotExist, ValueError, TypeError):
             return _json_error("استان یا شهر انتخاب‌شده معتبر نیست.")
 
-        # Consolidate duplicate product/sale-type rows before touching the database.
         quantities = {}
         try:
             for item in products:
+                if not isinstance(item, dict):
+                    return _json_error("ساختار یکی از ردیف‌های محصول معتبر نیست.")
                 product_id = int(item.get("product_id"))
                 sale_type_id = int(item.get("sale_type_id"))
                 quantity = int(_normalize_digits(item.get("qty")))
+                if product_id <= 0 or sale_type_id <= 0:
+                    return _json_error("محصول انتخاب‌شده معتبر نیست.")
                 if quantity < 1 or quantity > 1_000_000:
                     return _json_error("تعداد هر محصول باید بین ۱ تا ۱,۰۰۰,۰۰۰ باشد.")
                 key = (product_id, sale_type_id)
@@ -399,31 +426,77 @@ class ManualOrderCreateView(LoginRequiredMixin, AdminRequiredMixin, View):
         if any(quantity > 1_000_000 for quantity in quantities.values()):
             return _json_error("تعداد یکی از محصولات بیش از حد مجاز است.")
 
+        customer_created = False
         try:
             with transaction.atomic():
-                customer = CustomUser.objects.select_for_update().filter(mobileNumber=mobile).first()
-                if customer:
-                    customer.name = first_name
-                    customer.family = last_name
+                # The database uniqueness constraint on mobileNumber is the final
+                # protection against concurrent requests creating duplicate users.
+                customer = (
+                    CustomUser.objects.select_for_update()
+                    .filter(mobileNumber=mobile)
+                    .first()
+                )
+
+                if customer is None:
+                    # Names are mandatory only for a genuinely new account.
+                    if not first_name or not last_name:
+                        return _json_error(
+                            "این شماره هنوز حساب کاربری ندارد؛ برای ساخت حساب جدید، نام و نام خانوادگی را وارد کنید."
+                        )
+                    if len(email) > 100:
+                        return _json_error("ایمیل نباید بیشتر از ۱۰۰ کاراکتر باشد.")
                     if email:
-                        customer.email = email
-                    customer.save(update_fields=["name", "family", "email"])
-                else:
+                        try:
+                            validate_email(email)
+                        except ValidationError:
+                            return _json_error("ایمیل واردشده معتبر نیست.")
                     customer = CustomUser.objects.create_user(
                         mobileNumber=mobile,
                         password=None,
                         name=first_name,
                         family=last_name,
-                        email=email,
+                        email=email or None,
                     )
+                    customer_created = True
+                else:
+                    # Never overwrite data already stored on an existing account.
+                    # Only complete fields that were previously empty.
+                    changed_fields = []
+                    if not customer.name and first_name:
+                        customer.name = first_name
+                        changed_fields.append("name")
+                    if not customer.family and last_name:
+                        customer.family = last_name
+                        changed_fields.append("family")
+                    if not customer.email and email:
+                        if len(email) > 100:
+                            return _json_error("ایمیل نباید بیشتر از ۱۰۰ کاراکتر باشد.")
+                        try:
+                            validate_email(email)
+                        except ValidationError:
+                            return _json_error("ایمیل واردشده معتبر نیست.")
+                        customer.email = email
+                        changed_fields.append("email")
+                    if changed_fields:
+                        customer.save(update_fields=changed_fields)
 
-                address = UserAddress.objects.create(
+                # Reuse the exact same address when the customer already has it;
+                # otherwise create a new address attached to this customer.
+                address = UserAddress.objects.filter(
                     user=customer,
                     state=state,
                     city=city,
                     addressDetail=address_detail,
                     postalCode=postal_code,
-                )
+                ).order_by("-createdAt").first()
+                if address is None:
+                    address = UserAddress.objects.create(
+                        user=customer,
+                        state=state,
+                        city=city,
+                        addressDetail=address_detail,
+                        postalCode=postal_code,
+                    )
 
                 selected_sale_types = []
                 for (product_id, sale_type_id), quantity in quantities.items():
@@ -437,15 +510,22 @@ class ManualOrderCreateView(LoginRequiredMixin, AdminRequiredMixin, View):
                         )
                         .first()
                     )
-                    if not sale_type:
-                        raise ValueError("یکی از محصولات یا قیمت‌های انتخاب‌شده دیگر فعال نیست. دوباره جستجو کنید.")
+                    if sale_type is None:
+                        raise ValueError(
+                            "یکی از محصولات یا قیمت‌های انتخاب‌شده دیگر فعال نیست. دوباره جستجو کنید."
+                        )
                     price = sale_type.finalPrice if sale_type.finalPrice is not None else sale_type.price
                     if price is None or int(price) < 0:
                         raise ValueError("قیمت یکی از محصولات معتبر نیست.")
                     type_label = dict(sale_type._meta.get_field("typeSale").choices).get(
                         sale_type.typeSale, "نوع فروش"
                     )
-                    selected_sale_types.append((sale_type, quantity, int(price), sale_type.title or type_label))
+                    selected_sale_types.append((
+                        sale_type,
+                        quantity,
+                        int(price),
+                        sale_type.title or type_label,
+                    ))
 
                 order = Order.objects.create(
                     customer=customer,
@@ -472,16 +552,31 @@ class ManualOrderCreateView(LoginRequiredMixin, AdminRequiredMixin, View):
             message = "; ".join(exc.messages) if hasattr(exc, "messages") else str(exc)
             return _json_error(message)
         except IntegrityError:
-            return _json_error("ثبت سفارش به دلیل تداخل اطلاعات انجام نشد. دوباره تلاش کنید.", 409)
+            return _json_error(
+                "این شماره موبایل هم‌زمان در درخواست دیگری ثبت شده است. دوباره ثبت سفارش را بزنید؛ سیستم حساب موجود را پیدا می‌کند.",
+                409,
+            )
         except Exception:
-            return _json_error("خطای غیرمنتظره هنگام ثبت سفارش رخ داد. اطلاعات سرور را بررسی کنید.", 500)
+            return _json_error(
+                "خطای غیرمنتظره هنگام ثبت سفارش رخ داد. اطلاعات سرور را بررسی کنید.",
+                500,
+            )
+
+        amount = int(order.get_order_total_price() / 10)
+        if customer_created:
+            message = "حساب کاربری جدید ساخته شد و سفارش با موفقیت ثبت شد."
+        else:
+            message = "حساب قبلی مشتری شناسایی شد و سفارش روی همان حساب ثبت شد."
 
         return JsonResponse({
             "success": True,
-            "message": "سفارش دستی با موفقیت ثبت شد.",
+            "message": message,
+            "customer_created": customer_created,
+            "customer_id": str(customer.pk),
+            "customer_name": " ".join(part for part in (customer.name, customer.family) if part).strip() or customer.mobileNumber,
             "order_code": str(order.orderCode),
-            "amount": int(order.get_order_total_price() / 10),
-            "amount_display": f"{int(order.get_order_total_price() / 10):,}",
+            "amount": amount,
+            "amount_display": f"{amount:,}",
             "redirect_url": reverse("order:order_detail2", args=[order.orderCode]),
         }, status=201)
 

@@ -30,5 +30,6 @@ urlpatterns = [
     path('orderPanel/', order_panel.OrderListView.as_view(), name='order_list2'),
     path('orderPanel/api/products/', order_panel.ProductSearchView.as_view(), name='order_product_search'),
     path('orderPanel/api/manual-create/', order_panel.ManualOrderCreateView.as_view(), name='manual_order_create'),
+    path('orderPanel/api/customer-lookup/', order_panel.CustomerLookupView.as_view(), name='customer_lookup'),
     path('orderPanel/<uuid:order_code>/', order_panel.OrderDetailView.as_view(), name='order_detail2'),
 ]
