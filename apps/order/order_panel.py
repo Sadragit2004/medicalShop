@@ -1,253 +1,578 @@
-from django.shortcuts import render, get_object_or_404, redirect
-from django.views import View
-from django.db.models import Q
-from django.utils import timezone
-from django.http import JsonResponse, HttpResponseForbidden
-from django.core.serializers.json import DjangoJSONEncoder
-from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
-from django.urls import reverse
 import json
+import re
 
-from apps.order.models import Order, OrderDetail
+import jdatetime
+from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
+from django.contrib.auth.views import redirect_to_login
+from django.core.exceptions import ValidationError
+from django.core.validators import validate_email
+from django.db import IntegrityError, transaction
+from django.db.models import Count, Q, CharField
+from django.db.models.functions import Cast
+from django.http import JsonResponse
+from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
+from django.utils import timezone
+from django.views import View
+
+from apps.order.models import City, Order, OrderDetail, State, UserAddress
+from apps.product.models import Product, ProductSaleType
+from apps.user.models.user import CustomUser
 
 
 class AdminRequiredMixin(UserPassesTestMixin):
-    """میکسین برای بررسی ادمین بودن کاربر"""
+    """Allow access only to staff members and superusers."""
 
     def test_func(self):
-        # فقط superuser یا is_staff=True میتونن دسترسی داشته باشن
-        return self.request.user.is_authenticated and (
-            self.request.user.is_superuser or self.request.user.is_staff
-        )
+        user = self.request.user
+        return user.is_authenticated and (user.is_staff or user.is_superuser)
 
     def handle_no_permission(self):
-        # اگر دسترسی نداشت، به صفحه اصلی یا لاگین هدایت کن
-        return redirect('main:index')  # اسم url صفحه اصلی رو بذار
+        if self.request.user.is_authenticated:
+            return redirect("main:index")
+        return redirect_to_login(
+            self.request.get_full_path(),
+            self.get_login_url(),
+            self.get_redirect_field_name(),
+        )
 
 
-class OrderListView(AdminRequiredMixin, LoginRequiredMixin, View):
-    """
-    ویو لیست سفارشات - فقط ادمین‌ها
-    """
-    template_name = 'order_app/order_list2.html'
-    login_url = '/login/'
+def _json_error(message, status=400):
+    return JsonResponse({"success": False, "message": message}, status=status)
 
-    def get(self, request):
-        # ... کد قبلی (همون کدی که کار میکرد)
-        search_query = request.GET.get('search', '').strip()
-        status_filter = request.GET.get('status', 'all')
-        price_filter = request.GET.get('price', 'all')
 
-        orders = Order.objects.select_related(
-            'customer', 'address__state', 'address__city'
-        ).prefetch_related('details__product', 'details__brand').all()
+def _normalize_digits(value):
+    """Convert Persian and Arabic digits to English digits."""
+    if value is None:
+        return ""
+    translation = str.maketrans("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩", "01234567890123456789")
+    return str(value).translate(translation).strip()
+
+
+def _jalali_datetime(value):
+    if not value:
+        return "-"
+    if timezone.is_aware(value):
+        value = timezone.localtime(value).replace(tzinfo=None)
+    return jdatetime.datetime.fromgregorian(datetime=value).strftime("%Y/%m/%d %H:%M")
+
+
+def _customer_addresses(user, exclude_id=None):
+    addresses = user.addresses.all()
+    if exclude_id is not None:
+        addresses = addresses.exclude(pk=exclude_id)
+    result = []
+    for address in addresses:
+        result.append({
+            "id": address.id,
+            "state": address.state.name,
+            "city": address.city.name,
+            "detail": address.addressDetail,
+            "postal_code": address.postalCode or "-",
+            "full": f"{address.state.name}، {address.city.name}، {address.addressDetail}",
+        })
+    return result
+
+
+def _serialize_order(order):
+    customer = order.customer
+    full_name = " ".join(part for part in (customer.name, customer.family) if part).strip()
+    shipping_address = ""
+    postal_code = "-"
+    if order.address_id:
+        shipping_address = (
+            f"{order.address.state.name}، {order.address.city.name}، "
+            f"{order.address.addressDetail}"
+        )
+        postal_code = order.address.postalCode or "-"
+
+    detail_rows = list(order.details.all())
+    product_names = [detail.product.title for detail in detail_rows]
+    products_preview = "، ".join(product_names[:3])
+    if len(product_names) > 3:
+        products_preview += f" و {len(product_names) - 3} محصول دیگر"
+
+    return {
+        "id": str(order.orderCode),
+        "order_code": str(order.orderCode),
+        "order_code_short": str(order.orderCode)[:8],
+        "customer_id": str(customer.pk),
+        "customer_id_short": str(customer.pk)[:8],
+        "customer_name": full_name or customer.mobileNumber,
+        "customer_first_name": customer.name or "-",
+        "customer_last_name": customer.family or "-",
+        "customer_mobile": customer.mobileNumber,
+        "customer_email": customer.email or "-",
+        "customer_gender": dict(CustomUser.GENDER_CHOICES).get(customer.gender, "نامشخص"),
+        "customer_birth_date": customer.birth_date.strftime("%Y/%m/%d") if customer.birth_date else "-",
+        "customer_age": customer.age if customer.age is not None else "-",
+        "customer_created_at": _jalali_datetime(customer.createAt),
+        "customer_is_active": bool(customer.is_active),
+        "customer_is_staff": bool(customer.is_staff),
+        "customer_orders_count": getattr(order, "customer_orders_count", 1),
+        "customer_addresses": _customer_addresses(customer, exclude_id=order.address_id),
+        "status": order.status,
+        "status_display": order.get_status_display(),
+        "amount": int(order.get_order_total_price() / 10),
+        "amount_display": f"{int(order.get_order_total_price() / 10):,}",
+        "jalali_date": order.get_jalali_register_datetime(),
+        "updated_date": order.get_jalali_update_datetime(),
+        "address": shipping_address or "آدرسی برای این سفارش ثبت نشده است",
+        "postal_code": postal_code,
+        "products_preview": products_preview or "بدون محصول",
+        "products_count": len(detail_rows),
+        "description": order.description or "-",
+        "discount": order.discount,
+        "is_finally": order.isFinally,
+    }
+
+
+def _get_dashboard_stats():
+    counts = {
+        "total_orders": Order.objects.count(),
+        "pending_count": Order.objects.filter(status="pending").count(),
+        "processing_count": Order.objects.filter(status="processing").count(),
+        "paid_count": Order.objects.filter(status="paid").count(),
+        "shipped_count": Order.objects.filter(status="shipped").count(),
+        "completed_count": Order.objects.filter(status="delivered").count(),
+        "canceled_count": Order.objects.filter(status="canceled").count(),
+    }
+
+    today = timezone.localdate()
+    today_orders = Order.objects.filter(registerDate__date=today).prefetch_related("details")
+    today_revenue = sum(order.get_order_total_price() for order in today_orders) / 10
+    counts["today_revenue"] = int(today_revenue)
+    counts["today_revenue_display"] = f"{int(today_revenue):,}"
+    counts["status_stats"] = {
+        "pending": counts["pending_count"],
+        "processing": counts["processing_count"],
+        "paid": counts["paid_count"],
+        "shipped": counts["shipped_count"],
+        "delivered": counts["completed_count"],
+        "canceled": counts["canceled_count"],
+    }
+    return counts
+
+
+class OrderListView(LoginRequiredMixin, AdminRequiredMixin, View):
+    """Order dashboard and AJAX order search/status update endpoint."""
+
+    template_name = "order_app/order_list2.html"
+    login_url = "/login/"
+
+    def get_queryset(self, request):
+        orders = (
+            Order.objects.select_related(
+                "customer", "address__state", "address__city"
+            )
+            .prefetch_related(
+                "details__product",
+                "details__brand",
+                "customer__addresses__state",
+                "customer__addresses__city",
+            )
+            .annotate(customer_orders_count=Count("customer__orders", distinct=True))
+            .order_by("-registerDate")
+        )
+
+        search_query = request.GET.get("search", "").strip()
+        status_filter = request.GET.get("status", "all")
+        price_filter = request.GET.get("price", "all")
 
         if search_query:
-            orders = orders.filter(
-                Q(orderCode__icontains=search_query) |
-                Q(customer__mobileNumber__icontains=search_query) |
-                Q(customer__name__icontains=search_query) |
-                Q(customer__family__icontains=search_query) |
-                Q(details__product__title__icontains=search_query) |
-                Q(details__product__brand__title__icontains=search_query)
+            orders = orders.annotate(order_code_text=Cast("orderCode", CharField())).filter(
+                Q(order_code_text__icontains=search_query)
+                | Q(customer__mobileNumber__icontains=search_query)
+                | Q(customer__name__icontains=search_query)
+                | Q(customer__family__icontains=search_query)
+                | Q(customer__email__icontains=search_query)
+                | Q(details__product__title__icontains=search_query)
+                | Q(details__product__brand__title__icontains=search_query)
+                | Q(address__addressDetail__icontains=search_query)
             ).distinct()
 
-        if status_filter != 'all':
+        valid_statuses = {value for value, _ in Order.STATUS_CHOICES}
+        if status_filter in valid_statuses:
             orders = orders.filter(status=status_filter)
 
-        order_list = []
+        order_data = []
         for order in orders:
-            final_price = order.get_order_total_price() / 10
-            if price_filter == 'above5' and final_price <= 5000000:
+            final_price = int(order.get_order_total_price() / 10)
+            if price_filter == "above5" and final_price <= 5_000_000:
                 continue
-            elif price_filter == 'above10' and final_price <= 10000000:
+            if price_filter == "above10" and final_price <= 10_000_000:
                 continue
-            order_list.append(order)
+            order_data.append(_serialize_order(order))
 
-        total_orders = Order.objects.count()
-        pending_count = Order.objects.filter(status='pending').count()
-        processing_count = Order.objects.filter(status='processing').count()
-        paid_count = Order.objects.filter(status='paid').count()
-        shipped_count = Order.objects.filter(status='shipped').count()
-        completed_count = Order.objects.filter(status='delivered').count()
-        canceled_count = Order.objects.filter(status='canceled').count()
+        return order_data
 
-        today = timezone.now().date()
-        today_orders = Order.objects.filter(registerDate__date=today)
-        today_revenue = sum(order.get_order_total_price() for order in today_orders) / 10
-
-        orders_data = []
-        for order in order_list:
-            address_text = ""
-            if order.address:
-                address_text = f"{order.address.state.name}، {order.address.city.name}، {order.address.addressDetail}"
-                if order.address.postalCode:
-                    address_text += f" - کد پستی: {order.address.postalCode}"
-
-            products_list = []
-            for detail in order.details.all()[:3]:
-                products_list.append(detail.product.title)
-            products_preview = "، ".join(products_list)
-            if order.details.count() > 3:
-                products_preview += f" و {order.details.count() - 3} محصول دیگر"
-
-            orders_data.append({
-                'id': str(order.orderCode),
-                'order_code': str(order.orderCode),
-                'order_code_short': str(order.orderCode)[:8],
-                'customer_name': str(order.customer.family) or order.customer.mobileNumber,
-                'customer_mobile': order.customer.mobileNumber,
-                'status': order.status,
-                'status_display': order.get_status_display(),
-                'amount': order.get_order_total_price() / 10,
-                'amount_display': f"{int(order.get_order_total_price() / 10):,}",
-                'jalali_date': order.get_jalali_register_datetime(),
-                'address': address_text,
-                'products_preview': products_preview,
-            })
-
-        status_stats = {
-            'pending': pending_count,
-            'processing': processing_count,
-            'paid': paid_count,
-            'shipped': shipped_count,
-            'delivered': completed_count,
-            'canceled': canceled_count,
+    def get(self, request):
+        orders_data = self.get_queryset(request)
+        stats = _get_dashboard_stats()
+        response_data = {
+            "orders": orders_data,
+            "total_orders": stats["total_orders"],
+            "pending_count": stats["pending_count"],
+            "processing_count": stats["processing_count"],
+            "completed_count": stats["completed_count"],
+            "today_revenue": stats["today_revenue"],
+            "status_stats": stats["status_stats"],
         }
+
+        if request.headers.get("X-Requested-With") == "XMLHttpRequest":
+            return JsonResponse(response_data)
 
         context = {
-            'orders': json.dumps(orders_data, cls=DjangoJSONEncoder),
-            'total_orders': total_orders,
-            'pending_count': pending_count,
-            'processing_count': processing_count,
-            'completed_count': completed_count,
-            'canceled_count': canceled_count,
-            'today_revenue': int(today_revenue),
-            'today_revenue_display': f"{int(today_revenue):,}",
-            'status_stats': json.dumps(status_stats, cls=DjangoJSONEncoder),
-            'search_query': search_query,
-            'status_filter': status_filter,
-            'price_filter': price_filter,
+            **stats,
+            "orders": orders_data,
+            "states": State.objects.order_by("name"),
+            "search_query": request.GET.get("search", "").strip(),
+            "status_filter": request.GET.get("status", "all"),
+            "price_filter": request.GET.get("price", "all"),
+            "status_choices": Order.STATUS_CHOICES,
+            "customer_gender_choices": CustomUser.GENDER_CHOICES,
+            "product_search_url": reverse("order:order_product_search"),
+            "manual_order_url": reverse("order:manual_order_create"),
+            "city_url_template": reverse("order:get_cities_by_state", args=[0]),
         }
-
-        if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
-            return JsonResponse({
-                'orders': orders_data,
-                'total_orders': total_orders,
-                'pending_count': pending_count,
-                'completed_count': completed_count,
-                'today_revenue': int(today_revenue),
-            }, safe=False)
-
         return render(request, self.template_name, context)
 
     def post(self, request):
-        if not (request.user.is_superuser or request.user.is_staff):
-            return JsonResponse({'success': False, 'message': 'دسترسی غیرمجاز'}, status=403)
-
         try:
-            data = json.loads(request.body)
-            order = Order.objects.get(orderCode=data.get('order_id'))
-            order.status = data.get('status')
-            order.save()
-            return JsonResponse({
-                'success': True,
-                'message': 'وضعیت سفارش با موفقیت بروزرسانی شد',
-                'status_display': order.get_status_display()
-            })
-        except Order.DoesNotExist:
-            return JsonResponse({'success': False, 'message': 'سفارش یافت نشد'}, status=404)
-        except Exception as e:
-            return JsonResponse({'success': False, 'message': str(e)}, status=400)
+            data = json.loads(request.body or "{}")
+        except json.JSONDecodeError:
+            return _json_error("درخواست ارسال‌شده معتبر نیست.")
+        if not isinstance(data, dict):
+            return _json_error("ساختار درخواست معتبر نیست.")
+
+        order_code = data.get("order_id")
+        new_status = data.get("status")
+        valid_statuses = dict(Order.STATUS_CHOICES)
+        if new_status not in valid_statuses:
+            return _json_error("وضعیت انتخاب‌شده معتبر نیست.")
+        if not order_code:
+            return _json_error("شناسه سفارش ارسال نشده است.")
+
+        with transaction.atomic():
+            order = get_object_or_404(Order.objects.select_for_update(), orderCode=order_code)
+            order.status = new_status
+            order.save(update_fields=["status", "updateDate"])
+
+        stats = _get_dashboard_stats()
+        return JsonResponse({
+            "success": True,
+            "message": "وضعیت سفارش با موفقیت بروزرسانی شد.",
+            "status": order.status,
+            "status_display": order.get_status_display(),
+            "status_stats": stats["status_stats"],
+            "pending_count": stats["pending_count"],
+            "completed_count": stats["completed_count"],
+        })
 
 
-class OrderDetailView(AdminRequiredMixin, LoginRequiredMixin, View):
-    """
-    ویو نمایش جزئیات کامل یک سفارش - فقط ادمین‌ها
-    """
-    template_name = 'order_app/order_detail2.html'
-    login_url = '/login/'
+class ProductSearchView(LoginRequiredMixin, AdminRequiredMixin, View):
+    """Small, searchable product endpoint for manual order creation."""
 
-    def get(self, request, order_code):
-        # ... کد قبلی (همون کدی که کار میکرد)
-        order = get_object_or_404(
-            Order.objects.select_related('customer', 'address__state', 'address__city'),
-            orderCode=order_code
+    login_url = "/login/"
+
+    def get(self, request):
+        query = request.GET.get("q", "").strip()
+        if len(query) < 2:
+            return JsonResponse({"results": []})
+
+        products = (
+            Product.objects.filter(isActive=True)
+            .filter(
+                Q(title__icontains=query)
+                | Q(brand__title__icontains=query)
+                | Q(slug__icontains=query)
+            )
+            .select_related("brand")
+            .prefetch_related("saleTypes")
+            .distinct()
+            .order_by("title")[:20]
         )
 
-        order_details = OrderDetail.objects.select_related(
-            'product', 'brand'
-        ).filter(order=order)
+        results = []
+        for product in products:
+            sale_types = []
+            for sale_type in product.saleTypes.all():
+                if not sale_type.isActive:
+                    continue
+                price = sale_type.finalPrice if sale_type.finalPrice is not None else sale_type.price
+                type_label = dict(sale_type._meta.get_field("typeSale").choices).get(
+                    sale_type.typeSale, "نوع فروش"
+                )
+                sale_title = sale_type.title or type_label
+                sale_types.append({
+                    "id": sale_type.id,
+                    "title": sale_title,
+                    "type_label": type_label,
+                    "price": int(price),
+                    "price_display": f"{int(price):,}",
+                })
+
+            try:
+                image_url = product.mainImage.url if product.mainImage else ""
+            except (ValueError, AttributeError):
+                image_url = ""
+
+            results.append({
+                "id": product.pk,
+                "title": product.title,
+                "brand": product.brand.title if product.brand else "بدون برند",
+                "image": image_url,
+                "sale_types": sale_types,
+            })
+
+        return JsonResponse({"results": results})
+
+
+class ManualOrderCreateView(LoginRequiredMixin, AdminRequiredMixin, View):
+    """Create a customer/address/order and order details in one transaction."""
+
+    login_url = "/login/"
+
+    def post(self, request):
+        try:
+            data = json.loads(request.body or "{}")
+        except json.JSONDecodeError:
+            return _json_error("اطلاعات فرم قابل خواندن نیست.")
+        if not isinstance(data, dict):
+            return _json_error("ساختار اطلاعات فرم معتبر نیست.")
+
+        mobile = _normalize_digits(data.get("mobile"))
+        first_name = str(data.get("first_name", "")).strip()
+        last_name = str(data.get("last_name", "")).strip()
+        email = str(data.get("email", "")).strip()
+        state_id = data.get("state_id")
+        city_id = data.get("city_id")
+        address_detail = str(data.get("address_detail", "")).strip()
+        postal_code = _normalize_digits(data.get("postal_code"))
+        description = str(data.get("description", "")).strip()
+        products = data.get("products") or []
+
+        if not re.fullmatch(r"09\d{9}", mobile):
+            return _json_error("شماره موبایل باید با 09 شروع شود و ۱۱ رقم باشد.")
+        if not first_name or not last_name:
+            return _json_error("نام و نام خانوادگی مشتری الزامی است.")
+        if len(first_name) > 60 or len(last_name) > 60:
+            return _json_error("نام و نام خانوادگی حداکثر باید ۶۰ کاراکتر باشند.")
+        if not email:
+            email = None
+        else:
+            try:
+                validate_email(email)
+            except ValidationError:
+                return _json_error("ایمیل واردشده معتبر نیست.")
+            if len(email) > 100:
+                return _json_error("ایمیل نباید بیشتر از ۱۰۰ کاراکتر باشد.")
+        if not state_id or not city_id or not address_detail:
+            return _json_error("استان، شهر و آدرس کامل را وارد کنید.")
+        if not re.fullmatch(r"\d{10}", postal_code):
+            return _json_error("کد پستی باید ۱۰ رقم باشد.")
+        if not isinstance(products, list) or not products:
+            return _json_error("حداقل یک محصول به سفارش اضافه کنید.")
+        if len(products) > 50:
+            return _json_error("در هر سفارش حداکثر ۵۰ ردیف محصول می‌توانید ثبت کنید.")
+
+        try:
+            state = State.objects.get(pk=state_id)
+            city = City.objects.get(pk=city_id, state_id=state.pk)
+        except (State.DoesNotExist, City.DoesNotExist, ValueError, TypeError):
+            return _json_error("استان یا شهر انتخاب‌شده معتبر نیست.")
+
+        # Consolidate duplicate product/sale-type rows before touching the database.
+        quantities = {}
+        try:
+            for item in products:
+                product_id = int(item.get("product_id"))
+                sale_type_id = int(item.get("sale_type_id"))
+                quantity = int(_normalize_digits(item.get("qty")))
+                if quantity < 1 or quantity > 1_000_000:
+                    return _json_error("تعداد هر محصول باید بین ۱ تا ۱,۰۰۰,۰۰۰ باشد.")
+                key = (product_id, sale_type_id)
+                quantities[key] = quantities.get(key, 0) + quantity
+        except (TypeError, ValueError, AttributeError):
+            return _json_error("اطلاعات محصولات یا تعداد آن‌ها معتبر نیست.")
+
+        if any(quantity > 1_000_000 for quantity in quantities.values()):
+            return _json_error("تعداد یکی از محصولات بیش از حد مجاز است.")
+
+        try:
+            with transaction.atomic():
+                customer = CustomUser.objects.select_for_update().filter(mobileNumber=mobile).first()
+                if customer:
+                    customer.name = first_name
+                    customer.family = last_name
+                    if email:
+                        customer.email = email
+                    customer.save(update_fields=["name", "family", "email"])
+                else:
+                    customer = CustomUser.objects.create_user(
+                        mobileNumber=mobile,
+                        password=None,
+                        name=first_name,
+                        family=last_name,
+                        email=email,
+                    )
+
+                address = UserAddress.objects.create(
+                    user=customer,
+                    state=state,
+                    city=city,
+                    addressDetail=address_detail,
+                    postalCode=postal_code,
+                )
+
+                selected_sale_types = []
+                for (product_id, sale_type_id), quantity in quantities.items():
+                    sale_type = (
+                        ProductSaleType.objects.select_related("product", "product__brand")
+                        .filter(
+                            pk=sale_type_id,
+                            product_id=product_id,
+                            product__isActive=True,
+                            isActive=True,
+                        )
+                        .first()
+                    )
+                    if not sale_type:
+                        raise ValueError("یکی از محصولات یا قیمت‌های انتخاب‌شده دیگر فعال نیست. دوباره جستجو کنید.")
+                    price = sale_type.finalPrice if sale_type.finalPrice is not None else sale_type.price
+                    if price is None or int(price) < 0:
+                        raise ValueError("قیمت یکی از محصولات معتبر نیست.")
+                    type_label = dict(sale_type._meta.get_field("typeSale").choices).get(
+                        sale_type.typeSale, "نوع فروش"
+                    )
+                    selected_sale_types.append((sale_type, quantity, int(price), sale_type.title or type_label))
+
+                order = Order.objects.create(
+                    customer=customer,
+                    address=address,
+                    description=description or None,
+                    status="pending",
+                    discount=0,
+                    isFinally=True,
+                )
+
+                for sale_type, quantity, price, option_title in selected_sale_types:
+                    OrderDetail.objects.create(
+                        order=order,
+                        product=sale_type.product,
+                        brand=sale_type.product.brand,
+                        qty=quantity,
+                        price=price,
+                        selectedOptions=option_title,
+                    )
+
+        except ValueError as exc:
+            return _json_error(str(exc))
+        except ValidationError as exc:
+            message = "; ".join(exc.messages) if hasattr(exc, "messages") else str(exc)
+            return _json_error(message)
+        except IntegrityError:
+            return _json_error("ثبت سفارش به دلیل تداخل اطلاعات انجام نشد. دوباره تلاش کنید.", 409)
+        except Exception:
+            return _json_error("خطای غیرمنتظره هنگام ثبت سفارش رخ داد. اطلاعات سرور را بررسی کنید.", 500)
+
+        return JsonResponse({
+            "success": True,
+            "message": "سفارش دستی با موفقیت ثبت شد.",
+            "order_code": str(order.orderCode),
+            "amount": int(order.get_order_total_price() / 10),
+            "amount_display": f"{int(order.get_order_total_price() / 10):,}",
+            "redirect_url": reverse("order:order_detail2", args=[order.orderCode]),
+        }, status=201)
+
+
+class OrderDetailView(LoginRequiredMixin, AdminRequiredMixin, View):
+    """Full order details page."""
+
+    template_name = "order_app/order_detail2.html"
+    login_url = "/login/"
+
+    def get(self, request, order_code):
+        order = get_object_or_404(
+            Order.objects.select_related(
+                "customer", "address__state", "address__city"
+            ).prefetch_related("details__product", "details__brand"),
+            orderCode=order_code,
+        )
 
         products_list = []
-        for detail in order_details:
+        for detail in order.details.all():
+            try:
+                product_image = detail.product.mainImage.url if detail.product.mainImage else None
+            except (ValueError, AttributeError):
+                product_image = None
             products_list.append({
-                'product_id': detail.product.id,
-                'product_name': detail.product.title,
-                'brand_name': detail.brand.title if detail.brand else '-',
-                'quantity': detail.qty,
-                'unit_price': detail.price,
-                'unit_price_display': f"{detail.price:,}",
-                'total_price': detail.getTotalPrice(),
-                'total_price_display': f"{detail.getTotalPrice():,}",
-                'selected_options': detail.selectedOptions or '-',
-                'product_image': detail.product.mainImage.url if detail.product.mainImage else None,
+                "product_id": detail.product_id,
+                "product_name": detail.product.title,
+                "brand_name": detail.brand.title if detail.brand else "-",
+                "quantity": detail.qty,
+                "unit_price": detail.price,
+                "unit_price_display": f"{detail.price:,}",
+                "total_price": detail.getTotalPrice(),
+                "total_price_display": f"{detail.getTotalPrice():,}",
+                "selected_options": detail.selectedOptions or "-",
+                "product_image": product_image,
             })
 
         address_info = {}
-        if order.address:
+        if order.address_id:
             address_info = {
-                'state': order.address.state.name,
-                'city': order.address.city.name,
-                'detail': order.address.addressDetail,
-                'postal_code': order.address.postalCode or '-',
-                'lat': str(order.address.lat) if order.address.lat else '-',
-                'lng': str(order.address.lng) if order.address.lng else '-',
+                "state": order.address.state.name,
+                "city": order.address.city.name,
+                "detail": order.address.addressDetail,
+                "postal_code": order.address.postalCode or "-",
+                "lat": str(order.address.lat) if order.address.lat else "-",
+                "lng": str(order.address.lng) if order.address.lng else "-",
             }
 
+        customer = order.customer
         subtotal = order.getTotalPrice()
         discount_amount = (subtotal * order.discount) // 100 if order.discount else 0
         final_price = order.get_order_total_price() / 10
 
         context = {
-            'order': order,
-            'order_code': str(order.orderCode),
-            'order_code_display': str(order.orderCode),
-            'status_display': order.get_status_display(),
-            'register_date_jalali': order.get_jalali_register_datetime(),
-            'register_time': order.get_jalali_register_time(),
-            'update_date_jalali': order.get_jalali_update_datetime(),
-            'customer_name': str(order.customer.family) or order.customer.mobileNumber,
-            'customer_mobile': order.customer.mobileNumber,
-            'customer_mobile_display': f"{order.customer.mobileNumber[:4]}****{order.customer.mobileNumber[-4:]}",
-            'customer_email': order.customer.email or '-',
-            'customer_gender': 'مرد' if order.customer.gender == 'M' else 'زن',
-            'customer_birth_date': order.customer.birth_date.strftime('%Y/%m/%d') if order.customer.birth_date else '-',
-            'products': products_list,
-            'address': address_info,
-            'subtotal': subtotal,
-            'subtotal_display': f"{subtotal:,}",
-            'discount_percent': order.discount,
-            'discount_amount': discount_amount,
-            'discount_amount_display': f"{discount_amount:,}",
-            'final_price': final_price,
-            'final_price_display': f"{int(final_price):,}",
-            'description': order.description or '-',
-            'is_finally': order.isFinally,
-            'STATUS_CHOICES': Order.STATUS_CHOICES,
+            "order": order,
+            "order_code": str(order.orderCode),
+            "order_code_display": str(order.orderCode),
+            "status_display": order.get_status_display(),
+            "register_date_jalali": order.get_jalali_register_datetime(),
+            "register_time": order.get_jalali_register_time(),
+            "update_date_jalali": order.get_jalali_update_datetime(),
+            "customer_name": " ".join(part for part in (customer.name, customer.family) if part) or customer.mobileNumber,
+            "customer_first_name": customer.name or "-",
+            "customer_last_name": customer.family or "-",
+            "customer_mobile": customer.mobileNumber,
+            "customer_mobile_display": customer.mobileNumber,
+            "customer_email": customer.email or "-",
+            "customer_gender": dict(CustomUser.GENDER_CHOICES).get(customer.gender, "نامشخص"),
+            "customer_birth_date": customer.birth_date.strftime("%Y/%m/%d") if customer.birth_date else "-",
+            "customer_created_at": _jalali_datetime(customer.createAt),
+            "customer_is_active": customer.is_active,
+            "products": products_list,
+            "address": address_info,
+            "customer_addresses": _customer_addresses(customer),
+            "subtotal": subtotal,
+            "subtotal_display": f"{subtotal:,}",
+            "discount_percent": order.discount,
+            "discount_amount": discount_amount,
+            "discount_amount_display": f"{discount_amount:,}",
+            "final_price": final_price,
+            "final_price_display": f"{int(final_price):,}",
+            "description": order.description or "-",
+            "is_finally": order.isFinally,
+            "STATUS_CHOICES": Order.STATUS_CHOICES,
         }
-
         return render(request, self.template_name, context)
 
     def post(self, request, order_code):
-        if not (request.user.is_superuser or request.user.is_staff):
-            return redirect('main:index')
-
         order = get_object_or_404(Order, orderCode=order_code)
-        new_status = request.POST.get('status')
-
+        new_status = request.POST.get("status")
         if new_status in dict(Order.STATUS_CHOICES):
             order.status = new_status
-            order.save()
-
-        return self.get(request, order_code)
+            order.save(update_fields=["status", "updateDate"])
+        return redirect("order:order_detail2", order_code=order.orderCode)

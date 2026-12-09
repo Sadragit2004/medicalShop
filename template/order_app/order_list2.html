@@ -352,6 +352,125 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .badge-secure { background: var(--success-soft); color: var(--success); }
 .badge-warning { background: var(--warning-soft); color: var(--warning); }
 .badge-danger { background: var(--danger-soft); color: var(--danger); }
+
+/* ثبت سفارش دستی؛ هماهنگ با پوسته فعلی */
+.orders-header { align-items: center; }
+.orders-header-actions { display: flex; align-items: center; gap: 8px; }
+.manual-order-open {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    min-height: 44px; padding: 0 15px; border: 1px solid var(--primary);
+    border-radius: 12px; background: var(--primary); color: #fff;
+    font-size: 12px; font-weight: 800; cursor: pointer;
+    transition: filter .18s ease, transform .18s ease;
+}
+.manual-order-open:hover { filter: brightness(1.06); }
+.manual-order-open:active { transform: scale(.98); }
+.manual-modal-container { width: min(980px, 100%); max-height: min(94vh, 980px); max-height: min(94dvh, 980px); display: flex; flex-direction: column; overflow: hidden; }
+.manual-modal-header { flex: 0 0 auto; }
+.manual-modal-header .modal-title-wrap p { margin: 3px 0 0; color: var(--muted); font-size: 11px; }
+.manual-modal-body { min-height: 0; overflow: auto; padding: 15px; overscroll-behavior: contain; }
+.manual-section { margin-bottom: 13px; padding: 14px; border: 1px solid var(--border); border-radius: 15px; background: var(--card-soft); }
+.manual-section:last-child { margin-bottom: 0; }
+.manual-section-title { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; color: var(--text); font-size: 13px; font-weight: 800; }
+.manual-section-title i { color: var(--primary); }
+.manual-form-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.manual-field { min-width: 0; }
+.manual-field.full { grid-column: 1 / -1; }
+.manual-field label { display: block; margin: 0 0 5px; color: var(--muted); font-size: 11px; font-weight: 700; }
+.manual-control {
+    width: 100%; min-width: 0; min-height: 44px; padding: 9px 11px;
+    border: 1px solid var(--border); border-radius: 11px;
+    background: var(--input); color: var(--text); font-size: 13px; outline: none;
+}
+.manual-control:focus { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-soft); }
+.manual-control:disabled { opacity: .6; cursor: not-allowed; }
+textarea.manual-control { min-height: 76px; resize: vertical; line-height: 1.8; }
+.manual-products-layout { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr); gap: 13px; align-items: start; }
+.manual-products-panel { min-width: 0; }
+.manual-search-wrap { display: flex; align-items: center; gap: 7px; margin-bottom: 9px; }
+.manual-search-wrap .manual-control { flex: 1; }
+.manual-search-help { margin: 0 0 8px; color: var(--muted); font-size: 10px; }
+.product-results, .selected-products { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
+.product-results { max-height: 285px; overflow: auto; padding: 1px; }
+.product-result {
+    display: grid; grid-template-columns: 44px minmax(0, 1fr) minmax(130px, .8fr) auto;
+    align-items: center; gap: 8px; padding: 8px;
+    border: 1px solid var(--border); border-radius: 11px; background: var(--card);
+}
+.product-result img, .product-placeholder { width: 44px; height: 44px; border-radius: 9px; object-fit: cover; background: var(--card-soft); }
+.product-placeholder { display: grid; place-items: center; color: var(--primary); }
+.product-result-info { min-width: 0; }
+.product-result-info strong { display: block; color: var(--text); font-size: 11px; overflow-wrap: anywhere; }
+.product-result-info small { display: block; margin-top: 3px; color: var(--muted); font-size: 9px; }
+.product-result .manual-control { min-height: 38px; padding: 6px; font-size: 10px; }
+.manual-small-btn, .manual-remove-btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+    min-height: 37px; padding: 0 10px; border: 1px solid var(--border);
+    border-radius: 9px; background: var(--card-soft); color: var(--primary);
+    font-size: 10px; font-weight: 800; cursor: pointer;
+}
+.manual-small-btn:disabled { opacity: .45; cursor: not-allowed; }
+.selected-product {
+    display: grid; grid-template-columns: minmax(0, 1fr) 78px auto;
+    align-items: center; gap: 8px; padding: 9px;
+    border: 1px solid var(--border); border-radius: 11px; background: var(--card);
+}
+.selected-product-title { min-width: 0; }
+.selected-product-title strong { display: block; color: var(--text); font-size: 11px; overflow-wrap: anywhere; }
+.selected-product-title small { display: block; margin-top: 3px; color: var(--muted); font-size: 10px; }
+.selected-product-title .selected-unit-price { color: var(--success); }
+.selected-qty { width: 100%; min-height: 38px; padding: 5px; border: 1px solid var(--border); border-radius: 9px; background: var(--input); color: var(--text); text-align: center; direction: ltr; }
+.manual-remove-btn { width: 36px; min-width: 36px; padding: 0; color: var(--danger); }
+.manual-empty { padding: 17px 10px; border: 1px dashed var(--border); border-radius: 11px; color: var(--muted); font-size: 11px; text-align: center; background: var(--card); }
+.manual-total { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; padding: 11px 13px; border: 1px solid var(--primary-soft); border-radius: 11px; background: var(--primary-soft); }
+.manual-total span { color: var(--muted); font-size: 11px; }
+.manual-total strong { color: var(--primary); font-size: 16px; font-weight: 900; }
+.manual-modal-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 15px; border-top: 1px solid var(--border); background: var(--card); }
+.manual-footer-note { color: var(--muted); font-size: 10px; }
+.manual-footer-actions { display: flex; align-items: center; gap: 8px; }
+.manual-cancel-btn, .manual-submit-btn { min-height: 43px; padding: 0 15px; border-radius: 11px; font-size: 12px; font-weight: 800; cursor: pointer; }
+.manual-cancel-btn { border: 1px solid var(--border); background: var(--card-soft); color: var(--text); }
+.manual-submit-btn { border: 1px solid var(--primary); background: var(--primary); color: #fff; }
+.manual-submit-btn:disabled { opacity: .6; cursor: wait; }
+.order-footer { grid-column: 3; grid-row: 1; }
+.customer-details { grid-column: 1 / -1; grid-row: 2; min-width: 0; border-top: 1px solid var(--border); padding-top: 8px; }
+.customer-details summary { display: inline-flex; align-items: center; gap: 7px; color: var(--primary); font-size: 11px; font-weight: 800; cursor: pointer; list-style: none; }
+.customer-details summary::-webkit-details-marker { display: none; }
+.customer-details summary::before { content: '+'; display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 6px; background: var(--primary-soft); font-size: 14px; }
+.customer-details[open] summary::before { content: '−'; }
+.customer-details-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; margin-top: 10px; }
+.customer-detail-item { min-width: 0; padding: 8px 9px; border: 1px solid var(--border); border-radius: 9px; background: var(--card-soft); }
+.customer-detail-item small { display: block; color: var(--muted); font-size: 9px; }
+.customer-detail-item strong { display: block; margin-top: 2px; color: var(--text); font-size: 10px; overflow-wrap: anywhere; }
+.customer-addresses { grid-column: 1 / -1; }
+.customer-addresses-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 5px; }
+.customer-address-chip { padding: 6px 8px; border-radius: 8px; background: var(--card); border: 1px solid var(--border); color: var(--muted); font-size: 9px; overflow-wrap: anywhere; }
+@media (max-width: 700px) {
+    .orders-header { flex-wrap: wrap; }
+    .orders-header-actions { width: 100%; }
+    .manual-order-open { width: 100%; min-height: 46px; }
+    .manual-modal-container { max-height: 96vh; max-height: 96dvh; border-radius: 20px 20px 0 0; }
+    .manual-modal-body { padding: 10px; }
+    .manual-form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .manual-products-layout { grid-template-columns: minmax(0, 1fr); }
+    .product-results { max-height: 220px; }
+    .product-result { grid-template-columns: 40px minmax(0, 1fr) minmax(115px, .9fr); }
+    .product-result img, .product-placeholder { width: 40px; height: 40px; }
+    .product-result .manual-small-btn { grid-column: 2 / -1; width: 100%; }
+    .manual-modal-footer { align-items: stretch; flex-direction: column; }
+    .manual-footer-note { text-align: center; }
+    .manual-footer-actions { display: grid; grid-template-columns: minmax(0, .75fr) minmax(0, 1.25fr); }
+    .manual-cancel-btn, .manual-submit-btn { width: 100%; min-height: 46px; }
+    .customer-details-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 390px) {
+    .manual-form-grid { grid-template-columns: minmax(0, 1fr); }
+    .manual-field.full { grid-column: auto; }
+    .product-result { grid-template-columns: 38px minmax(0, 1fr); }
+    .product-result .manual-control, .product-result .manual-small-btn { grid-column: 1 / -1; width: 100%; }
+    .selected-product { grid-template-columns: minmax(0, 1fr) 68px 34px; }
+}
+
 @media (max-width: 1180px) {
     .main { grid-template-columns: minmax(0, 1fr); }
     .sidebar { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
@@ -359,7 +478,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 }
 @media (max-width: 900px) {
     .order-card { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-    .order-footer { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(130px, .4fr); align-items: end; }
+    .order-footer { grid-column: 1 / -1; grid-row: auto; display: grid; grid-template-columns: minmax(0, 1fr) minmax(130px, .4fr); align-items: end; }
     .details-btn { min-height: 45px; }
 }
 @media (max-width: 700px) {
@@ -394,7 +513,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
     .order-info { gap: 7px; }
     .info-box { padding: 8px 9px; }
     .info-box strong { font-size: 12px; }
-    .order-footer { grid-column: auto; display: grid; grid-template-columns: minmax(0, 1fr) minmax(110px, .45fr); align-items: end; gap: 8px; }
+    .order-footer { grid-column: auto; grid-row: auto; display: grid; grid-template-columns: minmax(0, 1fr) minmax(110px, .45fr); align-items: end; gap: 8px; }
     .status-select { min-height: 47px; font-size: 14px; }
     .details-btn { min-height: 47px; padding: 0 9px; font-size: 11px; }
     .modal-overlay { align-items: flex-end; padding: 0; }
@@ -478,7 +597,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 
                     <div class="input-group"><i class="fa-solid fa-magnifying-glass"></i><input type="text" id="searchInput" placeholder="جستجو: کد سفارش، موبایل، نام، محصول، برند..." value="{{ search_query }}" autocomplete="off"></div>
 
-                    {% if search_query %}<div class="search-info"><span><i class="fa-regular fa-search"></i> نتایج جستجو: "{{ search_query }}"</span><a href="{% url 'order:order_list' %}" class="clear-search">clear</a></div>{% endif %}
+                    {% if search_query %}<div class="search-info"><span><i class="fa-regular fa-search"></i> نتایج جستجو: "{{ search_query }}"</span><a href="{% url 'order:order_list2' %}" class="clear-search">clear</a></div>{% endif %}
 
                     <div class="input-group"><i class="fa-solid fa-filter"></i><select id="statusFilter"><option value="all" {% if status_filter == 'all' %}selected{% endif %}>همه وضعیت‌ها</option><option value="pending" {% if status_filter == 'pending' %}selected{% endif %}>در حال بررسی</option><option value="processing" {% if status_filter == 'processing' %}selected{% endif %}>در حال پردازش</option><option value="paid" {% if status_filter == 'paid' %}selected{% endif %}>پرداخت شده</option><option value="shipped" {% if status_filter == 'shipped' %}selected{% endif %}>ارسال شده</option><option value="delivered" {% if status_filter == 'delivered' %}selected{% endif %}>تحویل داده شده</option><option value="canceled" {% if status_filter == 'canceled' %}selected{% endif %}>لغو شده</option></select></div>
 
@@ -496,7 +615,12 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 
         <div class="orders-panel">
 
-            <div class="orders-header"><div><h3>📋 لیست سفارشات</h3><p style="color:var(--muted); font-size:13px;" id="ordersCount">جستجوی لحظه‌ای · ۰ سفارش</p></div></div>
+            <div class="orders-header">
+                <div><h3>📋 لیست سفارشات</h3><p style="color:var(--muted); font-size:13px;" id="ordersCount">جستجوی لحظه‌ای · ۰ سفارش</p></div>
+                <div class="orders-header-actions">
+                    <button type="button" class="manual-order-open" id="openManualOrder"><i class="fa-solid fa-file-circle-plus" aria-hidden="true"></i> ثبت سفارش دستی</button>
+                </div>
+            </div>
 
             <div class="loading-spinner" id="loadingSpinner"><i class="fa-solid fa-circle-notch fa-spin"></i><p style="margin-top: 12px;">در حال جستجو...</p></div>
 
@@ -510,6 +634,67 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 
 
 
+<!-- مودال ثبت سفارش دستی -->
+<div class="modal-overlay" id="manualOrderModal" aria-hidden="true">
+    <section class="modal-container manual-modal-container" role="dialog" aria-modal="true" aria-labelledby="manualOrderTitle">
+        <div class="modal-header manual-modal-header">
+            <div class="modal-title-wrap">
+                <h2 id="manualOrderTitle"><i class="fa-solid fa-file-circle-plus" aria-hidden="true"></i> ثبت سفارش دستی</h2>
+                <p>اطلاعات مشتری، نشانی ارسال و محصولات سفارش را وارد کنید.</p>
+            </div>
+            <button type="button" class="modal-close" data-close-manual-order aria-label="بستن"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="manual-modal-body">
+            <form id="manualOrderForm" autocomplete="off" novalidate>
+                <section class="manual-section">
+                    <h3 class="manual-section-title"><i class="fa-solid fa-user"></i> اطلاعات مشتری</h3>
+                    <div class="manual-form-grid">
+                        <div class="manual-field"><label for="manualMobile">شماره موبایل *</label><input class="manual-control" id="manualMobile" type="tel" inputmode="tel" maxlength="11" placeholder="09123456789" autocomplete="tel" required></div>
+                        <div class="manual-field"><label for="manualFirstName">نام *</label><input class="manual-control" id="manualFirstName" type="text" maxlength="60" placeholder="نام مشتری" required></div>
+                        <div class="manual-field"><label for="manualLastName">نام خانوادگی *</label><input class="manual-control" id="manualLastName" type="text" maxlength="60" placeholder="نام خانوادگی" required></div>
+                        <div class="manual-field full"><label for="manualEmail">ایمیل (اختیاری)</label><input class="manual-control" id="manualEmail" type="email" maxlength="100" placeholder="example@email.com" autocomplete="email" dir="ltr"></div>
+                    </div>
+                </section>
+                <section class="manual-section">
+                    <h3 class="manual-section-title"><i class="fa-solid fa-location-dot"></i> نشانی ارسال</h3>
+                    <div class="manual-form-grid">
+                        <div class="manual-field"><label for="manualState">استان *</label><select class="manual-control" id="manualState" required><option value="">انتخاب استان</option>{% for state in states %}<option value="{{ state.id }}">{{ state.name }}</option>{% endfor %}</select></div>
+                        <div class="manual-field"><label for="manualCity">شهر *</label><select class="manual-control" id="manualCity" required disabled><option value="">ابتدا استان را انتخاب کنید</option></select></div>
+                        <div class="manual-field"><label for="manualPostal">کد پستی ۱۰ رقمی *</label><input class="manual-control" id="manualPostal" type="text" inputmode="numeric" maxlength="10" placeholder="1234567890" required></div>
+                        <div class="manual-field full"><label for="manualAddress">آدرس کامل *</label><textarea class="manual-control" id="manualAddress" rows="2" placeholder="خیابان، کوچه، پلاک، واحد و ..." required></textarea></div>
+                    </div>
+                </section>
+                <section class="manual-section">
+                    <h3 class="manual-section-title"><i class="fa-solid fa-boxes-stacked"></i> محصولات سفارش</h3>
+                    <div class="manual-products-layout">
+                        <div class="manual-products-panel">
+                            <div class="manual-search-wrap"><input class="manual-control" id="productSearchInput" type="search" placeholder="نام محصول یا برند را جستجو کنید..." autocomplete="off"><button type="button" class="manual-small-btn" id="clearProductSearch">پاک‌کردن</button></div>
+                            <p class="manual-search-help">برای جستجو حداقل دو حرف وارد کنید. فقط محصولات و قیمت‌های فروش فعال نمایش داده می‌شوند.</p>
+                            <div class="product-results" id="productSearchResults"><div class="manual-empty">برای شروع، نام محصول یا برند را جستجو کنید.</div></div>
+                        </div>
+                        <div class="manual-products-panel">
+                            <h4 class="manual-section-title"><i class="fa-solid fa-cart-plus"></i> اقلام انتخاب‌شده</h4>
+                            <div class="selected-products" id="selectedProducts"><div class="manual-empty">هنوز محصولی به سفارش اضافه نشده است.</div></div>
+                            <div class="manual-total"><span>جمع اقلام سفارش</span><strong><span id="manualOrderTotal">۰</span> تومان</strong></div>
+                        </div>
+                    </div>
+                </section>
+                <section class="manual-section">
+                    <h3 class="manual-section-title"><i class="fa-regular fa-note-sticky"></i> توضیحات سفارش</h3>
+                    <div class="manual-field"><label for="manualDescription">توضیحات (اختیاری)</label><textarea class="manual-control" id="manualDescription" rows="2" placeholder="توضیحات لازم برای ثبت سفارش..."></textarea></div>
+                </section>
+            </form>
+        </div>
+        <div class="manual-modal-footer">
+            <span class="manual-footer-note">قیمت نهایی هر محصول از نوع فروش فعال در دیتابیس خوانده می‌شود.</span>
+            <div class="manual-footer-actions">
+                <button type="button" class="manual-cancel-btn" data-close-manual-order>انصراف</button>
+                <button type="button" class="manual-submit-btn" id="submitManualOrder"><i class="fa-solid fa-check"></i> ثبت نهایی سفارش</button>
+            </div>
+        </div>
+    </section>
+</div>
+
 <!-- مودال اطلاعات امنیت و بازدید -->
 
 <div class="modal-overlay" id="securityModal">
@@ -518,7 +703,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 
         <div class="modal-header">
 
-            <h2><i class="fa-solid fa-shield-haltered"></i> اطلاعات امنیت و بازدید</h2>
+            <h2><i class="fa-solid fa-shield-halved"></i> اطلاعات امنیت و بازدید</h2>
 
             <button class="modal-close" id="closeModalBtn"><i class="fa-solid fa-xmark"></i></button>
 
@@ -541,6 +726,9 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 </div>
 
 
+
+{{ orders|json_script:"orders-data" }}
+{{ status_stats|json_script:"status-stats-data" }}
 
 <script>
 
@@ -574,9 +762,10 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 
 
 
-    const csrftoken = getCookie('csrftoken');
+    const csrftoken = getCookie('csrftoken') || document.querySelector('meta[name="csrf-token"]')?.content || '';
 
-    let ordersData = {{ orders|safe }};
+    let ordersData = JSON.parse(document.getElementById('orders-data')?.textContent || '[]');
+    let statusStats = JSON.parse(document.getElementById('status-stats-data')?.textContent || '{}');
 
 
 
@@ -670,6 +859,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
                 badge.textContent = data.status_display || getStatusFallback(newStatus);
             }
 
+            updateDashboardStats(data);
             if (feedback) feedback.textContent = 'وضعیت با موفقیت ذخیره شد';
             showToast(data.message || 'وضعیت سفارش با موفقیت تغییر کرد.');
 
@@ -712,6 +902,34 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
             const productPreview = order.products_preview
                 ? `<div class="products-preview"><i class="fa-solid fa-box" aria-hidden="true"></i>${escapeHtml(order.products_preview)}</div>`
                 : '';
+            const savedAddresses = Array.isArray(order.customer_addresses) ? order.customer_addresses : [];
+            const savedAddressesHtml = savedAddresses.length
+                ? savedAddresses.map(address => `<div class="customer-address-chip">${escapeHtml(address.full || `${address.state || ''}، ${address.city || ''}، ${address.detail || ''}`)}${address.postal_code && address.postal_code !== '-' ? ` · کدپستی: ${escapeHtml(address.postal_code)}` : ''}</div>`).join('')
+                : '<span class="customer-address-chip">آدرس دیگری ثبت نشده است.</span>';
+            const customerDetails = `<details class="customer-details">
+                <summary><i class="fa-solid fa-address-card" aria-hidden="true"></i> مشاهده تمام اطلاعات مشتری و آدرس‌ها</summary>
+                <div class="customer-details-grid">
+                    <div class="customer-detail-item"><small>نام</small><strong>${escapeHtml(order.customer_first_name || '-')}</strong></div>
+                    <div class="customer-detail-item"><small>نام خانوادگی</small><strong>${escapeHtml(order.customer_last_name || '-')}</strong></div>
+                    <div class="customer-detail-item"><small>شماره موبایل</small><strong dir="ltr">${safeMobile || '-'}</strong></div>
+                    <div class="customer-detail-item"><small>ایمیل</small><strong>${escapeHtml(order.customer_email || '-')}</strong></div>
+                    <div class="customer-detail-item"><small>جنسیت</small><strong>${escapeHtml(order.customer_gender || '-')}</strong></div>
+                    <div class="customer-detail-item"><small>تاریخ تولد</small><strong>${escapeHtml(order.customer_birth_date || '-')}</strong></div>
+                    <div class="customer-detail-item"><small>سن</small><strong>${escapeHtml(order.customer_age ?? '-')}</strong></div>
+                    <div class="customer-detail-item"><small>شناسه کاربر</small><strong>${escapeHtml(order.customer_id || '-')}</strong></div>
+                    <div class="customer-detail-item"><small>عضویت</small><strong>${escapeHtml(order.customer_created_at || '-')}</strong></div>
+                    <div class="customer-detail-item"><small>تعداد سفارش‌های مشتری</small><strong>${escapeHtml(order.customer_orders_count ?? '-')}</strong></div>
+                    <div class="customer-detail-item"><small>وضعیت حساب</small><strong>${order.customer_is_active === false ? 'غیرفعال' : 'فعال'}</strong></div>
+                    <div class="customer-detail-item"><small>نوع حساب</small><strong>${order.customer_is_staff ? 'کارمند / مدیر' : 'مشتری عادی'}</strong></div>
+                    <div class="customer-detail-item"><small>وضعیت سفارش نهایی</small><strong>${order.is_finally ? 'نهایی شده' : 'نهایی نشده'}</strong></div>
+                    <div class="customer-detail-item"><small>تخفیف سفارش</small><strong>${formatNumber(order.discount || 0)}٪</strong></div>
+                    <div class="customer-detail-item"><small>آخرین بروزرسانی سفارش</small><strong>${escapeHtml(order.updated_date || '-')}</strong></div>
+                    <div class="customer-detail-item"><small>کد کامل سفارش</small><strong>${escapeHtml(order.order_code || order.id || '-')}</strong></div>
+                    <div class="customer-detail-item customer-addresses"><small>آدرس ارسال همین سفارش</small><strong>${escapeHtml(order.address || 'ثبت نشده')}</strong><strong>کد پستی: ${escapeHtml(order.postal_code || '-')}</strong></div>
+                    <div class="customer-detail-item customer-addresses"><small>سایر آدرس‌های ذخیره‌شده مشتری</small><div class="customer-addresses-list">${savedAddressesHtml}</div></div>
+                    <div class="customer-detail-item customer-addresses"><small>توضیحات سفارش</small><strong>${escapeHtml(order.description || '-')}</strong></div>
+                </div>
+            </details>`;
 
             return `<article class="order-card" data-order-id="${orderId}">
                 <div class="order-top">
@@ -731,6 +949,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
                     </div>
                     ${productPreview}
                 </div>
+                ${customerDetails}
                 <div class="order-footer">
                     <div class="status-box">
                         <label class="status-label" for="order-status-${orderId}">تغییر وضعیت سفارش</label>
@@ -768,6 +987,24 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
     const ordersGrid = document.getElementById('ordersGrid');
 
 
+
+    function updateDashboardStats(data) {
+        const totalEl = document.getElementById('totalOrders');
+        const pendingEl = document.getElementById('pendingCount');
+        const completedEl = document.getElementById('completedCount');
+        const revenueEl = document.getElementById('todayRevenue');
+        if (totalEl) totalEl.textContent = Number(data.total_orders || 0).toLocaleString('fa-IR');
+        if (pendingEl) pendingEl.textContent = Number(data.pending_count || 0).toLocaleString('fa-IR');
+        if (completedEl) completedEl.textContent = Number(data.completed_count || 0).toLocaleString('fa-IR');
+        if (revenueEl) revenueEl.textContent = Number(data.today_revenue || 0).toLocaleString('fa-IR');
+        if (data.status_stats) {
+            statusStats = data.status_stats;
+            if (chartInstance) {
+                chartInstance.data.datasets[0].data = [statusStats.pending || 0, statusStats.processing || 0, statusStats.paid || 0, statusStats.shipped || 0, statusStats.delivered || 0, statusStats.canceled || 0];
+                chartInstance.update();
+            }
+        }
+    }
 
     async function performSearch() {
 
@@ -807,13 +1044,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 
 
 
-                document.getElementById('totalOrders').innerText = (data.total_orders || 0).toLocaleString();
-
-                document.getElementById('pendingCount').innerText = (data.pending_count || 0).toLocaleString();
-
-                document.getElementById('completedCount').innerText = (data.completed_count || 0).toLocaleString();
-
-                document.getElementById('todayRevenue').innerText = (data.today_revenue || 0).toLocaleString();
+                updateDashboardStats(data);
 
 
 
@@ -871,7 +1102,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
         const chartCanvas = document.getElementById('orderChart');
         if (!chartCanvas) return;
 
-        const statusStats = {{ status_stats|safe }};
+        const currentStats = statusStats || {};
         const themeStyles = getComputedStyle(document.documentElement);
         const mutedColor = themeStyles.getPropertyValue('--muted').trim();
         const gridColor = themeStyles.getPropertyValue('--chart-grid').trim();
@@ -885,7 +1116,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
                 labels: ['در حال بررسی', 'در حال پردازش', 'پرداخت شده', 'ارسال شده', 'تحویل شده', 'لغو شده'],
                 datasets: [{
                     label: 'تعداد سفارشات',
-                    data: [statusStats.pending, statusStats.processing, statusStats.paid, statusStats.shipped, statusStats.delivered, statusStats.canceled],
+                    data: [currentStats.pending || 0, currentStats.processing || 0, currentStats.paid || 0, currentStats.shipped || 0, currentStats.delivered || 0, currentStats.canceled || 0],
                     backgroundColor: primaryColor,
                     borderRadius: 9,
                     barPercentage: 0.7
@@ -937,6 +1168,261 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
             applyTheme(currentTheme === 'dark' ? 'light' : 'dark');
         });
     }
+
+    // ======================== ثبت سفارش دستی در همین صفحه ========================
+    const manualOrderModal = document.getElementById('manualOrderModal');
+    const manualOrderButton = document.getElementById('openManualOrder');
+    const manualSubmitButton = document.getElementById('submitManualOrder');
+    const productResultsEl = document.getElementById('productSearchResults');
+    const selectedProductsEl = document.getElementById('selectedProducts');
+    const manualTotalEl = document.getElementById('manualOrderTotal');
+    const productSearchUrl = "{% url 'order:order_product_search' %}";
+    const manualOrderUrl = "{% url 'order:manual_order_create' %}";
+    const cityUrlTemplate = "{% url 'order:get_cities_by_state' 0 %}";
+    let selectedManualProducts = [];
+    let productSearchResults = [];
+    let productSearchTimer = null;
+    let productSearchController = null;
+    let previousBodyOverflow = '';
+
+    function normalizeDigits(value) {
+        return String(value ?? '').replace(/[۰-۹]/g, digit => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(digit))).replace(/[٠-٩]/g, digit => String('٠١٢٣٤٥٦٧٨٩'.indexOf(digit))).trim();
+    }
+
+    function formatNumber(value) {
+        return Number(value || 0).toLocaleString('fa-IR');
+    }
+
+    function openManualOrderModal() {
+        resetManualOrderForm();
+        previousBodyOverflow = document.body.style.overflow;
+        document.body.style.overflow = 'hidden';
+        manualOrderModal.classList.add('active');
+        manualOrderModal.setAttribute('aria-hidden', 'false');
+        setTimeout(() => document.getElementById('manualMobile')?.focus(), 50);
+    }
+
+    function closeManualOrderModal() {
+        manualOrderModal.classList.remove('active');
+        manualOrderModal.setAttribute('aria-hidden', 'true');
+        document.body.style.overflow = previousBodyOverflow;
+    }
+
+    function resetManualOrderForm() {
+        document.getElementById('manualOrderForm').reset();
+        const citySelect = document.getElementById('manualCity');
+        citySelect.innerHTML = '<option value="">ابتدا استان را انتخاب کنید</option>';
+        citySelect.disabled = true;
+        document.getElementById('productSearchInput').value = '';
+        productResultsEl.innerHTML = '<div class="manual-empty">برای شروع، نام محصول یا برند را جستجو کنید.</div>';
+        productSearchResults = [];
+        selectedManualProducts = [];
+        renderSelectedManualProducts();
+    }
+
+    manualOrderButton?.addEventListener('click', openManualOrderModal);
+    manualOrderModal?.querySelectorAll('[data-close-manual-order]').forEach(button => button.addEventListener('click', closeManualOrderModal));
+    manualOrderModal?.addEventListener('click', event => {
+        if (event.target === manualOrderModal) closeManualOrderModal();
+    });
+    document.addEventListener('keydown', event => {
+        if (event.key === 'Escape' && manualOrderModal?.classList.contains('active')) closeManualOrderModal();
+    });
+
+    document.getElementById('manualState').addEventListener('change', async event => {
+        const stateId = event.target.value;
+        const citySelect = document.getElementById('manualCity');
+        citySelect.disabled = true;
+        citySelect.innerHTML = '<option value="">در حال دریافت شهرها...</option>';
+        if (!stateId) {
+            citySelect.innerHTML = '<option value="">ابتدا استان را انتخاب کنید</option>';
+            return;
+        }
+        try {
+            const cityUrl = cityUrlTemplate.replace(/0\/$/, `${encodeURIComponent(stateId)}/`);
+            const response = await fetch(cityUrl, { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+            const data = await response.json();
+            if (!response.ok || !data.success) throw new Error(data.error || data.message || 'دریافت شهرها انجام نشد.');
+            const cities = Array.isArray(data.cities) ? data.cities : [];
+            citySelect.innerHTML = '<option value="">انتخاب شهر</option>' + cities.map(city => `<option value="${escapeHtml(city.id)}">${escapeHtml(city.name)}</option>`).join('');
+            citySelect.disabled = cities.length === 0;
+            if (!cities.length) citySelect.innerHTML = '<option value="">شهری برای این استان یافت نشد</option>';
+        } catch (error) {
+            citySelect.innerHTML = '<option value="">خطا در دریافت شهرها</option>';
+            showToast(error.message || 'دریافت شهرها با خطا مواجه شد.', 'error');
+        }
+    });
+
+    document.getElementById('productSearchInput').addEventListener('input', () => {
+        clearTimeout(productSearchTimer);
+        productSearchTimer = setTimeout(searchManualProducts, 280);
+    });
+
+    document.getElementById('clearProductSearch').addEventListener('click', () => {
+        clearTimeout(productSearchTimer);
+        if (productSearchController) productSearchController.abort();
+        document.getElementById('productSearchInput').value = '';
+        productSearchResults = [];
+        productResultsEl.innerHTML = '<div class="manual-empty">برای شروع، نام محصول یا برند را جستجو کنید.</div>';
+    });
+
+    async function searchManualProducts() {
+        const query = document.getElementById('productSearchInput').value.trim();
+        if (query.length < 2) {
+            if (productSearchController) productSearchController.abort();
+            productSearchResults = [];
+            productResultsEl.innerHTML = '<div class="manual-empty">برای جستجوی محصول حداقل دو حرف وارد کنید.</div>';
+            return;
+        }
+        if (productSearchController) productSearchController.abort();
+        productSearchController = new AbortController();
+        productResultsEl.innerHTML = '<div class="manual-empty"><i class="fa-solid fa-spinner fa-spin"></i> در حال جستجوی محصولات...</div>';
+        try {
+            const response = await fetch(`${productSearchUrl}?q=${encodeURIComponent(query)}`, {
+                signal: productSearchController.signal,
+                headers: { 'X-Requested-With': 'XMLHttpRequest' }
+            });
+            const data = await response.json();
+            if (!response.ok) throw new Error(data.message || 'جستجوی محصولات ناموفق بود.');
+            productSearchResults = Array.isArray(data.results) ? data.results : [];
+            renderManualProductResults();
+        } catch (error) {
+            if (error.name === 'AbortError') return;
+            productResultsEl.innerHTML = '<div class="manual-empty">جستجوی محصولات با خطا مواجه شد. دوباره تلاش کنید.</div>';
+            showToast(error.message || 'خطا در جستجوی محصولات.', 'error');
+        }
+    }
+
+    function renderManualProductResults() {
+        if (!productSearchResults.length) {
+            productResultsEl.innerHTML = '<div class="manual-empty">محصولی با این عبارت پیدا نشد.</div>';
+            return;
+        }
+        productResultsEl.innerHTML = productSearchResults.map(product => {
+            const saleTypes = Array.isArray(product.sale_types) ? product.sale_types : [];
+            const image = product.image
+                ? `<img src="${escapeHtml(product.image)}" alt="" loading="lazy">`
+                : '<div class="product-placeholder"><i class="fa-solid fa-box"></i></div>';
+            const saleOptions = saleTypes.length
+                ? saleTypes.map(sale => `<option value="${escapeHtml(sale.id)}">${escapeHtml(sale.title)} · ${formatNumber(sale.price)} تومان</option>`).join('')
+                : '<option value="">قیمت فروش فعالی ندارد</option>';
+            return `<div class="product-result" data-product-id="${escapeHtml(product.id)}">
+                ${image}
+                <div class="product-result-info"><strong>${escapeHtml(product.title)}</strong><small>${escapeHtml(product.brand || 'بدون برند')}</small></div>
+                <select class="manual-control result-sale-type" aria-label="نوع فروش محصول" ${saleTypes.length ? '' : 'disabled'}>${saleOptions}</select>
+                <button type="button" class="manual-small-btn add-manual-product" ${saleTypes.length ? '' : 'disabled'}><i class="fa-solid fa-plus"></i> افزودن</button>
+            </div>`;
+        }).join('');
+    }
+
+    productResultsEl.addEventListener('click', event => {
+        const addButton = event.target.closest('.add-manual-product');
+        if (!addButton) return;
+        const card = addButton.closest('.product-result');
+        const product = productSearchResults.find(item => String(item.id) === String(card?.dataset.productId));
+        const saleId = card?.querySelector('.result-sale-type')?.value;
+        const saleType = product?.sale_types?.find(item => String(item.id) === String(saleId));
+        if (!product || !saleType) return;
+
+        const existing = selectedManualProducts.find(item => String(item.product_id) === String(product.id) && String(item.sale_type_id) === String(saleType.id));
+        if (existing) existing.qty = Math.min(1000000, existing.qty + 1);
+        else selectedManualProducts.push({
+            product_id: product.id,
+            sale_type_id: saleType.id,
+            title: product.title,
+            brand: product.brand || '',
+            sale_title: saleType.title || saleType.type_label || 'نوع فروش',
+            price: Number(saleType.price || 0),
+            qty: 1
+        });
+        renderSelectedManualProducts();
+        showToast('محصول به سفارش اضافه شد.');
+    });
+
+    function renderSelectedManualProducts() {
+        if (!selectedManualProducts.length) {
+            selectedProductsEl.innerHTML = '<div class="manual-empty">هنوز محصولی به سفارش اضافه نشده است.</div>';
+            manualTotalEl.textContent = '۰';
+            return;
+        }
+        selectedProductsEl.innerHTML = selectedManualProducts.map((item, index) => `
+            <div class="selected-product" data-index="${index}">
+                <div class="selected-product-title"><strong>${escapeHtml(item.title)}</strong><small>${escapeHtml(item.sale_title)} · <span class="selected-unit-price">${formatNumber(item.price)} تومان</span></small><small>جمع ردیف: ${formatNumber(item.price * item.qty)} تومان</small></div>
+                <input class="selected-qty" type="number" min="1" max="1000000" value="${item.qty}" inputmode="numeric" aria-label="تعداد ${escapeHtml(item.title)}">
+                <button type="button" class="manual-remove-btn" aria-label="حذف محصول"><i class="fa-solid fa-trash"></i></button>
+            </div>`).join('');
+        const total = selectedManualProducts.reduce((sum, item) => sum + item.price * item.qty, 0);
+        manualTotalEl.textContent = formatNumber(total);
+    }
+
+    selectedProductsEl.addEventListener('change', event => {
+        const input = event.target.closest('.selected-qty');
+        if (!input) return;
+        const row = input.closest('.selected-product');
+        const item = selectedManualProducts[Number(row.dataset.index)];
+        if (!item) return;
+        const quantity = Math.max(1, Math.min(1000000, Number(normalizeDigits(input.value)) || 1));
+        item.qty = quantity;
+        renderSelectedManualProducts();
+    });
+
+    selectedProductsEl.addEventListener('click', event => {
+        const removeButton = event.target.closest('.manual-remove-btn');
+        if (!removeButton) return;
+        const row = removeButton.closest('.selected-product');
+        selectedManualProducts.splice(Number(row.dataset.index), 1);
+        renderSelectedManualProducts();
+    });
+
+    async function submitManualOrder() {
+        const payload = {
+            mobile: normalizeDigits(document.getElementById('manualMobile').value),
+            first_name: document.getElementById('manualFirstName').value.trim(),
+            last_name: document.getElementById('manualLastName').value.trim(),
+            email: document.getElementById('manualEmail').value.trim(),
+            state_id: document.getElementById('manualState').value,
+            city_id: document.getElementById('manualCity').value,
+            postal_code: normalizeDigits(document.getElementById('manualPostal').value),
+            address_detail: document.getElementById('manualAddress').value.trim(),
+            description: document.getElementById('manualDescription').value.trim(),
+            products: selectedManualProducts.map(item => ({ product_id: item.product_id, sale_type_id: item.sale_type_id, qty: item.qty }))
+        };
+
+        if (!/^09\d{9}$/.test(payload.mobile)) { showToast('شماره موبایل باید ۱۱ رقم و با ۰۹ شروع شود.', 'error'); document.getElementById('manualMobile').focus(); return; }
+        if (!payload.first_name || !payload.last_name) { showToast('نام و نام خانوادگی مشتری را وارد کنید.', 'error'); return; }
+        if (!payload.state_id || !payload.city_id || !payload.address_detail) { showToast('استان، شهر و آدرس کامل را وارد کنید.', 'error'); return; }
+        if (!/^\d{10}$/.test(payload.postal_code)) { showToast('کد پستی باید دقیقاً ۱۰ رقم باشد.', 'error'); document.getElementById('manualPostal').focus(); return; }
+        if (!payload.products.length) { showToast('حداقل یک محصول به سفارش اضافه کنید.', 'error'); return; }
+
+        manualSubmitButton.disabled = true;
+        manualSubmitButton.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> در حال ثبت سفارش...';
+        try {
+            const response = await fetch(manualOrderUrl, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrftoken, 'X-Requested-With': 'XMLHttpRequest' },
+                body: JSON.stringify(payload)
+            });
+            let data = {};
+            try { data = await response.json(); } catch (parseError) { throw new Error('پاسخ سرور قابل خواندن نیست.'); }
+            if (!response.ok || !data.success) throw new Error(data.message || 'ثبت سفارش انجام نشد.');
+
+            closeManualOrderModal();
+            searchInput.value = '';
+            statusFilter.value = 'all';
+            priceFilter.value = 'all';
+            await performSearch();
+            resetManualOrderForm();
+            showToast(data.message || `سفارش ${data.order_code || ''} با موفقیت ثبت شد.`);
+        } catch (error) {
+            showToast(error.message || 'خطا در ثبت سفارش. اطلاعات واردشده را بررسی کنید.', 'error');
+        } finally {
+            manualSubmitButton.disabled = false;
+            manualSubmitButton.innerHTML = '<i class="fa-solid fa-check"></i> ثبت نهایی سفارش';
+        }
+    }
+
+    manualSubmitButton?.addEventListener('click', submitManualOrder);
+    document.getElementById('manualOrderForm')?.addEventListener('submit', event => { event.preventDefault(); submitManualOrder(); });
 
     // ======================== مودال اطلاعات امنیت و بازدید ========================
     async function loadSecurityInfo() {
