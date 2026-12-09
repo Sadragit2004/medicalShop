@@ -239,3 +239,22 @@ def send_order_status_sms(number, namecustomer, code, status, idorder):
     except Exception:
         logger.exception("Failed to send order status SMS")
         return None
+
+
+
+
+def send_order_status_964282_sms(number, namecustomer, code, status, idorder):
+    """
+    ارسال پیامک تغییر وضعیت سفارش با قالب 964282
+    """
+    try:
+        return send_order_status_sms(
+            number=number,
+            namecustomer=namecustomer,
+            code=code,
+            status=status,
+            idorder=idorder,
+        )
+    except Exception:
+        logger.exception("Failed to send SMS using template 964282")
+        return None

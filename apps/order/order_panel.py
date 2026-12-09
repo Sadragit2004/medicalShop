@@ -1,5 +1,6 @@
 import json
 import re
+import logging
 
 import jdatetime
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
@@ -18,6 +19,9 @@ from django.views import View
 from apps.order.models import City, Order, OrderDetail, State, UserAddress
 from apps.product.models import Product, ProductSaleType
 from apps.user.models.user import CustomUser
+import utils
+
+logger = logging.getLogger(__name__)
 
 
 class AdminRequiredMixin(UserPassesTestMixin):
@@ -39,6 +43,37 @@ class AdminRequiredMixin(UserPassesTestMixin):
 
 def _json_error(message, status=400):
     return JsonResponse({"success": False, "message": message}, status=status)
+
+
+def _send_manual_order_created_sms(order):
+    """Send the order-created SMS using template 964282.
+
+    CODE and IDORDER intentionally use Order.pk (the simple integer ID),
+    not order.orderCode (the UUID). SMS failure must never undo the order.
+    """
+    customer = order.customer
+    customer_name = " ".join(
+        part for part in (customer.name, customer.family) if part
+    ).strip() or customer.mobileNumber
+
+    try:
+        result = utils.send_order_status_sms(
+            number=customer.mobileNumber,
+            namecustomer=customer_name,
+            code=str(order.pk),
+            status=order.get_status_display(),
+            idorder=str(order.pk),
+        )
+        if result is None:
+            logger.warning(
+                "Order-created SMS returned no result for order ID %s",
+                order.pk,
+            )
+    except Exception:
+        logger.exception(
+            "Failed to send order-created SMS for order ID %s",
+            order.pk,
+        )
 
 
 def _normalize_digits(value):
@@ -561,6 +596,11 @@ class ManualOrderCreateView(LoginRequiredMixin, AdminRequiredMixin, View):
                 "خطای غیرمنتظره هنگام ثبت سفارش رخ داد. اطلاعات سرور را بررسی کنید.",
                 500,
             )
+
+        # The transaction has committed successfully at this point.
+        # Send SMS after commit so a failed order can never generate a message.
+        # SMS template 964282 receives the numeric Order ID, not the UUID.
+        _send_manual_order_created_sms(order)
 
         amount = int(order.get_order_total_price() / 10)
         if customer_created:
