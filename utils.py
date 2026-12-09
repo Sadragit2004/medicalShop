@@ -243,18 +243,31 @@ def send_order_status_sms(number, namecustomer, code, status, idorder):
 
 
 
-def send_order_status_964282_sms(number, namecustomer, code, status, idorder):
-    """
-    ارسال پیامک تغییر وضعیت سفارش با قالب 964282
+def send_manual_order_invoice_sms(number, name, amount, order_id, product_count):
+    """Send manual-order invoice SMS with SMS.ir template 666367.
+
+    Required template parameters:
+      NAME, AMOUNT, ORDERID, NUMBER
+
+    ORDERID must be the numeric Order.pk, not the UUID orderCode.
     """
     try:
-        return send_order_status_sms(
-            number=number,
-            namecustomer=namecustomer,
-            code=code,
-            status=status,
-            idorder=idorder,
+        api_key = getattr(settings, "SMS_IR_API_KEY", None) or os.environ.get("SMS_IR_API_KEY")
+        if not api_key:
+            logger.error("SMS_IR_API_KEY is not configured; invoice SMS was not sent.")
+            return None
+
+        sms_ir = SmsIr(api_key)
+        return sms_ir.send_verify_code(
+            number=str(number),
+            template_id=666367,
+            parameters=[
+                {"name": "NAME", "value": str(name)},
+                {"name": "AMOUNT", "value": str(amount)},
+                {"name": "ORDERID", "value": str(order_id)},
+                {"name": "NUMBER", "value": str(product_count)},
+            ],
         )
     except Exception:
-        logger.exception("Failed to send SMS using template 964282")
+        logger.exception("Failed to send manual-order invoice SMS (template 666367).")
         return None

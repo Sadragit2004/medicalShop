@@ -8,7 +8,7 @@ from django.contrib.auth.views import redirect_to_login
 from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
 from django.db import IntegrityError, transaction
-from django.db.models import Count, Q, CharField
+from django.db.models import Count, Q, CharField, Sum
 from django.db.models.functions import Cast
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -46,10 +46,12 @@ def _json_error(message, status=400):
 
 
 def _send_manual_order_created_sms(order):
-    """Send the order-created SMS using template 964282.
+    """Send the manual-order invoice SMS using template 666367.
 
-    CODE and IDORDER intentionally use Order.pk (the simple integer ID),
-    not order.orderCode (the UUID). SMS failure must never undo the order.
+    ORDERID is the numeric Order.pk, never the orderCode UUID.
+    AMOUNT is sent in toman to match the order dashboard display.
+    NUMBER is the sum of quantities across all order lines.
+    SMS errors must never undo an already-created order.
     """
     customer = order.customer
     customer_name = " ".join(
@@ -57,21 +59,24 @@ def _send_manual_order_created_sms(order):
     ).strip() or customer.mobileNumber
 
     try:
-        result = utils.send_order_status_sms(
+        product_count = order.details.aggregate(total_quantity=Sum("qty"))["total_quantity"] or 0
+        amount_toman = int(order.get_order_total_price() / 10)
+
+        result = utils.send_manual_order_invoice_sms(
             number=customer.mobileNumber,
-            namecustomer=customer_name,
-            code=str(order.pk),
-            status=order.get_status_display(),
-            idorder=str(order.pk),
+            name=customer_name,
+            amount=f"{amount_toman:,} تومان",
+            order_id=str(order.pk),
+            product_count=str(product_count),
         )
         if result is None:
             logger.warning(
-                "Order-created SMS returned no result for order ID %s",
+                "Manual-order invoice SMS returned no result for order ID %s",
                 order.pk,
             )
     except Exception:
         logger.exception(
-            "Failed to send order-created SMS for order ID %s",
+            "Failed to send manual-order invoice SMS for order ID %s",
             order.pk,
         )
 
@@ -568,7 +573,9 @@ class ManualOrderCreateView(LoginRequiredMixin, AdminRequiredMixin, View):
                     description=description or None,
                     status="pending",
                     discount=0,
-                    isFinally=True,
+                    # The order is awaiting payment. Payment views reject
+                    # orders with isFinally=True as already paid.
+                    isFinally=False,
                 )
 
                 for sale_type, quantity, price, option_title in selected_sale_types:
@@ -598,8 +605,8 @@ class ManualOrderCreateView(LoginRequiredMixin, AdminRequiredMixin, View):
             )
 
         # The transaction has committed successfully at this point.
-        # Send SMS after commit so a failed order can never generate a message.
-        # SMS template 964282 receives the numeric Order ID, not the UUID.
+        # Send the invoice SMS only after the order and its details are saved.
+        # Template 666367 receives the numeric Order ID, not the UUID.
         _send_manual_order_created_sms(order)
 
         amount = int(order.get_order_total_price() / 10)
