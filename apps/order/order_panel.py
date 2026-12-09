@@ -3,6 +3,7 @@ import re
 import logging
 
 import jdatetime
+
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 from django.contrib.auth.views import redirect_to_login
 from django.core.exceptions import ValidationError
@@ -12,14 +13,16 @@ from django.db.models import Count, Q, CharField, Sum
 from django.db.models.functions import Cast
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
-from django.urls import reverse
+from django.urls import reverse, reverse_lazy
 from django.utils import timezone
 from django.views import View
 
 from apps.order.models import City, Order, OrderDetail, State, UserAddress
 from apps.product.models import Product, ProductSaleType
 from apps.user.models.user import CustomUser
+
 import utils
+
 
 logger = logging.getLogger(__name__)
 
@@ -27,13 +30,19 @@ logger = logging.getLogger(__name__)
 class AdminRequiredMixin(UserPassesTestMixin):
     """Allow access only to staff members and superusers."""
 
+    login_url = reverse_lazy("account:send_mobile")
+    redirect_field_name = "next"
+
     def test_func(self):
         user = self.request.user
-        return user.is_authenticated and (user.is_staff or user.is_superuser)
+        return user.is_authenticated and (
+            user.is_staff or user.is_superuser
+        )
 
     def handle_no_permission(self):
         if self.request.user.is_authenticated:
             return redirect("main:index")
+
         return redirect_to_login(
             self.request.get_full_path(),
             self.get_login_url(),
@@ -46,20 +55,15 @@ def _json_error(message, status=400):
 
 
 def _send_manual_order_created_sms(order):
-    """Send the manual-order invoice SMS using template 666367.
-
-    ORDERID is the numeric Order.pk, never the orderCode UUID.
-    AMOUNT is sent in toman to match the order dashboard display.
-    NUMBER is the sum of quantities across all order lines.
-    SMS errors must never undo an already-created order.
-    """
     customer = order.customer
     customer_name = " ".join(
         part for part in (customer.name, customer.family) if part
     ).strip() or customer.mobileNumber
 
     try:
-        product_count = order.details.aggregate(total_quantity=Sum("qty"))["total_quantity"] or 0
+        product_count = (
+            order.details.aggregate(total_quantity=Sum("qty"))["total_quantity"] or 0
+        )
         amount_toman = int(order.get_order_total_price() / 10)
 
         result = utils.send_manual_order_invoice_sms(
@@ -69,11 +73,13 @@ def _send_manual_order_created_sms(order):
             order_id=str(order.pk),
             product_count=str(product_count),
         )
+
         if result is None:
             logger.warning(
                 "Manual-order invoice SMS returned no result for order ID %s",
                 order.pk,
             )
+
     except Exception:
         logger.exception(
             "Failed to send manual-order invoice SMS for order ID %s",
@@ -82,26 +88,37 @@ def _send_manual_order_created_sms(order):
 
 
 def _normalize_digits(value):
-    """Convert Persian and Arabic digits to English digits."""
     if value is None:
         return ""
-    translation = str.maketrans("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩", "01234567890123456789")
+
+    translation = str.maketrans(
+        "۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩",
+        "01234567890123456789",
+    )
+
     return str(value).translate(translation).strip()
 
 
 def _jalali_datetime(value):
     if not value:
         return "-"
+
     if timezone.is_aware(value):
         value = timezone.localtime(value).replace(tzinfo=None)
-    return jdatetime.datetime.fromgregorian(datetime=value).strftime("%Y/%m/%d %H:%M")
+
+    return jdatetime.datetime.fromgregorian(
+        datetime=value
+    ).strftime("%Y/%m/%d %H:%M")
 
 
 def _customer_addresses(user, exclude_id=None):
     addresses = user.addresses.all()
+
     if exclude_id is not None:
         addresses = addresses.exclude(pk=exclude_id)
+
     result = []
+
     for address in addresses:
         result.append({
             "id": address.id,
@@ -109,26 +126,39 @@ def _customer_addresses(user, exclude_id=None):
             "city": address.city.name,
             "detail": address.addressDetail,
             "postal_code": address.postalCode or "-",
-            "full": f"{address.state.name}، {address.city.name}، {address.addressDetail}",
+            "full": (
+                f"{address.state.name}، "
+                f"{address.city.name}، "
+                f"{address.addressDetail}"
+            ),
         })
+
     return result
 
 
 def _serialize_order(order):
     customer = order.customer
-    full_name = " ".join(part for part in (customer.name, customer.family) if part).strip()
+
+    full_name = " ".join(
+        part for part in (customer.name, customer.family) if part
+    ).strip()
+
     shipping_address = ""
     postal_code = "-"
+
     if order.address_id:
         shipping_address = (
-            f"{order.address.state.name}، {order.address.city.name}، "
+            f"{order.address.state.name}، "
+            f"{order.address.city.name}، "
             f"{order.address.addressDetail}"
         )
         postal_code = order.address.postalCode or "-"
 
     detail_rows = list(order.details.all())
     product_names = [detail.product.title for detail in detail_rows]
+
     products_preview = "، ".join(product_names[:3])
+
     if len(product_names) > 3:
         products_preview += f" و {len(product_names) - 3} محصول دیگر"
 
@@ -143,14 +173,24 @@ def _serialize_order(order):
         "customer_last_name": customer.family or "-",
         "customer_mobile": customer.mobileNumber,
         "customer_email": customer.email or "-",
-        "customer_gender": dict(CustomUser.GENDER_CHOICES).get(customer.gender, "نامشخص"),
-        "customer_birth_date": customer.birth_date.strftime("%Y/%m/%d") if customer.birth_date else "-",
-        "customer_age": customer.age if customer.age is not None else "-",
+        "customer_gender": dict(CustomUser.GENDER_CHOICES).get(
+            customer.gender, "نامشخص"
+        ),
+        "customer_birth_date": (
+            customer.birth_date.strftime("%Y/%m/%d")
+            if customer.birth_date else "-"
+        ),
+        "customer_age": (
+            customer.age if customer.age is not None else "-"
+        ),
         "customer_created_at": _jalali_datetime(customer.createAt),
         "customer_is_active": bool(customer.is_active),
         "customer_is_staff": bool(customer.is_staff),
         "customer_orders_count": getattr(order, "customer_orders_count", 1),
-        "customer_addresses": _customer_addresses(customer, exclude_id=order.address_id),
+        "customer_addresses": _customer_addresses(
+            customer,
+            exclude_id=order.address_id,
+        ),
         "status": order.status,
         "status_display": order.get_status_display(),
         "amount": int(order.get_order_total_price() / 10),
@@ -179,10 +219,21 @@ def _get_dashboard_stats():
     }
 
     today = timezone.localdate()
-    today_orders = Order.objects.filter(registerDate__date=today).prefetch_related("details")
-    today_revenue = sum(order.get_order_total_price() for order in today_orders) / 10
+
+    today_orders = (
+        Order.objects
+        .filter(registerDate__date=today)
+        .prefetch_related("details")
+    )
+
+    today_revenue = sum(
+        order.get_order_total_price()
+        for order in today_orders
+    ) / 10
+
     counts["today_revenue"] = int(today_revenue)
     counts["today_revenue_display"] = f"{int(today_revenue):,}"
+
     counts["status_stats"] = {
         "pending": counts["pending_count"],
         "processing": counts["processing_count"],
@@ -191,19 +242,21 @@ def _get_dashboard_stats():
         "delivered": counts["completed_count"],
         "canceled": counts["canceled_count"],
     }
+
     return counts
 
 
 class OrderListView(LoginRequiredMixin, AdminRequiredMixin, View):
-    """Order dashboard and AJAX order search/status update endpoint."""
 
     template_name = "order_app/order_list2.html"
-    login_url = "/login/"
 
     def get_queryset(self, request):
         orders = (
-            Order.objects.select_related(
-                "customer", "address__state", "address__city"
+            Order.objects
+            .select_related(
+                "customer",
+                "address__state",
+                "address__city",
             )
             .prefetch_related(
                 "details__product",
@@ -211,7 +264,12 @@ class OrderListView(LoginRequiredMixin, AdminRequiredMixin, View):
                 "customer__addresses__state",
                 "customer__addresses__city",
             )
-            .annotate(customer_orders_count=Count("customer__orders", distinct=True))
+            .annotate(
+                customer_orders_count=Count(
+                    "customer__orders",
+                    distinct=True,
+                )
+            )
             .order_by("-registerDate")
         )
 
@@ -220,28 +278,42 @@ class OrderListView(LoginRequiredMixin, AdminRequiredMixin, View):
         price_filter = request.GET.get("price", "all")
 
         if search_query:
-            orders = orders.annotate(order_code_text=Cast("orderCode", CharField())).filter(
-                Q(order_code_text__icontains=search_query)
-                | Q(customer__mobileNumber__icontains=search_query)
-                | Q(customer__name__icontains=search_query)
-                | Q(customer__family__icontains=search_query)
-                | Q(customer__email__icontains=search_query)
-                | Q(details__product__title__icontains=search_query)
-                | Q(details__product__brand__title__icontains=search_query)
-                | Q(address__addressDetail__icontains=search_query)
-            ).distinct()
+            orders = (
+                orders
+                .annotate(
+                    order_code_text=Cast("orderCode", CharField())
+                )
+                .filter(
+                    Q(order_code_text__icontains=search_query)
+                    | Q(customer__mobileNumber__icontains=search_query)
+                    | Q(customer__name__icontains=search_query)
+                    | Q(customer__family__icontains=search_query)
+                    | Q(customer__email__icontains=search_query)
+                    | Q(details__product__title__icontains=search_query)
+                    | Q(details__product__brand__title__icontains=search_query)
+                    | Q(address__addressDetail__icontains=search_query)
+                )
+                .distinct()
+            )
 
-        valid_statuses = {value for value, _ in Order.STATUS_CHOICES}
+        valid_statuses = {
+            value for value, _ in Order.STATUS_CHOICES
+        }
+
         if status_filter in valid_statuses:
             orders = orders.filter(status=status_filter)
 
         order_data = []
+
         for order in orders:
             final_price = int(order.get_order_total_price() / 10)
+
             if price_filter == "above5" and final_price <= 5_000_000:
                 continue
+
             if price_filter == "above10" and final_price <= 10_000_000:
                 continue
+
             order_data.append(_serialize_order(order))
 
         return order_data
@@ -249,6 +321,7 @@ class OrderListView(LoginRequiredMixin, AdminRequiredMixin, View):
     def get(self, request):
         orders_data = self.get_queryset(request)
         stats = _get_dashboard_stats()
+
         response_data = {
             "orders": orders_data,
             "total_orders": stats["total_orders"],
@@ -274,8 +347,12 @@ class OrderListView(LoginRequiredMixin, AdminRequiredMixin, View):
             "product_search_url": reverse("order:order_product_search"),
             "manual_order_url": reverse("order:manual_order_create"),
             "customer_lookup_url": reverse("order:customer_lookup"),
-            "city_url_template": reverse("order:get_cities_by_state", args=[0]),
+            "city_url_template": reverse(
+                "order:get_cities_by_state",
+                args=[0],
+            ),
         }
+
         return render(request, self.template_name, context)
 
     def post(self, request):
@@ -283,23 +360,32 @@ class OrderListView(LoginRequiredMixin, AdminRequiredMixin, View):
             data = json.loads(request.body or "{}")
         except json.JSONDecodeError:
             return _json_error("درخواست ارسال‌شده معتبر نیست.")
+
         if not isinstance(data, dict):
             return _json_error("ساختار درخواست معتبر نیست.")
 
         order_code = data.get("order_id")
         new_status = data.get("status")
+
         valid_statuses = dict(Order.STATUS_CHOICES)
+
         if new_status not in valid_statuses:
             return _json_error("وضعیت انتخاب‌شده معتبر نیست.")
+
         if not order_code:
             return _json_error("شناسه سفارش ارسال نشده است.")
 
         with transaction.atomic():
-            order = get_object_or_404(Order.objects.select_for_update(), orderCode=order_code)
+            order = get_object_or_404(
+                Order.objects.select_for_update(),
+                orderCode=order_code,
+            )
+
             order.status = new_status
             order.save(update_fields=["status", "updateDate"])
 
         stats = _get_dashboard_stats()
+
         return JsonResponse({
             "success": True,
             "message": "وضعیت سفارش با موفقیت بروزرسانی شد.",
@@ -312,17 +398,16 @@ class OrderListView(LoginRequiredMixin, AdminRequiredMixin, View):
 
 
 class ProductSearchView(LoginRequiredMixin, AdminRequiredMixin, View):
-    """Small, searchable product endpoint for manual order creation."""
-
-    login_url = "/login/"
 
     def get(self, request):
         query = request.GET.get("q", "").strip()
+
         if len(query) < 2:
             return JsonResponse({"results": []})
 
         products = (
-            Product.objects.filter(isActive=True)
+            Product.objects
+            .filter(isActive=True)
             .filter(
                 Q(title__icontains=query)
                 | Q(brand__title__icontains=query)
@@ -335,16 +420,26 @@ class ProductSearchView(LoginRequiredMixin, AdminRequiredMixin, View):
         )
 
         results = []
+
         for product in products:
             sale_types = []
+
             for sale_type in product.saleTypes.all():
                 if not sale_type.isActive:
                     continue
-                price = sale_type.finalPrice if sale_type.finalPrice is not None else sale_type.price
-                type_label = dict(sale_type._meta.get_field("typeSale").choices).get(
-                    sale_type.typeSale, "نوع فروش"
+
+                price = (
+                    sale_type.finalPrice
+                    if sale_type.finalPrice is not None
+                    else sale_type.price
                 )
+
+                type_label = dict(
+                    sale_type._meta.get_field("typeSale").choices
+                ).get(sale_type.typeSale, "نوع فروش")
+
                 sale_title = sale_type.title or type_label
+
                 sale_types.append({
                     "id": sale_type.id,
                     "title": sale_title,
@@ -354,14 +449,20 @@ class ProductSearchView(LoginRequiredMixin, AdminRequiredMixin, View):
                 })
 
             try:
-                image_url = product.mainImage.url if product.mainImage else ""
+                image_url = (
+                    product.mainImage.url
+                    if product.mainImage else ""
+                )
             except (ValueError, AttributeError):
                 image_url = ""
 
             results.append({
                 "id": product.pk,
                 "title": product.title,
-                "brand": product.brand.title if product.brand else "بدون برند",
+                "brand": (
+                    product.brand.title
+                    if product.brand else "بدون برند"
+                ),
                 "image": image_url,
                 "sale_types": sale_types,
             })
@@ -370,18 +471,22 @@ class ProductSearchView(LoginRequiredMixin, AdminRequiredMixin, View):
 
 
 class CustomerLookupView(LoginRequiredMixin, AdminRequiredMixin, View):
-    """Find an existing account by mobile number without creating or changing it."""
-
-    login_url = "/login/"
 
     def get(self, request):
         mobile = _normalize_digits(request.GET.get("mobile"))
+
         if not re.fullmatch(r"09\d{9}", mobile):
             return _json_error("شماره موبایل معتبر نیست.")
 
-        customer = CustomUser.objects.filter(mobileNumber=mobile).first()
+        customer = CustomUser.objects.filter(
+            mobileNumber=mobile
+        ).first()
+
         if customer is None:
-            return JsonResponse({"success": True, "exists": False})
+            return JsonResponse({
+                "success": True,
+                "exists": False,
+            })
 
         return JsonResponse({
             "success": True,
@@ -400,15 +505,13 @@ class CustomerLookupView(LoginRequiredMixin, AdminRequiredMixin, View):
 
 
 class ManualOrderCreateView(LoginRequiredMixin, AdminRequiredMixin, View):
-    """Reuse an account by mobile, create it only when absent, then create the order atomically."""
-
-    login_url = "/login/"
 
     def post(self, request):
         try:
             data = json.loads(request.body or "{}")
         except (json.JSONDecodeError, UnicodeDecodeError):
             return _json_error("اطلاعات فرم قابل خواندن نیست.")
+
         if not isinstance(data, dict):
             return _json_error("ساختار اطلاعات فرم معتبر نیست.")
 
@@ -419,77 +522,129 @@ class ManualOrderCreateView(LoginRequiredMixin, AdminRequiredMixin, View):
         address_detail = str(data.get("address_detail") or "").strip()
         description = str(data.get("description") or "").strip()
         postal_code = _normalize_digits(data.get("postal_code"))
+
         state_id = data.get("state_id")
         city_id = data.get("city_id")
         products = data.get("products") or []
 
         if not re.fullmatch(r"09\d{9}", mobile):
-            return _json_error("شماره موبایل باید با ۰۹ شروع شود و ۱۱ رقم باشد.")
+            return _json_error(
+                "شماره موبایل باید با ۰۹ شروع شود و ۱۱ رقم باشد."
+            )
+
         if len(first_name) > 60 or len(last_name) > 60:
-            return _json_error("نام و نام خانوادگی حداکثر باید ۶۰ کاراکتر باشند.")
-        # Email is validated only if it will actually be saved. An existing
-        # customer's stored email is preserved and does not block the order.
+            return _json_error(
+                "نام و نام خانوادگی حداکثر باید ۶۰ کاراکتر باشند."
+            )
+
         if not state_id or not city_id or not address_detail:
-            return _json_error("استان، شهر و آدرس کامل را وارد کنید.")
+            return _json_error(
+                "استان، شهر و آدرس کامل را وارد کنید."
+            )
+
         if len(address_detail) > 5000:
             return _json_error("آدرس واردشده بیش از حد طولانی است.")
+
         if not re.fullmatch(r"\d{10}", postal_code):
             return _json_error("کد پستی باید دقیقاً ۱۰ رقم باشد.")
+
         if not isinstance(products, list) or not products:
-            return _json_error("حداقل یک محصول به سفارش اضافه کنید.")
+            return _json_error(
+                "حداقل یک محصول به سفارش اضافه کنید."
+            )
+
         if len(products) > 50:
-            return _json_error("در هر سفارش حداکثر ۵۰ ردیف محصول می‌توانید ثبت کنید.")
+            return _json_error(
+                "در هر سفارش حداکثر ۵۰ ردیف محصول می‌توانید ثبت کنید."
+            )
 
         try:
             state = State.objects.get(pk=state_id)
-            city = City.objects.get(pk=city_id, state_id=state.pk)
-        except (State.DoesNotExist, City.DoesNotExist, ValueError, TypeError):
-            return _json_error("استان یا شهر انتخاب‌شده معتبر نیست.")
+            city = City.objects.get(
+                pk=city_id,
+                state_id=state.pk,
+            )
+        except (
+            State.DoesNotExist,
+            City.DoesNotExist,
+            ValueError,
+            TypeError,
+        ):
+            return _json_error(
+                "استان یا شهر انتخاب‌شده معتبر نیست."
+            )
 
         quantities = {}
+
         try:
             for item in products:
                 if not isinstance(item, dict):
-                    return _json_error("ساختار یکی از ردیف‌های محصول معتبر نیست.")
+                    return _json_error(
+                        "ساختار یکی از ردیف‌های محصول معتبر نیست."
+                    )
+
                 product_id = int(item.get("product_id"))
                 sale_type_id = int(item.get("sale_type_id"))
                 quantity = int(_normalize_digits(item.get("qty")))
+
                 if product_id <= 0 or sale_type_id <= 0:
-                    return _json_error("محصول انتخاب‌شده معتبر نیست.")
+                    return _json_error(
+                        "محصول انتخاب‌شده معتبر نیست."
+                    )
+
                 if quantity < 1 or quantity > 1_000_000:
-                    return _json_error("تعداد هر محصول باید بین ۱ تا ۱,۰۰۰,۰۰۰ باشد.")
+                    return _json_error(
+                        "تعداد هر محصول باید بین ۱ تا ۱,۰۰۰,۰۰۰ باشد."
+                    )
+
                 key = (product_id, sale_type_id)
                 quantities[key] = quantities.get(key, 0) + quantity
-        except (TypeError, ValueError, AttributeError):
-            return _json_error("اطلاعات محصولات یا تعداد آن‌ها معتبر نیست.")
 
-        if any(quantity > 1_000_000 for quantity in quantities.values()):
-            return _json_error("تعداد یکی از محصولات بیش از حد مجاز است.")
+        except (TypeError, ValueError, AttributeError):
+            return _json_error(
+                "اطلاعات محصولات یا تعداد آن‌ها معتبر نیست."
+            )
+
+        if any(
+            quantity > 1_000_000
+            for quantity in quantities.values()
+        ):
+            return _json_error(
+                "تعداد یکی از محصولات بیش از حد مجاز است."
+            )
 
         customer_created = False
+
         try:
             with transaction.atomic():
-                # The database uniqueness constraint on mobileNumber is the final
-                # protection against concurrent requests creating duplicate users.
+
                 customer = (
-                    CustomUser.objects.select_for_update()
+                    CustomUser.objects
+                    .select_for_update()
                     .filter(mobileNumber=mobile)
                     .first()
                 )
 
                 if customer is None:
-                    # Names are mandatory only for a genuinely new account.
                     if not first_name or not last_name:
                         return _json_error(
-                            "این شماره هنوز حساب کاربری ندارد؛ برای ساخت حساب جدید، نام و نام خانوادگی را وارد کنید."
+                            "این شماره هنوز حساب کاربری ندارد؛ "
+                            "برای ساخت حساب جدید، نام و نام خانوادگی را وارد کنید."
                         )
+
                     if len(email) > 100:
-                        return _json_error("ایمیل نباید بیشتر از ۱۰۰ کاراکتر باشد.")
+                        return _json_error(
+                            "ایمیل نباید بیشتر از ۱۰۰ کاراکتر باشد."
+                        )
+
                     if email:
                         try:
                             validate_email(email)
                         except ValidationError:
-                            return _json_error("ایمیل واردشده معتبر نیست.")
+                            return _json_error(
+                                "ایمیل واردشده معتبر نیست."
+                            )
+
                     customer = CustomUser.objects.create_user(
                         mobileNumber=mobile,
                         password=None,
@@ -497,38 +652,54 @@ class ManualOrderCreateView(LoginRequiredMixin, AdminRequiredMixin, View):
                         family=last_name,
                         email=email or None,
                     )
+
                     customer_created = True
+
                 else:
-                    # Never overwrite data already stored on an existing account.
-                    # Only complete fields that were previously empty.
                     changed_fields = []
+
                     if not customer.name and first_name:
                         customer.name = first_name
                         changed_fields.append("name")
+
                     if not customer.family and last_name:
                         customer.family = last_name
                         changed_fields.append("family")
+
                     if not customer.email and email:
                         if len(email) > 100:
-                            return _json_error("ایمیل نباید بیشتر از ۱۰۰ کاراکتر باشد.")
+                            return _json_error(
+                                "ایمیل نباید بیشتر از ۱۰۰ کاراکتر باشد."
+                            )
+
                         try:
                             validate_email(email)
                         except ValidationError:
-                            return _json_error("ایمیل واردشده معتبر نیست.")
+                            return _json_error(
+                                "ایمیل واردشده معتبر نیست."
+                            )
+
                         customer.email = email
                         changed_fields.append("email")
-                    if changed_fields:
-                        customer.save(update_fields=changed_fields)
 
-                # Reuse the exact same address when the customer already has it;
-                # otherwise create a new address attached to this customer.
-                address = UserAddress.objects.filter(
-                    user=customer,
-                    state=state,
-                    city=city,
-                    addressDetail=address_detail,
-                    postalCode=postal_code,
-                ).order_by("-createdAt").first()
+                    if changed_fields:
+                        customer.save(
+                            update_fields=changed_fields
+                        )
+
+                address = (
+                    UserAddress.objects
+                    .filter(
+                        user=customer,
+                        state=state,
+                        city=city,
+                        addressDetail=address_detail,
+                        postalCode=postal_code,
+                    )
+                    .order_by("-createdAt")
+                    .first()
+                )
+
                 if address is None:
                     address = UserAddress.objects.create(
                         user=customer,
@@ -539,9 +710,11 @@ class ManualOrderCreateView(LoginRequiredMixin, AdminRequiredMixin, View):
                     )
 
                 selected_sale_types = []
+
                 for (product_id, sale_type_id), quantity in quantities.items():
                     sale_type = (
-                        ProductSaleType.objects.select_related("product", "product__brand")
+                        ProductSaleType.objects
+                        .select_related("product", "product__brand")
                         .filter(
                             pk=sale_type_id,
                             product_id=product_id,
@@ -550,16 +723,31 @@ class ManualOrderCreateView(LoginRequiredMixin, AdminRequiredMixin, View):
                         )
                         .first()
                     )
+
                     if sale_type is None:
                         raise ValueError(
-                            "یکی از محصولات یا قیمت‌های انتخاب‌شده دیگر فعال نیست. دوباره جستجو کنید."
+                            "یکی از محصولات یا قیمت‌های انتخاب‌شده دیگر فعال نیست. "
+                            "دوباره جستجو کنید."
                         )
-                    price = sale_type.finalPrice if sale_type.finalPrice is not None else sale_type.price
-                    if price is None or int(price) < 0:
-                        raise ValueError("قیمت یکی از محصولات معتبر نیست.")
-                    type_label = dict(sale_type._meta.get_field("typeSale").choices).get(
-                        sale_type.typeSale, "نوع فروش"
+
+                    price = (
+                        sale_type.finalPrice
+                        if sale_type.finalPrice is not None
+                        else sale_type.price
                     )
+
+                    if price is None or int(price) < 0:
+                        raise ValueError(
+                            "قیمت یکی از محصولات معتبر نیست."
+                        )
+
+                    type_label = dict(
+                        sale_type._meta.get_field("typeSale").choices
+                    ).get(
+                        sale_type.typeSale,
+                        "نوع فروش",
+                    )
+
                     selected_sale_types.append((
                         sale_type,
                         quantity,
@@ -573,8 +761,6 @@ class ManualOrderCreateView(LoginRequiredMixin, AdminRequiredMixin, View):
                     description=description or None,
                     status="pending",
                     discount=0,
-                    # The order is awaiting payment. Payment views reject
-                    # orders with isFinally=True as already paid.
                     isFinally=False,
                 )
 
@@ -590,68 +776,101 @@ class ManualOrderCreateView(LoginRequiredMixin, AdminRequiredMixin, View):
 
         except ValueError as exc:
             return _json_error(str(exc))
+
         except ValidationError as exc:
-            message = "; ".join(exc.messages) if hasattr(exc, "messages") else str(exc)
+            message = (
+                "; ".join(exc.messages)
+                if hasattr(exc, "messages")
+                else str(exc)
+            )
             return _json_error(message)
+
         except IntegrityError:
             return _json_error(
-                "این شماره موبایل هم‌زمان در درخواست دیگری ثبت شده است. دوباره ثبت سفارش را بزنید؛ سیستم حساب موجود را پیدا می‌کند.",
+                "این شماره موبایل هم‌زمان در درخواست دیگری ثبت شده است. "
+                "دوباره ثبت سفارش را بزنید؛ سیستم حساب موجود را پیدا می‌کند.",
                 409,
             )
+
         except Exception:
+            logger.exception("Manual order creation failed")
+
             return _json_error(
-                "خطای غیرمنتظره هنگام ثبت سفارش رخ داد. اطلاعات سرور را بررسی کنید.",
+                "خطای غیرمنتظره هنگام ثبت سفارش رخ داد. "
+                "اطلاعات سرور را بررسی کنید.",
                 500,
             )
 
-        # The transaction has committed successfully at this point.
-        # Send the invoice SMS only after the order and its details are saved.
-        # Template 666367 receives the numeric Order ID, not the UUID.
         _send_manual_order_created_sms(order)
 
         amount = int(order.get_order_total_price() / 10)
+
         if customer_created:
-            message = "حساب کاربری جدید ساخته شد و سفارش با موفقیت ثبت شد."
+            message = (
+                "حساب کاربری جدید ساخته شد و سفارش با موفقیت ثبت شد."
+            )
         else:
-            message = "حساب قبلی مشتری شناسایی شد و سفارش روی همان حساب ثبت شد."
+            message = (
+                "حساب قبلی مشتری شناسایی شد و سفارش روی همان حساب ثبت شد."
+            )
 
         return JsonResponse({
             "success": True,
             "message": message,
             "customer_created": customer_created,
             "customer_id": str(customer.pk),
-            "customer_name": " ".join(part for part in (customer.name, customer.family) if part).strip() or customer.mobileNumber,
+            "customer_name": (
+                " ".join(
+                    part for part in (customer.name, customer.family)
+                    if part
+                ).strip() or customer.mobileNumber
+            ),
             "order_code": str(order.orderCode),
             "amount": amount,
             "amount_display": f"{amount:,}",
-            "redirect_url": reverse("order:order_detail2", args=[order.orderCode]),
+            "redirect_url": reverse(
+                "order:order_detail2",
+                args=[order.orderCode],
+            ),
         }, status=201)
 
 
 class OrderDetailView(LoginRequiredMixin, AdminRequiredMixin, View):
-    """Full order details page."""
 
     template_name = "order_app/order_detail2.html"
-    login_url = "/login/"
 
     def get(self, request, order_code):
         order = get_object_or_404(
-            Order.objects.select_related(
-                "customer", "address__state", "address__city"
-            ).prefetch_related("details__product", "details__brand"),
+            Order.objects
+            .select_related(
+                "customer",
+                "address__state",
+                "address__city",
+            )
+            .prefetch_related(
+                "details__product",
+                "details__brand",
+            ),
             orderCode=order_code,
         )
 
         products_list = []
+
         for detail in order.details.all():
             try:
-                product_image = detail.product.mainImage.url if detail.product.mainImage else None
+                product_image = (
+                    detail.product.mainImage.url
+                    if detail.product.mainImage else None
+                )
             except (ValueError, AttributeError):
                 product_image = None
+
             products_list.append({
                 "product_id": detail.product_id,
                 "product_name": detail.product.title,
-                "brand_name": detail.brand.title if detail.brand else "-",
+                "brand_name": (
+                    detail.brand.title if detail.brand else "-"
+                ),
                 "quantity": detail.qty,
                 "unit_price": detail.price,
                 "unit_price_display": f"{detail.price:,}",
@@ -662,6 +881,7 @@ class OrderDetailView(LoginRequiredMixin, AdminRequiredMixin, View):
             })
 
         address_info = {}
+
         if order.address_id:
             address_info = {
                 "state": order.address.state.name,
@@ -674,7 +894,12 @@ class OrderDetailView(LoginRequiredMixin, AdminRequiredMixin, View):
 
         customer = order.customer
         subtotal = order.getTotalPrice()
-        discount_amount = (subtotal * order.discount) // 100 if order.discount else 0
+
+        discount_amount = (
+            (subtotal * order.discount) // 100
+            if order.discount else 0
+        )
+
         final_price = order.get_order_total_price() / 10
 
         context = {
@@ -685,14 +910,25 @@ class OrderDetailView(LoginRequiredMixin, AdminRequiredMixin, View):
             "register_date_jalali": order.get_jalali_register_datetime(),
             "register_time": order.get_jalali_register_time(),
             "update_date_jalali": order.get_jalali_update_datetime(),
-            "customer_name": " ".join(part for part in (customer.name, customer.family) if part) or customer.mobileNumber,
+            "customer_name": (
+                " ".join(
+                    part for part in (customer.name, customer.family)
+                    if part
+                ) or customer.mobileNumber
+            ),
             "customer_first_name": customer.name or "-",
             "customer_last_name": customer.family or "-",
             "customer_mobile": customer.mobileNumber,
             "customer_mobile_display": customer.mobileNumber,
             "customer_email": customer.email or "-",
-            "customer_gender": dict(CustomUser.GENDER_CHOICES).get(customer.gender, "نامشخص"),
-            "customer_birth_date": customer.birth_date.strftime("%Y/%m/%d") if customer.birth_date else "-",
+            "customer_gender": dict(CustomUser.GENDER_CHOICES).get(
+                customer.gender,
+                "نامشخص",
+            ),
+            "customer_birth_date": (
+                customer.birth_date.strftime("%Y/%m/%d")
+                if customer.birth_date else "-"
+            ),
             "customer_created_at": _jalali_datetime(customer.createAt),
             "customer_is_active": customer.is_active,
             "products": products_list,
@@ -709,12 +945,28 @@ class OrderDetailView(LoginRequiredMixin, AdminRequiredMixin, View):
             "is_finally": order.isFinally,
             "STATUS_CHOICES": Order.STATUS_CHOICES,
         }
-        return render(request, self.template_name, context)
+
+        return render(
+            request,
+            self.template_name,
+            context,
+        )
 
     def post(self, request, order_code):
-        order = get_object_or_404(Order, orderCode=order_code)
+        order = get_object_or_404(
+            Order,
+            orderCode=order_code,
+        )
+
         new_status = request.POST.get("status")
+
         if new_status in dict(Order.STATUS_CHOICES):
             order.status = new_status
-            order.save(update_fields=["status", "updateDate"])
-        return redirect("order:order_detail2", order_code=order.orderCode)
+            order.save(
+                update_fields=["status", "updateDate"]
+            )
+
+        return redirect(
+            "order:order_detail2",
+            order_code=order.orderCode,
+        )
