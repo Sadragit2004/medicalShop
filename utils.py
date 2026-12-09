@@ -242,22 +242,11 @@ def send_order_status_sms(number, namecustomer, code, status, idorder):
 
 
 
-
 def send_manual_order_invoice_sms(number, name, amount, order_id, product_count):
-    """Send manual-order invoice SMS with SMS.ir template 666367.
-
-    Required template parameters:
-      NAME, AMOUNT, ORDERID, NUMBER
-
-    ORDERID must be the numeric Order.pk, not the UUID orderCode.
-    """
+    """ارسال فاکتور سفارش دستی با قالب 666367"""
     try:
-        api_key = getattr(settings, "SMS_IR_API_KEY", None) or os.environ.get("SMS_IR_API_KEY")
-        if not api_key:
-            logger.error("SMS_IR_API_KEY is not configured; invoice SMS was not sent.")
-            return None
-
         sms_ir = SmsIr('aOdP7bVrffnd5D56iRlaYbtKs6Cm4zIcsaxhoe3aQXLT04u8')
+
         return sms_ir.send_verify_code(
             number=str(number),
             template_id=666367,
@@ -268,6 +257,7 @@ def send_manual_order_invoice_sms(number, name, amount, order_id, product_count)
                 {"name": "NUMBER", "value": str(product_count)},
             ],
         )
+
     except Exception:
-        logger.exception("Failed to send manual-order invoice SMS (template 666367).")
+        logger.exception("Failed to send manual order invoice SMS.")
         return None
