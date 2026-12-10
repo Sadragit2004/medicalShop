@@ -805,8 +805,9 @@ input[type="number"]::-webkit-outer-spin-button {
 
 /* دکمه خانه */
 .home-btn {
-    background: linear-gradient(135deg, #2bbccd 0%, #1a95a4 100%);
+
     color: white;
+    
     border-radius: 14px;
     padding: 12px 14px;
     display: flex;
@@ -1206,7 +1207,7 @@ input[type="number"]::-webkit-outer-spin-button {
 <!-- نوار ثابت پایین برای موبایل (بیرون از main تا z-index آن مثل قبل عمل کند) -->
 <div class="mobile-fixed-bottom-bar">
     <!-- دکمه خانه -->
-    <a style='background:#22adbd;' href="{% url 'main:index' %}" class="home-btn">
+    <a  href="{% url 'main:index' %}" class="home-btn">
         <svg class="w-5 h-5 -rotate-90">
             <use href="#chevron" />
         </svg>
