@@ -98,7 +98,7 @@
         border-radius: 14px;
         background: var(--ck-input);
         color: var(--ck-text);
-        font-size: 16px;
+        font-size: 16px; /* جلوگیری از زوم خودکار iOS */
         font-family: inherit;
         transition: border-color .2s, box-shadow .2s, background-color .2s;
     }
@@ -199,6 +199,7 @@
     .ck-sum-total .v { color: var(--primary); font-weight: 800; font-size: 1.2rem; }
     .ck-unit { font-size: .75rem; color: var(--ck-muted); font-weight: 400; margin-right: .2rem; }
     /* ============ نوار پرداخت ============ */
+    /* موبایل: ثابت پایین صفحه، جمع‌وجور */
     .bottom-bar {
         position: fixed; bottom: 0; left: 0; right: 0; z-index: 50;
         background: color-mix(in srgb, var(--ck-card) 92%, transparent);
@@ -265,6 +266,7 @@
         .ck-crumb { display: flex; }
         .ck-title { font-size: 1.4rem; }
         .ck-summary { position: sticky; top: 1rem; }
+        /* نوار پرداخت: دیگر ثابت و بزرگ نیست، داخل کارت خلاصه سفارش قرار می‌گیرد */
         .bottom-bar {
             position: static; z-index: auto;
             background: transparent; -webkit-backdrop-filter: none; backdrop-filter: none;
@@ -281,7 +283,9 @@
         .ck-row-2 .ck-field + .ck-field { margin-top: .75rem; }
     }
 
-    /* ============ مودال بارگذاری (آماده‌سازی فاکتور) ============ */
+    /* ============================================================ */
+    /* ============ 🆕 مودال بارگذاری (آماده‌سازی فاکتور) ============ */
+    /* ============================================================ */
     .ck-loading-modal {
         position: fixed;
         inset: 0;
@@ -396,14 +400,6 @@
     @keyframes ckDots {
         0%, 80%, 100% { opacity: .25; transform: translateY(0); }
         40% { opacity: 1; transform: translateY(-2px); }
-    }
-    /* ============ انیمیشن لرزش برای هشدار آدرس ============ */
-    @keyframes ckShake {
-        0%, 100% { transform: translateX(0); }
-        20%      { transform: translateX(-6px); }
-        40%      { transform: translateX(6px); }
-        60%      { transform: translateX(-4px); }
-        80%      { transform: translateX(4px); }
     }
 </style>
 <div class="ck">
@@ -537,7 +533,7 @@
                         <span class="v"><span id="finalTotalSpan">{{ final_total|intcomma }}</span> <span class="ck-unit">تومان</span></span>
                     </div>
                 </div>
-                <!-- نوار پرداخت -->
+                <!-- نوار پرداخت: روی موبایل ثابت پایین، روی دسکتاپ داخل همین کارت -->
                 <div class="bottom-bar">
                     <p id="payHint" class="ck-hint hidden">برای ادامه، اطلاعات شخصی و آدرس را تکمیل کنید</p>
                     <div class="ck-pay-inner">
@@ -545,14 +541,14 @@
                             <span class="l">مبلغ قابل پرداخت</span>
                             <span class="v"><span id="bottomTotalPrice">{{ final_total|intcomma }}</span><small>تومان</small></span>
                         </div>
-                        <form id="paymentForm" method="post" action="{% url 'peyment:request' order.id %}" novalidate>
+                        <form id="paymentForm" method="post" action="{% url 'peyment:request' order.id %}">
                             {% csrf_token %}
                             <input type="hidden" name="selected_address" id="paymentSelectedAddress" value="{{ checkout_data.selected_address_id }}">
                             <input type="hidden" name="first_name" id="paymentFirstName" value="{{ checkout_data.first_name|default:request.user.name }}">
                             <input type="hidden" name="last_name" id="paymentLastName" value="{{ checkout_data.last_name|default:request.user.family }}">
                             <input type="hidden" name="phone" id="paymentPhone" value="{{ checkout_data.phone }}">
                             <input type="hidden" name="description" id="paymentDescription" value="{{ checkout_data.description }}">
-                            <button type="button" id="finalPayBtn" class="btn-primary">
+                            <button type="submit" id="finalPayBtn" class="btn-primary">
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
                                 مرحله بعد
                             </button>
@@ -603,7 +599,9 @@
     </div>
 </div>
 
-<!-- مودال بارگذاری: در حال آماده‌سازی فاکتور -->
+<!-- ============================================================ -->
+<!-- 🆕 مودال بارگذاری: در حال آماده‌سازی فاکتور -->
+<!-- ============================================================ -->
 <div id="loadingModal" class="ck-loading-modal" role="alertdialog" aria-modal="true" aria-live="assertive" aria-busy="true" aria-label="در حال آماده‌سازی فاکتور">
     <div class="ck-loading-content">
         <div class="ck-spinner-wrap" aria-hidden="true">
@@ -655,12 +653,14 @@ function showToast(message, isSuccess = true) {
     document.body.appendChild(toast);
     setTimeout(() => toast.remove(), 3000);
 }
-// ذخیره خودکار
+// ذخیره خودکار - فقط برای فیلدهایی که مقدار معتبر دارند
 function autoSaveField(fieldName, fieldValue) {
+    // اگر selected_address هست و مقدار نداره، ذخیره نکن (مهم برای رفع خطا)
     if (fieldName === 'selected_address' && (!fieldValue || fieldValue === '')) {
         console.log('Skipping save for empty address');
         return;
     }
+    // اگر فیلدهای دیگه خالی بودن، ذخیره نکن
     if (!fieldValue && fieldName !== 'description') {
         return;
     }
@@ -677,7 +677,7 @@ function autoSaveField(fieldName, fieldValue) {
         })
     }).catch(error => console.error('AutoSave Error:', error));
 }
-// به‌روزرسانی فرم پرداخت (سینک hidden fields + وضعیت هشدار)
+// به روز رسانی دکمه پرداخت
 function updatePaymentForm() {
     const firstName = document.getElementById('firstName').value.trim();
     const lastName = document.getElementById('lastName').value.trim();
@@ -687,15 +687,18 @@ function updatePaymentForm() {
     if (addressWarning) {
         addressWarning.classList.toggle('hidden', Boolean(selectedRadio && selectedRadio.value));
     }
+    // آپدیت hidden fields
     document.getElementById('paymentFirstName').value = firstName;
     document.getElementById('paymentLastName').value = lastName;
     document.getElementById('paymentPhone').value = phone;
     document.getElementById('paymentDescription').value = document.getElementById('orderDescription').value.trim();
+    // فقط اگر آدرسی انتخاب شده بود، مقدارش رو ست کن
     if (selectedRadio && selectedRadio.value) {
         document.getElementById('paymentSelectedAddress').value = selectedRadio.value;
     } else {
         document.getElementById('paymentSelectedAddress').value = '';
     }
+    // دکمه پرداخت همیشه فعال می‌ماند؛ اعتبارسنجی هنگام کلیک انجام می‌شود.
     const finalPayBtn = document.getElementById('finalPayBtn');
     const payHint = document.getElementById('payHint');
     if (finalPayBtn) finalPayBtn.disabled = false;
@@ -705,7 +708,9 @@ function updatePaymentForm() {
 function addAddressToList(address) {
     const container = document.getElementById('addressListContainer');
     const noAddressMsg = document.getElementById('noAddressMsg');
-    if (noAddressMsg) noAddressMsg.remove();
+    if (noAddressMsg) {
+        noAddressMsg.remove();
+    }
     const addressHtml = `
         <div class="address-card" data-address-id="${address.id}">
             <input type="radio" name="address_radio" value="${address.id}">
@@ -719,12 +724,16 @@ function addAddressToList(address) {
     container.insertAdjacentHTML('beforeend', addressHtml);
     const newCard = container.lastElementChild;
     const newRadio = newCard.querySelector('input[type="radio"]');
+    // رویداد تغییر رادیو
     newRadio.addEventListener('change', function() {
         document.querySelectorAll('.address-card').forEach(card => card.classList.remove('active'));
         newCard.classList.add('active');
-        if (this.value) autoSaveField('selected_address', this.value);
+        if (this.value) {
+            autoSaveField('selected_address', this.value);
+        }
         updatePaymentForm();
     });
+    // رویداد کلیک روی کارت
     newCard.addEventListener('click', function(e) {
         if (e.target.tagName !== 'INPUT') {
             const radio = this.querySelector('input[type="radio"]');
@@ -734,12 +743,18 @@ function addAddressToList(address) {
             }
         }
     });
+    // انتخاب خودکار آدرس جدید
     newRadio.checked = true;
     newCard.classList.add('active');
+    // مقداردهی مستقیم فیلد مخفی پرداخت برای اطمینان ۱۰۰٪
     document.getElementById('paymentSelectedAddress').value = address.id;
+    // شبیه‌سازی رویداد change و ذخیره در دیتابیس
     newRadio.dispatchEvent(new Event('change'));
-    setTimeout(() => { updatePaymentForm(); }, 50);
-    showToast('آدرس با موفقیت اضافه شد', true);
+    // ✨ راه حل اصلی: اعمال تاخیر ۵۰ میلی‌ثانیه‌ای برای اطمینان از آپدیت شدن المان‌های صفحه
+    setTimeout(() => {
+        updatePaymentForm();
+    }, 50);
+    showToast('✅ آدرس با موفقیت اضافه شد', true);
 }
 // ========== رویدادهای فرم اطلاعات شخصی ==========
 const firstNameInput = document.getElementById('firstName');
@@ -761,7 +776,7 @@ lastNameInput.addEventListener('input', updatePaymentForm);
 phoneInput.addEventListener('blur', function() {
     let value = this.value.trim();
     if (value && !value.match(/^0\d{10}$/)) {
-        showToast('تلفن ثابت باید با 0 شروع و 11 رقم باشد', false);
+        showToast('❌ تلفن ثابت باید با 0 شروع و 11 رقم باشد', false);
         return;
     }
     if (value) autoSaveField('phone', value);
@@ -771,13 +786,38 @@ phoneInput.addEventListener('input', updatePaymentForm);
 descriptionInput.addEventListener('blur', function() {
     autoSaveField('description', this.value.trim());
 });
+// دکمه همیشه قابل کلیک است؛ فقط قبل از ارسال پرداخت، موارد ضروری بررسی می‌شوند.
+document.getElementById('paymentForm').addEventListener('submit', function(event) {
+    updatePaymentForm();
+    const firstName = firstNameInput.value.trim();
+    const lastName = lastNameInput.value.trim();
+    const selectedAddress = document.getElementById('paymentSelectedAddress').value;
+    const missing = [];
+    if (!firstName) missing.push('نام');
+    if (!lastName) missing.push('نام خانوادگی');
+    if (!selectedAddress) missing.push('انتخاب آدرس');
+    if (missing.length) {
+        event.preventDefault();
+        showToast('برای ادامه پرداخت، ' + missing.join('، ') + ' را تکمیل کنید.', false);
+        if (!firstName) {
+            firstNameInput.focus();
+        } else if (!lastName) {
+            lastNameInput.focus();
+        } else {
+            const addressSection = document.getElementById('addressListContainer');
+            addressSection.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+    }
+});
 // ========== رویدادهای آدرس‌های موجود ==========
 document.querySelectorAll('input[name="address_radio"]').forEach(radio => {
     radio.addEventListener('change', function() {
         document.querySelectorAll('.address-card').forEach(card => card.classList.remove('active'));
         const parentCard = this.closest('.address-card');
         if (parentCard) parentCard.classList.add('active');
-        if (this.value) autoSaveField('selected_address', this.value);
+        if (this.value) {
+            autoSaveField('selected_address', this.value);
+        }
         updatePaymentForm();
     });
     if (radio.checked) {
@@ -820,6 +860,7 @@ function closeModal() {
 document.getElementById('closeModalBtn').onclick = closeModal;
 document.getElementById('cancelModalBtn').onclick = closeModal;
 modal.onclick = (e) => { if (e.target === modal) closeModal(); };
+// بارگذاری شهرها
 modalState.addEventListener('change', function() {
     const stateId = this.value;
     if (!stateId) {
@@ -849,6 +890,7 @@ modalState.addEventListener('change', function() {
             modalCity.disabled = true;
         });
 });
+// ثبت آدرس جدید
 document.getElementById('submitAddressBtn').addEventListener('click', function() {
     const stateId = modalState.value;
     const cityId = modalCity.value;
@@ -862,7 +904,7 @@ document.getElementById('submitAddressBtn').addEventListener('click', function()
         return;
     }
     const originalText = this.innerHTML;
-    this.innerHTML = 'در حال ذخیره...';
+    this.innerHTML = '⏳ در حال ذخیره...';
     this.disabled = true;
     const formData = new FormData();
     formData.append('state', stateId);
@@ -885,6 +927,7 @@ document.getElementById('submitAddressBtn').addEventListener('click', function()
                 postal_code: postalCode
             });
             closeModal();
+            // آدرس به‌صورت زنده به فهرست اضافه و انتخاب می‌شود؛ نیازی به رفرش نیست.
         } else {
             modalErrorMsg.innerText = data.error || 'خطا در ذخیره آدرس';
             modalErrorMsg.classList.remove('hidden');
@@ -904,131 +947,73 @@ document.getElementById('submitAddressBtn').addEventListener('click', function()
 updatePaymentForm();
 </script>
 <script>
+    // پاک کردن مقدار None از فیلدهای ورودی
 function clearNoneFields() {
     const firstName = document.getElementById('firstName');
     const lastName = document.getElementById('lastName');
-    if (firstName && firstName.value === 'None') firstName.value = '';
-    if (lastName && lastName.value === 'None') lastName.value = '';
+    if (firstName && firstName.value === 'None') {
+        firstName.value = '';
+    }
+    if (lastName && lastName.value === 'None') {
+        lastName.value = '';
+    }
 }
+// اجرا هنگام بارگذاری صفحه
 clearNoneFields();
 </script>
 
 <!-- ============================================================ -->
-<!-- 🎯 اسکریپت کنترل نهایی — تنها مسیر مجاز به submit -->
-<!-- دکمه type=button است، پس مرورگر خودش هیچ‌وقت submit نمی‌کند -->
+<!-- 🆕 اسکریپت مودال بارگذاری (آماده‌سازی فاکتور) -->
+<!-- بدون beforeunload — بدون هیچ پیام مزاحم مرورگر -->
+<!-- به صورت IIFE ایزوله تا به کدهای قبلی دست نزند -->
 <!-- ============================================================ -->
 <script>
 (function () {
     'use strict';
 
-    const form           = document.getElementById('paymentForm');
-    const btn            = document.getElementById('finalPayBtn');
-    const loadingModal   = document.getElementById('loadingModal');
-    const firstNameInput = document.getElementById('firstName');
-    const lastNameInput  = document.getElementById('lastName');
-    const descInput      = document.getElementById('orderDescription');
-    const addressWarning = document.getElementById('addressSelectionWarning');
-    let submitting = false;
+    const form = document.getElementById('paymentForm');
+    const loadingModal = document.getElementById('loadingModal');
+    const finalBtn = document.getElementById('finalPayBtn');
+    let isSubmitting = false;
 
-    if (!form || !btn || !loadingModal) return;
+    if (!form || !loadingModal) return;
 
-    // ---- قفل کامل لایه‌ی مودال ----
-    ['click', 'mousedown', 'touchstart', 'contextmenu'].forEach(function (evt) {
-        loadingModal.addEventListener(evt, function (e) {
-            e.preventDefault();
-            e.stopPropagation();
-        }, { capture: true, passive: false });
-    });
-
-    // ---- سینک hidden fields ----
-    function syncHiddenFields() {
-        document.getElementById('paymentFirstName').value   = firstNameInput.value.trim();
-        document.getElementById('paymentLastName').value    = lastNameInput.value.trim();
-        document.getElementById('paymentPhone').value       = document.getElementById('phone').value.trim();
-        document.getElementById('paymentDescription').value = descInput.value.trim();
-
-        const checked = document.querySelector('input[name="address_radio"]:checked');
-        document.getElementById('paymentSelectedAddress').value = checked ? checked.value : '';
-    }
-
-    // ---- اعتبارسنجی ----
-    function validate() {
-        const errors = [];
-        if (!firstNameInput.value.trim()) errors.push({ field: 'firstName', label: 'نام' });
-        if (!lastNameInput.value.trim())  errors.push({ field: 'lastName',  label: 'نام خانوادگی' });
-
-        const checked = document.querySelector('input[name="address_radio"]:checked');
-        if (!checked || !checked.value)   errors.push({ field: 'address',   label: 'انتخاب آدرس' });
-
-        return errors;
-    }
-
-    // ---- نمایش هشدار + لرزش برای آدرس ----
-    function flashAddressWarning() {
-        const container = document.getElementById('addressListContainer');
-        if (container) container.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        if (addressWarning) {
-            addressWarning.classList.remove('hidden');
-            addressWarning.style.animation = 'none';
-            void addressWarning.offsetWidth;
-            addressWarning.style.animation = 'ckShake .45s';
-        }
-    }
-
-    // ---- کلیک دکمه: تنها مسیر مجاز ----
-    btn.addEventListener('click', function (e) {
-        e.preventDefault();
+    // جلوگیری کامل از هر کلیک/لمس/راست‌کلیک روی لایه‌ی پشت مودال
+    loadingModal.addEventListener('click', function (e) {
         e.stopPropagation();
-        if (submitting) return;
+        e.preventDefault();
+    }, true);
+    loadingModal.addEventListener('mousedown', function (e) { e.preventDefault(); }, true);
+    loadingModal.addEventListener('touchstart', function (e) { e.preventDefault(); }, { capture: true, passive: false });
+    loadingModal.addEventListener('contextmenu', function (e) { e.preventDefault(); }, true);
 
-        syncHiddenFields();
+    form.addEventListener('submit', function (event) {
+        // اگر اعتبارسنجی قبلی جلوی ارسال را گرفته، کاری نکن
+        if (event.defaultPrevented) return;
+        if (isSubmitting) { event.preventDefault(); return; }
+        isSubmitting = true;
 
-        const errors = validate();
+        // ارسال را موقتاً متوقف می‌کنیم تا مودال رندر شود
+        event.preventDefault();
 
-        if (errors.length > 0) {
-            showToast('برای ادامه، این موارد را تکمیل کنید: ' + errors.map(x => x.label).join('، '), false);
-
-            const first = errors[0];
-            if (first.field === 'address') {
-                flashAddressWarning();
-            } else {
-                const el = document.getElementById(first.field);
-                if (el) {
-                    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                    el.focus({ preventScroll: true });
-                }
-            }
-            return;
-        }
-
-        // همه‌چیز اوکی → مودال + submit واقعی
-        submitting = true;
-        btn.disabled = true;
-        btn.style.pointerEvents = 'none';
-        btn.style.opacity = '.55';
-
+        // نمایش مودال + قفل کامل صفحه
         loadingModal.classList.add('is-active');
         document.body.style.overflow = 'hidden';
         document.documentElement.style.overflow = 'hidden';
 
+        // غیرفعال کردن دکمه (جلوگیری از دوبار کلیک)
+        if (finalBtn) {
+            finalBtn.disabled = true;
+            finalBtn.style.pointerEvents = 'none';
+            finalBtn.style.opacity = '.55';
+        }
+
+        // ارسال واقعی فرم بعد از تاخیر کوتاه (برای رندر شدن مودال)
+        // نکته: HTMLFormElement.prototype.submit رویدادهای submit را دوباره اجرا نمی‌کند → بدون حلقه
         setTimeout(function () {
             HTMLFormElement.prototype.submit.call(form);
-        }, 200);
-    });
-
-    // ---- Enter روی inputها → همون مسیر دکمه ----
-    form.addEventListener('keydown', function (e) {
-        if (e.key === 'Enter' && e.target.tagName !== 'TEXTAREA') {
-            e.preventDefault();
-            btn.click();
-        }
-    });
-
-    // ---- هر منبع خارجی که بخواد submit کنه، رهگیری می‌شه ----
-    form.addEventListener('submit', function (e) {
-        e.preventDefault();
-        btn.click();
-    });
+        }, 180);
+    }, { passive: false });
 })();
 </script>
 {% endblock content %}
