@@ -5,9 +5,6 @@
 {% load humanize %}
 
 
-
-
-
 {% block meta1 %}
 
 <title>{{ product.title }}</title>
@@ -62,44 +59,33 @@
 {
     "@context": "https://schema.org",
     "@type": "Product",
-
     "@id": "{{ request.scheme }}://{{ request.get_host }}{{ request.path }}#product",
-
     "name": "{{ product.title|escapejs }}",
-
     "description": "{{ product.description|striptags|truncatechars:300|default:product.title|escapejs }}",
-
     "url": "{{ request.scheme }}://{{ request.get_host }}{{ request.path }}",
-
     {% if product.mainImage or galleries %}
     "image": [
         {% if product.mainImage %}
         "{{ request.scheme }}://{{ request.get_host }}{{ product.mainImage.url|escapejs }}"{% if galleries %},{% endif %}
         {% endif %}
-
         {% for gallery in galleries %}
         "{{ request.scheme }}://{{ request.get_host }}{{ gallery.image.url|escapejs }}"{% if not forloop.last %},{% endif %}
         {% endfor %}
     ],
     {% endif %}
-
     {% if product.sku %}
     "sku": "{{ product.sku|escapejs }}",
     {% endif %}
-
     {% if product.mpn %}
     "mpn": "{{ product.mpn|escapejs }}",
     {% endif %}
-
     {% if product.brand %}
     "brand": {
         "@type": "Brand",
         "name": "{{ product.brand.title|escapejs }}"
     },
     {% endif %}
-
     "category": "{{ product.category.first.title|default:'دسته‌بندی نشده'|escapejs }}",
-
     {% if average_rating > 0 and total_comments > 0 %}
     "aggregateRating": {
         "@type": "AggregateRating",
@@ -109,7 +95,6 @@
         "worstRating": 1
     },
     {% endif %}
-
     {% if product_features %}
     "additionalProperty": [
         {% for feature in product_features|slice:":10" %}
@@ -121,20 +106,13 @@
         {% endfor %}
     ],
     {% endif %}
-
     "offers": {
         "@type": "Offer",
-
         "url": "{{ request.scheme }}://{{ request.get_host }}{{ request.path }}",
-
         "priceCurrency": "IRR",
-
         "price": "{% if default_sale_type %}{{ default_sale_type.final_price|default:default_sale_type.price|escapejs }}{% else %}{{ product.get_base_price|default:''|escapejs }}{% endif %}",
-
         "availability": "https://schema.org/{% if product.stock > 0 %}InStock{% else %}OutOfStock{% endif %}",
-
         "itemCondition": "https://schema.org/NewCondition",
-
         "seller": {
             "@type": "Organization",
             "name": "{{ site_name|escapejs }}",
@@ -219,7 +197,6 @@
     --pd-table-zebra: rgba(255, 255, 255, 0.03);
 }
 
-/* لکه‌های رنگی نرم (کاملاً داخل کادر؛ بدون اسکرول افقی و بدون stacking context) */
 .pd-bg {
     position: absolute;
     top: 0;
@@ -254,7 +231,7 @@
 }
 
 /* =====================================================
-   چیدمان ستون‌ها (بدون کلاس‌های جدید Tailwind)
+   چیدمان ستون‌ها
    ===================================================== */
 .pd-row {
     display: flex;
@@ -275,12 +252,10 @@
         flex-direction: row;
         gap: 32px;
     }
-
     .pd-media-col {
         width: 46%;
         flex: 0 0 46%;
     }
-
     .pd-info-col {
         width: auto;
         flex: 1 1 0%;
@@ -310,7 +285,7 @@
 }
 
 /* =====================================================
-   گالری ترکیبی (ویدیو + عکس‌ها)
+   گالری
    ===================================================== */
 .pd-gallery {
     width: 100%;
@@ -344,16 +319,13 @@
     animation: pdFade 0.35s ease;
 }
 
-.pd-slide.is-active {
-    display: flex;
-}
+.pd-slide.is-active { display: flex; }
 
 @keyframes pdFade {
     from { opacity: 0; transform: scale(0.985); }
     to   { opacity: 1; transform: scale(1); }
 }
 
-/* عکس با اندازه واقعی خودش (بدون کراپ و کشیدگی) */
 .pd-slide img {
     display: block;
     width: auto;
@@ -365,7 +337,6 @@
     cursor: zoom-in;
 }
 
-/* قاب ویدیو */
 .pd-video-frame {
     width: 100%;
     aspect-ratio: 16 / 9;
@@ -382,7 +353,6 @@
     border: 0;
 }
 
-/* فلش‌ها */
 .pd-arrow {
     position: absolute;
     top: 50%;
@@ -412,13 +382,8 @@
 
 .pd-arrow-prev { right: 10px; }
 .pd-arrow-next { left: 10px; }
+.pd-arrow svg { width: 18px; height: 18px; }
 
-.pd-arrow svg {
-    width: 18px;
-    height: 18px;
-}
-
-/* شمارنده */
 .pd-counter {
     position: absolute;
     bottom: 12px;
@@ -434,7 +399,6 @@
     border: 1px solid var(--pd-glass-border);
 }
 
-/* تامبنیل‌ها */
 .pd-thumbs {
     display: flex;
     gap: 10px;
@@ -523,7 +487,6 @@
     background: linear-gradient(135deg, #0f172a, #334155);
 }
 
-/* لایت‌باکس */
 .pd-lightbox {
     position: fixed;
     inset: 0;
@@ -592,7 +555,7 @@
 .pd-trust svg { color: var(--pd-teal); }
 
 /* =====================================================
-   باکس خرید (فقط ظاهر، بدون تغییر منطق)
+   باکس خرید
    ===================================================== */
 .pd-buy .bg-blue-50,
 .pd-buy .bg-blue-100,
@@ -711,9 +674,7 @@
 }
 
 /* =====================================================
-   نوار ثابت پایین برای موبایل
-   (تمام‌عرض و چسبیده به پایین، دقیقاً مثل نسخه اصلی؛
-    تا ناوبری موبایل پایه را کاملاً بپوشاند)
+   نوار ثابت پایین موبایل
    ===================================================== */
 .mobile-fixed-bottom-bar {
     position: fixed;
@@ -744,12 +705,7 @@
         justify-content: space-between;
         gap: 12px;
     }
-
-    /* جلوگیری از همپوشانی محتوا */
-    main.container {
-        padding-bottom: 100px;
-    }
-
+    main.container { padding-bottom: 100px; }
     .pd-stage { min-height: 220px; padding: 10px; }
     .pd-slide img { max-height: 420px; }
     .pd-thumb { width: 58px; height: 58px; }
@@ -765,19 +721,16 @@
     }
 }
 
-/* بهبود ظاهر input number */
 input[type="number"]::-webkit-inner-spin-button,
 input[type="number"]::-webkit-outer-spin-button {
     -webkit-appearance: none;
     margin: 0;
 }
 
-/* transition برای تغییرات قیمت */
 #total-price, #carton-count, #current-price {
     transition: all 0.3s ease;
 }
 
-/* tooltip */
 .tooltip { position: relative; }
 
 .tooltiptext {
@@ -803,23 +756,54 @@ input[type="number"]::-webkit-outer-spin-button {
     opacity: 1;
 }
 
-/* دکمه خانه */
-.home-btn {
-    background: linear-gradient(135deg, #2bbccd 0%, #1a95a4 100%);
-    color: white;
-    border-radius: 14px;
-    padding: 12px 14px;
+/* =====================================================
+   دکمه بازگشت (جایگزین دکمه خانه)
+   استایل ملایم و غیرحساس - چون دست کاربر بهش می‌خوره
+   ===================================================== */
+.back-btn {
+    background: rgba(255, 255, 255, 0.55);
+    border: 1px solid rgba(100, 116, 139, 0.22);
+    color: #64748b;
+    border-radius: 12px;
+    width: 44px;
+    height: 44px;
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 6px;
-    font-weight: 600;
-    transition: all 0.3s ease;
+    cursor: pointer;
+    transition: background 0.25s ease, color 0.25s ease, border-color 0.25s ease;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+    flex-shrink: 0;
+    box-shadow: none;
 }
 
-.home-btn:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 8px 16px rgba(34, 173, 189, 0.32);
+.back-btn:hover {
+    background: rgba(241, 245, 249, 0.9);
+    color: #334155;
+    border-color: rgba(100, 116, 139, 0.35);
+}
+
+.back-btn:active {
+    background: rgba(226, 232, 240, 0.9);
+    transform: none;
+}
+
+.back-btn svg {
+    width: 20px;
+    height: 20px;
+}
+
+.dark .back-btn {
+    background: rgba(255, 255, 255, 0.04);
+    border-color: rgba(255, 255, 255, 0.10);
+    color: #94a3b8;
+}
+
+.dark .back-btn:hover {
+    background: rgba(255, 255, 255, 0.08);
+    color: #e2e8f0;
+    border-color: rgba(255, 255, 255, 0.18);
 }
 
 /* قیمت در نوار موبایل */
@@ -898,9 +882,7 @@ input[type="number"]::-webkit-outer-spin-button {
     transition: color 0.25s ease;
 }
 
-.pd-tabs .tab-btn.text-blue-500 {
-    color: var(--pd-teal) !important;
-}
+.pd-tabs .tab-btn.text-blue-500 { color: var(--pd-teal) !important; }
 
 .pd-tabs .tab-btn.text-blue-500::after {
     content: "";
@@ -913,27 +895,18 @@ input[type="number"]::-webkit-outer-spin-button {
     background: var(--pd-teal);
 }
 
-.pd-glass-card .border-blue-500 {
-    border-color: var(--pd-teal) !important;
-}
-
-.pd-glass-card .bg-blue-500 {
-    background: var(--pd-teal) !important;
-}
-
+.pd-glass-card .border-blue-500 { border-color: var(--pd-teal) !important; }
+.pd-glass-card .bg-blue-500 { background: var(--pd-teal) !important; }
 .pd-glass-card .bg-blue-500:hover,
-.pd-glass-card .hover\:bg-blue-600:hover {
-    background: var(--pd-teal-dark) !important;
-}
+.pd-glass-card .hover\:bg-blue-600:hover { background: var(--pd-teal-dark) !important; }
 
-/* جلوگیری از بیرون‌زدن محتوای تب‌ها (برای اسکرول افقی جدول‌ها) */
 .pd-tabs .tab-content {
     min-width: 0;
     max-width: 100%;
 }
 
 /* =====================================================
-   CSS معرفی محصول (خروجی CKEditor)
+   CSS معرفی محصول
    ===================================================== */
 .tab-content.tab1, .tab-content.tab1 p { text-align: justify; text-justify: inter-word; line-height: 2; }
 
@@ -949,7 +922,6 @@ input[type="number"]::-webkit-outer-spin-button {
     text-justify: inter-word;
 }
 
-/* تصاویر داخل معرفی محصول */
 .product-description-content img {
     display: block !important;
     width: auto !important;
@@ -963,7 +935,6 @@ input[type="number"]::-webkit-outer-spin-button {
     border-radius: 16px;
 }
 
-/* قاب تصاویر CKEditor */
 .product-description-content figure {
     display: block;
     width: 100%;
@@ -974,18 +945,9 @@ input[type="number"]::-webkit-outer-spin-button {
     box-sizing: border-box;
 }
 
-.product-description-content figure img {
-    margin: 0 auto !important;
-}
+.product-description-content figure img { margin: 0 auto !important; }
+.product-description-content p { max-width: 100%; line-height: 2; overflow-wrap: anywhere; }
 
-/* پاراگراف‌ها */
-.product-description-content p {
-    max-width: 100%;
-    line-height: 2;
-    overflow-wrap: anywhere;
-}
-
-/* تیترهای داخل معرفی */
 .product-description-content h1,
 .product-description-content h2,
 .product-description-content h3,
@@ -997,12 +959,6 @@ input[type="number"]::-webkit-outer-spin-button {
     overflow-wrap: anywhere;
 }
 
-/* =====================================================
-   جدول‌های داخل معرفی محصول
-   - خط‌های جدول (Tailwind preflight همه بوردرها را صفر می‌کند)
-   - اسکرول افقی داخل قاب مخصوص (برای موبایل)
-   قاب .pd-table-wrap توسط جاوااسکریپت دور هر <table> ساخته می‌شود
-   ===================================================== */
 .product-description-content figure.table {
     display: block !important;
     width: 100% !important;
@@ -1071,7 +1027,6 @@ input[type="number"]::-webkit-outer-spin-button {
     line-height: 1.9;
 }
 
-/* حذف خط‌های دوبل در لبه‌های بیرونی (قاب بیرونی خودش خط دارد) */
 .product-description-content table > :first-child > tr:first-child > th,
 .product-description-content table > :first-child > tr:first-child > td {
     border-top: 0 !important;
@@ -1082,15 +1037,9 @@ input[type="number"]::-webkit-outer-spin-button {
     border-bottom: 0 !important;
 }
 
-.product-description-content table tr > :first-child {
-    border-inline-start: 0 !important;
-}
+.product-description-content table tr > :first-child { border-inline-start: 0 !important; }
+.product-description-content table tr > :last-child  { border-inline-end: 0 !important; }
 
-.product-description-content table tr > :last-child {
-    border-inline-end: 0 !important;
-}
-
-/* سرستون‌ها */
 .product-description-content table th,
 .product-description-content table thead td {
     background: var(--pd-table-head);
@@ -1098,28 +1047,14 @@ input[type="number"]::-webkit-outer-spin-button {
     font-weight: 700;
 }
 
-/* ردیف‌های یک‌درمیان */
 .product-description-content table tbody tr:nth-child(even) > td {
     background-color: var(--pd-table-zebra);
 }
 
-/* محتوای داخل سلول‌ها */
-.product-description-content table p {
-    margin: 0 !important;
-    text-align: inherit !important;
-}
+.product-description-content table p { margin: 0 !important; text-align: inherit !important; }
+.product-description-content table p + p { margin-top: 6px !important; }
+.product-description-content table img { margin: 8px auto !important; max-width: 100% !important; border-radius: 10px; }
 
-.product-description-content table p + p {
-    margin-top: 6px !important;
-}
-
-.product-description-content table img {
-    margin: 8px auto !important;
-    max-width: 100% !important;
-    border-radius: 10px;
-}
-
-/* راهنمای اسکرول (فقط موبایل و فقط وقتی جدول بزرگ‌تر از صفحه است) */
 .pd-table-hint {
     display: none;
     align-items: center;
@@ -1134,28 +1069,13 @@ input[type="number"]::-webkit-outer-spin-button {
 
 .pd-table-hint[hidden] { display: none !important; }
 
-/* جدول‌های چندستونه روی موبایل فشرده نشوند؛ به‌جای آن اسکرول افقی شوند */
 @media (max-width: 768px) {
     .pd-table-hint:not([hidden]) { display: flex; }
-
-    .pd-table-wrap {
-        margin: 24px 0;
-        border-radius: 14px;
-    }
-
-    .pd-table-wrap.is-wide table {
-        min-width: 560px;
-    }
-
-    .product-description-content table {
-        font-size: 13px;
-    }
-
+    .pd-table-wrap { margin: 24px 0; border-radius: 14px; }
+    .pd-table-wrap.is-wide table { min-width: 560px; }
+    .product-description-content table { font-size: 13px; }
     .product-description-content table th,
-    .product-description-content table td {
-        min-width: 110px;
-        padding: 8px 10px !important;
-    }
+    .product-description-content table td { min-width: 110px; padding: 8px 10px !important; }
 }
 
 .product-description-content iframe,
@@ -1167,50 +1087,31 @@ input[type="number"]::-webkit-outer-spin-button {
     border-radius: 16px;
 }
 
-/* موبایل */
 @media (max-width: 768px) {
-    .product-description-content {
-        font-size: 14px;
-        line-height: 2;
-    }
-
-    .product-description-content img {
-        max-width: 100% !important;
-        height: auto !important;
-        margin: 16px auto !important;
-    }
-
-    .product-description-content figure {
-        margin: 16px auto;
-    }
-
-    .product-description-content p {
-        line-height: 2;
-    }
+    .product-description-content { font-size: 14px; line-height: 2; }
+    .product-description-content img { max-width: 100% !important; height: auto !important; margin: 16px auto !important; }
+    .product-description-content figure { margin: 16px auto; }
+    .product-description-content p { line-height: 2; }
 }
 
-/* دسکتاپ */
 @media (min-width: 769px) {
-    .product-description-content img {
-        max-width: 80% !important;
-        height: auto !important;
-        margin: 24px auto !important;
-    }
-
-    .product-description-content figure img {
-        margin: 0 auto !important;
-    }
+    .product-description-content img { max-width: 80% !important; height: auto !important; margin: 24px auto !important; }
+    .product-description-content figure img { margin: 0 auto !important; }
 }
 </style>
 
-<!-- نوار ثابت پایین برای موبایل (بیرون از main تا z-index آن مثل قبل عمل کند) -->
+<!-- ============================================================
+     نوار ثابت پایین موبایل
+     - دکمه بازگشت (جای دکمه خانه) با استایل ملایم
+     - دکمه خرید → لینک به صفحه سبد خرید
+     ============================================================ -->
 <div class="mobile-fixed-bottom-bar">
-    <!-- دکمه خانه -->
-    <a style='background:#22adbd;' href="{% url 'main:index' %}" class="home-btn">
-        <svg class="w-5 h-5">
-            <use href="#home" />
+    <!-- دکمه بازگشت (ملایم و غیر حساس) -->
+    <button type="button" onclick="history.back()" class="back-btn" aria-label="بازگشت">
+        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
         </svg>
-    </a>
+    </button>
 
     <!-- نمایش قیمت -->
     <div class="mobile-price-display">
@@ -1226,23 +1127,19 @@ input[type="number"]::-webkit-outer-spin-button {
     <!-- دکمه‌های عملیات -->
     {% if is_call and emergency_phone %}
         <a href="tel:{{ emergency_phone.phone_number }}" class="mobile-call-btn">
-            <svg class="w-5 h-5">
-                <use href="#phone"></use>
-            </svg>
+            <svg class="w-5 h-5"><use href="#phone"></use></svg>
             تماس
         </a>
     {% else %}
-        <a href='#arv22' class="mobile-add-to-cart-btn">
-            <svg class="w-5 h-5">
-                <use href="#shopping-bag"></use>
-            </svg>
+        <!-- دکمه خرید → میره به سبد خرید -->
+        <a href="/cart/" class="mobile-add-to-cart-btn">
+            <svg class="w-5 h-5"><use href="#shopping-bag"></use></svg>
             خرید
         </a>
     {% endif %}
 </div>
 
 <main class="container pd-page">
-    <!-- پس‌زمینه تزئینی -->
     <div class="pd-bg" aria-hidden="true"><span></span><span></span></div>
 
     <!-- Breadcrumb -->
@@ -1251,9 +1148,7 @@ input[type="number"]::-webkit-outer-spin-button {
             <li class="inline-flex items-center">
                 <a href="{% url 'main:index' %}"
                     class="inline-flex items-center text-sm gap-x-1 text-gray-700 hover:text-blue-600 dark:text-gray-400 dark:hover:text-white">
-                    <svg class="size-4 mb-0.5">
-                        <use href="#home" />
-                    </svg>
+                    <svg class="size-4 mb-0.5"><use href="#home" /></svg>
                     صفحه اصلی
                 </a>
             </li>
@@ -1283,18 +1178,14 @@ input[type="number"]::-webkit-outer-spin-button {
 
     <!-- PRODUCT DETAILS SECTION -->
     <section class="pd-details mt-5 flex flex-col lg:flex-row items-start gap-4 child:rounded-lg child:bg-white child:dark:bg-gray-800 child:shadow child:p-4">
-        <!-- IMAGE & INFO BOX Container -->
         <div class="w-full lg:w-3/4">
             <div class="pd-row">
 
-                <!-- ========== گالری ترکیبی: اول ویدیو، بعد عکس‌ها ========== -->
                 {% if has_video or galleries or product.mainImage %}
                 <div class="pd-media-col">
                     <div class="pd-gallery" id="pd-gallery">
-
                         <div class="pd-stage">
                             {% if has_video %}
-                            <!-- اسلاید ویدیو (همیشه اول) -->
                             <div class="pd-slide pd-slide-video is-active">
                                 <div class="pd-video-frame">
                                     <iframe
@@ -1321,7 +1212,6 @@ input[type="number"]::-webkit-outer-spin-button {
                                 </div>
                             {% endif %}
 
-                            <!-- فلش‌ها -->
                             <button type="button" class="pd-arrow pd-arrow-prev" aria-label="قبلی">
                                 <svg fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="m9 5 7 7-7 7"/></svg>
                             </button>
@@ -1332,7 +1222,6 @@ input[type="number"]::-webkit-outer-spin-button {
                             <span class="pd-counter"></span>
                         </div>
 
-                        <!-- تامبنیل‌ها -->
                         <div class="pd-thumbs">
                             {% if has_video %}
                             <button type="button" class="pd-thumb pd-thumb-video is-active" aria-label="ویدیو معرفی">
@@ -1365,7 +1254,6 @@ input[type="number"]::-webkit-outer-spin-button {
                 </div>
                 {% endif %}
 
-                <!-- INFOS -->
                 <div class="pd-info-col flex flex-col gap-y-7">
                     <div class="flex items-center justify-between">
                         <a href="" class="font-DanaMedium text-sky-400">
@@ -1380,14 +1268,11 @@ input[type="number"]::-webkit-outer-spin-button {
                                         <use href="#heart"></use>
                                     </svg>
                                 </button>
-                                <div class="tooltiptext">
-                                    علاقه مندی
-                                </div>
+                                <div class="tooltiptext">علاقه مندی</div>
                             </div>
                         </div>
                     </div>
 
-                    <!-- (قدیمی - مخفی و بی‌استفاده) اسلایدر موبایل قبلی؛ فقط برای اینکه اسکریپت‌های پایه خطا ندهند -->
                     {% if galleries %}
                     <div class="hidden" aria-hidden="true">
                         <div class="swiper MobileProductSlider w-full">
@@ -1412,9 +1297,7 @@ input[type="number"]::-webkit-outer-spin-button {
                         </p>
                         <div class="flex items-center gap-x-2">
                             <span class="flex items-center gap-x-1 text-sm">
-                                <svg class="size-4 text-yellow-400 mb-1.5">
-                                    <use href="#star"></use>
-                                </svg>
+                                <svg class="size-4 text-yellow-400 mb-1.5"><use href="#star"></use></svg>
                                 {{ average_rating }} <span class="text-gray-300 dark:text-gray-500">(امتیاز {{ comment_stats.total_ratings }} کاربر)</span>
                             </span>
                             <span class="h-6 bg-slate-100 text-gray-400 dark:bg-slate-700 dark:text-gray-400 flex items-center justify-center rounded-full px-2 text-xs font-DanaMedium pt-1">
@@ -1423,7 +1306,6 @@ input[type="number"]::-webkit-outer-spin-button {
                         </div>
                     </div>
 
-                    <!-- ویژگی‌های محصول -->
                     {% if product_features %}
                     <div class="w-full flex flex-col gap-y-4">
                         <span class="font-DanaDemiBold text-lg dark:text-gray-200">ویژگی‌ها</span>
@@ -1444,9 +1326,7 @@ input[type="number"]::-webkit-outer-spin-button {
 
                     {% if product_features %}
                     <div class="w-full flex flex-col gap-y-4">
-                        <span class="font-DanaDemiBold text-base dark:text-gray-200">
-                            انتخاب سایز
-                        </span>
+                        <span class="font-DanaDemiBold text-base dark:text-gray-200">انتخاب سایز</span>
                         <div class="mb-6">
                             <div class="flex flex-wrap gap-2" id="size-selector">
                                 {% for pf in product_features %}
@@ -1478,60 +1358,34 @@ input[type="number"]::-webkit-outer-spin-button {
                         sizeOptions.forEach((option, index) => {
                             if (index === 0) {
                                 option.querySelector('div').classList.add(
-                                    'border-green-500',
-                                    'bg-green-50',
-                                    'text-green-600',
-                                    'dark:bg-green-900/20',
-                                    'dark:text-green-300',
-                                    'dark:border-green-400'
+                                    'border-green-500','bg-green-50','text-green-600',
+                                    'dark:bg-green-900/20','dark:text-green-300','dark:border-green-400'
                                 );
                                 selectedSizeId = option.dataset.sizeId;
                                 selectedSizeInput.value = selectedSizeId;
                             }
-
                             option.addEventListener('click', function() {
                                 const sizeId = this.dataset.sizeId;
-                                const sizeValue = this.dataset.sizeValue;
-
                                 sizeOptions.forEach(opt => {
                                     opt.querySelector('div').classList.remove(
-                                        'border-green-500',
-                                        'bg-green-50',
-                                        'text-green-600',
-                                        'peer-checked:ring-1',
-                                        'peer-checked:ring-green-300',
-                                        'dark:bg-green-900/20',
-                                        'dark:text-green-300',
-                                        'dark:border-green-400',
-                                        'dark:peer-checked:ring-green-800'
+                                        'border-green-500','bg-green-50','text-green-600',
+                                        'peer-checked:ring-1','peer-checked:ring-green-300',
+                                        'dark:bg-green-900/20','dark:text-green-300',
+                                        'dark:border-green-400','dark:peer-checked:ring-green-800'
                                     );
                                     opt.querySelector('div').classList.add(
-                                        'border-gray-200',
-                                        'dark:border-gray-700',
-                                        'bg-white',
-                                        'dark:bg-gray-800',
-                                        'text-slate-700',
-                                        'dark:text-slate-300'
+                                        'border-gray-200','dark:border-gray-700','bg-white',
+                                        'dark:bg-gray-800','text-slate-700','dark:text-slate-300'
                                     );
                                 });
-
                                 this.querySelector('div').classList.add(
-                                    'border-green-500',
-                                    'bg-green-50',
-                                    'text-green-600',
-                                    'dark:bg-green-900/20',
-                                    'dark:text-green-300',
-                                    'dark:border-green-400'
+                                    'border-green-500','bg-green-50','text-green-600',
+                                    'dark:bg-green-900/20','dark:text-green-300','dark:border-green-400'
                                 );
                                 this.querySelector('div').classList.remove(
-                                    'border-gray-200',
-                                    'dark:border-gray-700',
-                                    'bg-white',
-                                    'dark:bg-gray-800',
-                                    'text-slate-700',
-                                    'dark:text-slate-300'
+                                    'border-gray-200','dark:border-gray-700','bg-white',
+                                    'dark:bg-gray-800','text-slate-700','dark:text-slate-300'
                                 );
-
                                 selectedSizeId = sizeId;
                                 selectedSizeInput.value = selectedSizeId;
                             });
@@ -1544,30 +1398,22 @@ input[type="number"]::-webkit-outer-spin-button {
 
             <div class="pd-trust mt-10 lg:mr-2 grid grid-cols-12 child:col-span-6 xl:child:col-span-3 gap-x-1 gap-y-2 lg:gap-4 child:border child:text-gray-400 child:dark:border-white/20 child:border-gray-200 child:rounded-lg child:h-12 child:p-2 child:flex child:items-center child:gap-x-1 lg:child:gap-x-2 child:text-sm lg:text-base">
                 <span>
-                    <svg class="w-4 h-4 lg:w-6 lg:h-6">
-                        <use href="#check-badge"></use>
-                    </svg>
+                    <svg class="w-4 h-4 lg:w-6 lg:h-6"><use href="#check-badge"></use></svg>
                     <p>تضمین اصالت کالا</p>
                 </span>
                 <span>
-                    <svg class="w-4 h-4 lg:w-6 lg:h-6">
-                        <use href="#calender-day"></use>
-                    </svg>
+                    <svg class="w-4 h-4 lg:w-6 lg:h-6"><use href="#calender-day"></use></svg>
                     <p>پشتیبانی کل هفته</p>
                 </span>
                 <span>
-                    <svg class="w-4 h-4 lg:w-6 lg:h-6">
-                        <use href="#truke"></use>
-                    </svg>
+                    <svg class="w-4 h-4 lg:w-6 lg:h-6"><use href="#truke"></use></svg>
                     <p>ارسال به سراسر ایران</p>
                 </span>
             </div>
         </div>
 
-        <!-- PRICE & ADD TO CART BOX -->
        <div id='arv22' class="pd-buy w-full lg:w-1/4 lg:sticky top-5 flex flex-col gap-y-6">
     {% if default_sale_type %}
-    <!-- PRICE - فقط وقتی is_call نیست نمایش بده -->
     <div class="space-y-2">
         {% if discount_percent and not is_call %}
         <span class="inline-block px-2 py-1 rounded-lg bg-red-50 text-red-600 text-xs font-DanaDemiBold">
@@ -1589,12 +1435,9 @@ input[type="number"]::-webkit-outer-spin-button {
         </div>
         {% endif %}
 
-        {% if default_sale_type.typeSale == 2 %}
-
-        {% endif %}
+        {% if default_sale_type.typeSale == 2 %}{% endif %}
     </div>
 
-    <!-- MULTIPLE PRICES - فقط وقتی is_call نیست -->
     {% if has_multiple_prices and not is_call %}
     <div class="mb-4">
         <label class="block text-sm font-medium mb-2">نوع فروش:</label>
@@ -1608,12 +1451,8 @@ input[type="number"]::-webkit-outer-spin-button {
                     data-limited-sale="{{ sale.limitedSale|default:0 }}"
                     class="sale-type-btn px-3 py-2 rounded-lg border {% if sale.typeSale == default_sale_type.typeSale %}bg-blue-500 text-white border-blue-500{% else %}border-gray-300{% endif %}">
                 {{ sale.get_typeSale_display }}
-                {% if sale.typeSale == 2 and sale.memberCarton %}
-                ({{ sale.memberCarton }} عددی)
-                {% endif %}
-                {% if sale.limitedSale %}
-                (حداقل {{ sale.limitedSale }} عدد)
-                {% endif %}
+                {% if sale.typeSale == 2 and sale.memberCarton %}({{ sale.memberCarton }} عددی){% endif %}
+                {% if sale.limitedSale %}(حداقل {{ sale.limitedSale }} عدد){% endif %}
                 {% if discount_percent > 0 and sale.final_price > 0 %}
                 <span class="text-xs block text-yellow-600">{{ sale.final_price|intcomma }} تومان</span>
                 {% else %}
@@ -1625,27 +1464,16 @@ input[type="number"]::-webkit-outer-spin-button {
     </div>
     {% endif %}
 
-    <!-- بخش خرید - فقط وقتی is_call نیست نمایش بده -->
     {% if not is_call %}
     <div class="w-full flex flex-col gap-2">
-        <!-- SINGLE SALE TYPE (typeSale = 1) -->
          {% if default_sale_type.typeSale == 1 %}
         <div class="flex items-center justify-between gap-x-1 rounded-lg border border-gray-200 dark:border-white/20 py-2 px-3">
-            <svg class="w-6 h-6 text-green-600 cursor-pointer" onclick="updateSingleQuantity('increment')">
-                <use href="#plus"></use>
-            </svg>
-            <input type="number" name="quantity" id="quantity"
-                   min="1"
-                   max="{{ product_stock }}"
-                   value="1"
+            <svg class="w-6 h-6 text-green-600 cursor-pointer" onclick="updateSingleQuantity('increment')"><use href="#plus"></use></svg>
+            <input type="number" name="quantity" id="quantity" min="1" max="{{ product_stock }}" value="1"
                    class="custom-input mr-4 text-lg bg-transparent text-center w-20 border-none focus:ring-0"
                    onchange="validateSingleQuantity(this)">
-            <svg class="w-6 h-6 text-red-500 cursor-pointer" onclick="updateSingleQuantity('decrement')">
-                <use href="#minus"></use>
-            </svg>
+            <svg class="w-6 h-6 text-red-500 cursor-pointer" onclick="updateSingleQuantity('decrement')"><use href="#minus"></use></svg>
         </div>
-
-        <!-- باکس {{ product_type_title.title|default:"بسته" }} -->
         {% if member_carton and member_carton > 0 %}
         <div id="single-carton-info" class="mt-2 bg-blue-50 border border-blue-200 text-blue-800 p-3 rounded-lg text-center text-sm">
             <span id="single-item-count" class="font-bold text-red-600">1</span> عدد معادل
@@ -1655,7 +1483,6 @@ input[type="number"]::-webkit-outer-spin-button {
         {% endif %}
         {% endif %}
 
-        <!-- LIMITED SALE TYPE (typeSale = 3) -->
         {% if default_sale_type.typeSale == 3 %}
         <div class="bg-amber-50 border border-amber-200 rounded-lg p-4">
             <div class="flex items-center justify-center gap-x-8 mb-4 bg-amber-100 p-3 rounded-lg">
@@ -1671,13 +1498,8 @@ input[type="number"]::-webkit-outer-spin-button {
                     <div class="text-xs text-gray-500">عدد</div>
                 </div>
             </div>
-
-            <!-- بخش دکمه های افزایش و کاهش و فیلد تعداد -->
             <div class="flex items-center justify-between gap-x-1 rounded-lg border border-gray-200 py-2 px-3 mb-4 bg-white dark:bg-gray-800">
-                <svg class="w-6 h-6 text-green-600 cursor-pointer" onclick="updateLimitedQuantity('increment')">
-                    <use href="#plus"></use>
-                </svg>
-
+                <svg class="w-6 h-6 text-green-600 cursor-pointer" onclick="updateLimitedQuantity('increment')"><use href="#plus"></use></svg>
                 <input type="number" name="quantity" id="quantity"
                        min="{{ default_sale_type.limitedSale }}"
                        max="{{ product.stock }}"
@@ -1686,34 +1508,23 @@ input[type="number"]::-webkit-outer-spin-button {
                        data-per-carton="{{ default_sale_type.memberCarton }}"
                        class="custom-input mr-4 text-lg bg-transparent text-center w-20 border-none focus:ring-0"
                        onchange="validateLimitedQuantity(this)">
-
-                <svg class="w-6 h-6 text-red-500 cursor-pointer" onclick="updateLimitedQuantity('decrement')">
-                    <use href="#minus"></use>
-                </svg>
+                <svg class="w-6 h-6 text-red-500 cursor-pointer" onclick="updateLimitedQuantity('decrement')"><use href="#minus"></use></svg>
             </div>
-
-            <!-- باکس داینامیک نمایش {{ product_type_title.title|default:"بسته" }} -->
             <div id="dynamic-carton-info" class="mb-4 bg-blue-50 border border-blue-200 rounded-lg p-3 text-center hidden transition-all duration-300">
                 <div class="text-sm text-gray-700 mb-2">
                     شما در حال سفارش <span id="dynamic-cartons-selected" class="font-DanaDemiBold text-blue-700 text-lg mx-1">1</span> {{ product_type_title.title|default:"بسته" }} هستید
                 </div>
                 <div class="flex items-center justify-center gap-4 text-xs text-gray-500 border-t border-blue-200 pt-2">
-                    <div>
-                        تعداد در {{ product_type_title.title|default:"بسته" }}: <span class="font-DanaDemiBold text-gray-700">{{ default_sale_type.memberCarton }}</span> عدد
-                    </div>
+                    <div>تعداد در {{ product_type_title.title|default:"بسته" }}: <span class="font-DanaDemiBold text-gray-700">{{ default_sale_type.memberCarton }}</span> عدد</div>
                     <div class="w-px h-4 bg-blue-200"></div>
-                    <div>
-                        موجودی انبار: <span id="total-available-cartons" class="font-DanaDemiBold text-blue-600">0</span> {{ product_type_title.title|default:"بسته" }}
-                    </div>
+                    <div>موجودی انبار: <span id="total-available-cartons" class="font-DanaDemiBold text-blue-600">0</span> {{ product_type_title.title|default:"بسته" }}</div>
                 </div>
             </div>
         </div>
         {% endif %}
 
-        <!-- CARTON SALE TYPE (typeSale = 2) -->
         {% if default_sale_type.typeSale == 2 %}
         <div class="bg-blue-50 border border-blue-200 rounded-lg p-4">
-            <!-- Carton Calculation Display -->
             <div class="flex items-center justify-between bg-blue-100 p-3 rounded-lg mb-4">
                 <div class="text-center">
                     <div class="text-sm text-gray-600">تعداد {{ product_type_title.title|default:"بسته" }}</div>
@@ -1726,30 +1537,18 @@ input[type="number"]::-webkit-outer-spin-button {
                     <div class="text-xs text-gray-500">عدد</div>
                 </div>
             </div>
-
-            <!-- Quantity Selector -->
             <div class="flex items-center justify-between gap-x-1 rounded-lg border border-gray-200 py-2 px-3 mb-3 bg-white dark:bg-gray-800">
-                <svg class="w-6 h-6 increment text-green-600 cursor-pointer" onclick="updateCartonQuantity('increment')">
-                    <use href="#plus"></use>
-                </svg>
+                <svg class="w-6 h-6 increment text-green-600 cursor-pointer" onclick="updateCartonQuantity('increment')"><use href="#plus"></use></svg>
                 <div class="flex-1 text-center">
-                    <input type="number" name="quantity" id="quantity"
-                           min="1"
-                           max="{{ max_cartons }}"
-                           value="1"
-                           step="1"
+                    <input type="number" name="quantity" id="quantity" min="1" max="{{ max_cartons }}" value="1" step="1"
                            data-per-carton="{{ default_sale_type.memberCarton }}"
                            data-max-cartons="{{ max_cartons }}"
                            class="custom-input text-lg bg-transparent text-center w-20 border-none focus:ring-0"
                            onchange="validateCartonQuantity(this)">
                     <div class="text-sm text-gray-600 mt-1">{{ product_type_title.title|default:"بسته" }}</div>
                 </div>
-                <svg class="w-6 h-6 decrement text-red-500 cursor-pointer" onclick="updateCartonQuantity('decrement')">
-                    <use href="#minus"></use>
-                </svg>
+                <svg class="w-6 h-6 decrement text-red-500 cursor-pointer" onclick="updateCartonQuantity('decrement')"><use href="#minus"></use></svg>
             </div>
-
-            <!-- Carton Info -->
             <div class="text-sm text-blue-600 font-DanaMedium text-center bg-blue-100 py-2 px-3 rounded">
                 هر {{ product_type_title.title|default:"بسته" }} {{ default_sale_type.memberCarton }} عدد
             </div>
@@ -1758,7 +1557,6 @@ input[type="number"]::-webkit-outer-spin-button {
     </div>
     {% endif %}
 
-    <!-- نمایش جمع کل - فقط وقتی is_call نیست -->
     {% if not is_call %}
         {% if default_sale_type.typeSale == 1 %}
         <div class="w-full flex items-center justify-between bg-blue-50 border border-blue-200 rounded-lg py-3 px-4 font-DanaMedium text-lg">
@@ -1811,9 +1609,7 @@ input[type="number"]::-webkit-outer-spin-button {
         {% endif %}
     {% endif %}
 
-    <!-- ========== بخش دکمه اصلی ========== -->
     {% if is_call %}
-        <!-- وقتی is_call = true هست، فقط دکمه تماس نمایش داده میشه -->
         <a href="tel:{{ emergency_phone.phone_number|default:'' }}" class="call-btn {% if not emergency_phone %}bg-gray-400 cursor-not-allowed{% endif %}">
             <span class="font-DanaDemiBold">تماس بگیرید</span>
             <svg class="w-5 h-5"><use href="#phone"></use></svg>
@@ -1822,7 +1618,6 @@ input[type="number"]::-webkit-outer-spin-button {
             <small class="text-red-500 text-center">⚠️ شماره تماس اضطراری ثبت نشده</small>
         {% endif %}
     {% else %}
-        <!-- وقتی is_call = false هست، دکمه افزودن به سبد -->
         <div id='arv-btn'>
             <button class="add-to-cart-btn add-to-cart-desktop"
                     data-product-id="{{ product.id }}"
@@ -1859,7 +1654,6 @@ input[type="number"]::-webkit-outer-spin-button {
 </div>
     </section>
 
-    <!-- محصولات مرتبط -->
     {% if related_products %}
     <section class="mx-4 mt-10 lg:mt-20">
         <div class="flex flex-col gap-y-4 xs:flex-row items-center justify-between w-full text-center xs:text-start">
@@ -1892,7 +1686,6 @@ input[type="number"]::-webkit-outer-spin-button {
             </div>
         </div>
 
-        <!-- محصولات مرتبط Slider -->
         <div class="swiper BestSelling mt-5 w-full">
             <div class="swiper-wrapper py-5">
                 {% for related in related_products %}
@@ -1945,7 +1738,6 @@ input[type="number"]::-webkit-outer-spin-button {
     </section>
     {% endif %}
 
-    <!-- TAB SECTION -->
     <section class="pd-glass-card pd-tabs relative mt-10 flex flex-col items-start gap-4 rounded-lg bg-white dark:bg-gray-800 shadow p-4">
         <div class="w-full py-3 flex items-center gap-x-6 child:font-DanaMedium tab-buttons z-10 border-b border-gray-600/20 dark:border-b-gray-200/20">
             <button class="tab-btn text-blue-500" data-target="tab1">معرفی محصول</button>
@@ -1953,46 +1745,32 @@ input[type="number"]::-webkit-outer-spin-button {
             <button class="tab-btn text-gray-500 dark:text-gray-300" data-target="tab3">دیدگاه‌ها</button>
         </div>
 
-        <!-- TAB 1: معرفی -->
         <div class="tab-content tab1 block w-full">
-            <span class="font-DanaDemiBold border-b-2 border-blue-500 w-fit p-1 text-lg">
-                معرفی
-            </span>
-
+            <span class="font-DanaDemiBold border-b-2 border-blue-500 w-fit p-1 text-lg">معرفی</span>
             <div class="product-description-content mt-4 leading-8">
                 {{ product.description|safe }}
-
                 {% if product.description|length > 500 %}
                 <a href="#" class="flex gap-x-1 items-center text-blue-400">
                     مشاهده بیشتر
-                    <svg class="size-4">
-                        <use href="#chevron-left" />
-                    </svg>
+                    <svg class="size-4"><use href="#chevron-left" /></svg>
                 </a>
                 {% endif %}
             </div>
         </div>
 
-        <!-- TAB 2: مشخصات -->
         <div class="tab-content tab2 hidden w-full lg:w-[50%]">
             <span class="font-DanaDemiBold border-b-2 border-blue-500 w-fit p-1 text-lg">مشخصات کلی</span>
             {% if product_features %}
             <div class="p-4 my-5 w-full mx-auto flex justify-center items-center gap-x-20">
                 <ul class="space-y-3 text-gray-500 dark:text-gray-300 lg:w-2/4 child:pt-2">
-                    {% for pf in product_features %}
-                    <li>{{ pf.feature.title }}</li>
-                    {% endfor %}
+                    {% for pf in product_features %}<li>{{ pf.feature.title }}</li>{% endfor %}
                 </ul>
                 <ul class="space-y-3 text-gray-800 dark:text-gray-200 lg:w-2/4 divide-y divide-gray-200 dark:divide-gray-700 font-DanaMedium child:line-clamp-1">
-                    {% for pf in product_features %}
-                    <li class="pt-2">{{ pf.value }}</li>
-                    {% endfor %}
+                    {% for pf in product_features %}<li class="pt-2">{{ pf.value }}</li>{% endfor %}
                 </ul>
             </div>
             {% else %}
-            <div class="p-4 my-5 w-full text-center text-gray-500">
-                مشخصاتی برای این محصول ثبت نشده است.
-            </div>
+            <div class="p-4 my-5 w-full text-center text-gray-500">مشخصاتی برای این محصول ثبت نشده است.</div>
             {% endif %}
             {% if product_features|length > 10 %}
             <a href="#" class="flex gap-x-1 items-center text-blue-400">
@@ -2002,7 +1780,6 @@ input[type="number"]::-webkit-outer-spin-button {
             {% endif %}
         </div>
 
-        <!-- TAB 3: دیدگاه‌ها -->
         <div class="tab-content tab3 hidden w-full">
             <div class="flex items-center gap-x-2 mb-6">
                 <span class="font-DanaMedium text-2xl">دیدگاه‌ها</span>
@@ -2051,9 +1828,7 @@ input[type="number"]::-webkit-outer-spin-button {
                                 پیشنهاد نمیشود
                             </span>
                             {% endif %}
-                            <p class="text-gray-500 dark:text-gray-200 mb-2 line-clamp-2">
-                                {{ comment.text }}
-                            </p>
+                            <p class="text-gray-500 dark:text-gray-200 mb-2 line-clamp-2">{{ comment.text }}</p>
                         </div>
                         <div class="mt-2 lg:mt-0 flex-col lg:flex-row gap-y-2 lg:items-center justify-between">
                             <div class="flex items-center gap-x-4 text-gray-400 text-sm">
@@ -2062,9 +1837,7 @@ input[type="number"]::-webkit-outer-spin-button {
                         </div>
                     </li>
                     {% empty %}
-                    <li class="text-center py-8 text-gray-500">
-                        هنوز دیدگاهی برای این محصول ثبت نشده است.
-                    </li>
+                    <li class="text-center py-8 text-gray-500">هنوز دیدگاهی برای این محصول ثبت نشده است.</li>
                     {% endfor %}
 
                     {% if comments|length > 3 %}
@@ -2079,13 +1852,11 @@ input[type="number"]::-webkit-outer-spin-button {
     </section>
 </main>
 
-<!-- (قدیمی - مخفی و بی‌استفاده) مودال اسلایدر قبلی؛ فقط برای اینکه اسکریپت‌های پایه (همبرگری و ...) خطا ندهند -->
 <div class="slider-modal hidden">
     <div class="flex w-full h-fit items-center justify-between">
         <span class="font-DanaMedium text-lg">تصاویر {{ product.title }}</span>
         <svg class="size-6 cursor-pointer close-sliderModal"><use href="#x-mark"></use></svg>
     </div>
-
     <div class="swiper ProductDetailsSlider mt-14 px-10 w-96 relative">
         <div class="swiper-wrapper w-[50%] child:w-full child:rounded-lg child:overflow-hidden">
             {% for gallery in galleries %}
@@ -2104,7 +1875,6 @@ input[type="number"]::-webkit-outer-spin-button {
 </div>
 <span class="open-sliderModal hidden" aria-hidden="true"></span>
 
-<!-- لایت‌باکس تصاویر (جدید) -->
 <div class="pd-lightbox" id="pd-lightbox" aria-hidden="true">
     <button type="button" class="pd-lightbox-btn pd-lightbox-close" aria-label="بستن">
         <svg fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 6l12 12M18 6 6 18"/></svg>
@@ -2118,12 +1888,8 @@ input[type="number"]::-webkit-outer-spin-button {
     <img src="" alt="">
 </div>
 
-<!-- JavaScript for interactions -->
 <script>
 document.addEventListener('DOMContentLoaded', function() {
-    // ========================
-    // مدیریت نوار ثابت موبایل
-    // ========================
     const mobileBar = document.querySelector('.mobile-fixed-bottom-bar');
 
     function checkMobileBarVisibility() {
@@ -2160,9 +1926,6 @@ document.addEventListener('DOMContentLoaded', function() {
     checkMobileBarVisibility();
     window.addEventListener('resize', checkMobileBarVisibility);
 
-    // ========================
-    // گالری ترکیبی (ویدیو + عکس) و لایت‌باکس
-    // ========================
     try {
         const pdGallery = document.getElementById('pd-gallery');
         if (pdGallery) {
@@ -2182,15 +1945,11 @@ document.addEventListener('DOMContentLoaded', function() {
                 slides.forEach((slide, k) => {
                     const isOn = k === index;
                     slide.classList.toggle('is-active', isOn);
-
                     const frame = slide.querySelector('iframe');
                     if (frame) {
                         if (isOn) {
-                            if (!frame.getAttribute('src')) {
-                                frame.setAttribute('src', frame.dataset.src);
-                            }
+                            if (!frame.getAttribute('src')) frame.setAttribute('src', frame.dataset.src);
                         } else {
-                            // توقف ویدیو هنگام رفتن به عکس‌ها
                             frame.removeAttribute('src');
                         }
                     }
@@ -2208,7 +1967,6 @@ document.addEventListener('DOMContentLoaded', function() {
                 if (counter) counter.textContent = (index + 1).toLocaleString('fa-IR') + ' / ' + slides.length.toLocaleString('fa-IR');
             }
 
-            // مقداردهی اولیه (بارگذاری ویدیو اگر اسلاید اول ویدیوست)
             showSlide(current, false);
 
             if (slides.length < 2) {
@@ -2221,11 +1979,8 @@ document.addEventListener('DOMContentLoaded', function() {
             if (prevBtn) prevBtn.addEventListener('click', () => showSlide(current - 1, true));
             if (nextBtn) nextBtn.addEventListener('click', () => showSlide(current + 1, true));
 
-            // سوایپ در موبایل (راست‌به‌چپ)
             let touchStartX = 0;
-            stage.addEventListener('touchstart', (e) => {
-                touchStartX = e.changedTouches[0].clientX;
-            }, { passive: true });
+            stage.addEventListener('touchstart', (e) => { touchStartX = e.changedTouches[0].clientX; }, { passive: true });
             stage.addEventListener('touchend', (e) => {
                 const diff = e.changedTouches[0].clientX - touchStartX;
                 if (Math.abs(diff) > 50) {
@@ -2234,7 +1989,6 @@ document.addEventListener('DOMContentLoaded', function() {
                 }
             }, { passive: true });
 
-            // لایت‌باکس (فقط برای عکس‌ها)
             const lightbox = document.getElementById('pd-lightbox');
             const lightboxImg = lightbox.querySelector('img');
             const imageSlides = slides.filter(s => s.querySelector('img'));
@@ -2260,17 +2014,9 @@ document.addEventListener('DOMContentLoaded', function() {
             });
 
             lightbox.querySelector('.pd-lightbox-close').addEventListener('click', closeLightbox);
-            lightbox.querySelector('.pd-lightbox-prev').addEventListener('click', (e) => {
-                e.stopPropagation();
-                openLightbox(lightIndex - 1);
-            });
-            lightbox.querySelector('.pd-lightbox-next').addEventListener('click', (e) => {
-                e.stopPropagation();
-                openLightbox(lightIndex + 1);
-            });
-            lightbox.addEventListener('click', (e) => {
-                if (e.target === lightbox) closeLightbox();
-            });
+            lightbox.querySelector('.pd-lightbox-prev').addEventListener('click', (e) => { e.stopPropagation(); openLightbox(lightIndex - 1); });
+            lightbox.querySelector('.pd-lightbox-next').addEventListener('click', (e) => { e.stopPropagation(); openLightbox(lightIndex + 1); });
+            lightbox.addEventListener('click', (e) => { if (e.target === lightbox) closeLightbox(); });
             document.addEventListener('keydown', (e) => {
                 if (!lightbox.classList.contains('is-open')) return;
                 if (e.key === 'Escape') closeLightbox();
@@ -2282,20 +2028,13 @@ document.addEventListener('DOMContentLoaded', function() {
         console.error('Gallery error:', galleryError);
     }
 
-    // ========================
-    // جدول‌های معرفی محصول:
-    // دور هر جدول یک قاب اسکرول افقی می‌سازیم (مناسب موبایل)
-    // ========================
     let pdCheckTables = function() {};
     try {
         const descBox = document.querySelector('.product-description-content');
         if (descBox) {
             const tableItems = [];
-
             descBox.querySelectorAll('table').forEach(function(table) {
                 if (table.closest('.pd-table-wrap')) return;
-
-                // حذف عرض/ارتفاع ثابتی که ادیتور روی خود جدول گذاشته
                 table.removeAttribute('width');
                 table.removeAttribute('height');
                 table.removeAttribute('border');
@@ -2305,14 +2044,10 @@ document.addEventListener('DOMContentLoaded', function() {
                 table.parentNode.insertBefore(wrap, table);
                 wrap.appendChild(table);
 
-                // جدول با 3 ستون یا بیشتر روی موبایل فشرده نشود
                 let maxCols = 0;
-                table.querySelectorAll('tr').forEach(function(tr) {
-                    maxCols = Math.max(maxCols, tr.children.length);
-                });
+                table.querySelectorAll('tr').forEach(function(tr) { maxCols = Math.max(maxCols, tr.children.length); });
                 if (maxCols > 2) wrap.classList.add('is-wide');
 
-                // راهنمای اسکرول (فقط وقتی لازم است نشان داده می‌شود)
                 const hint = document.createElement('div');
                 hint.className = 'pd-table-hint';
                 hint.hidden = true;
@@ -2342,47 +2077,30 @@ document.addEventListener('DOMContentLoaded', function() {
         console.error('Table wrap error:', tableError);
     }
 
-    // ========================
-    // Tab management
-    // ========================
     const tabBtns = document.querySelectorAll('.tab-btn');
     const tabContents = document.querySelectorAll('.tab-content');
-
     tabBtns.forEach(btn => {
         btn.addEventListener('click', () => {
             const target = btn.getAttribute('data-target');
-
             tabBtns.forEach(b => b.classList.remove('text-blue-500'));
             tabBtns.forEach(b => b.classList.add('text-gray-500', 'dark:text-gray-300'));
-
             btn.classList.remove('text-gray-500', 'dark:text-gray-300');
             btn.classList.add('text-blue-500');
-
             tabContents.forEach(content => content.classList.add('hidden'));
             document.querySelector(`.${target}`).classList.remove('hidden');
-
-            // بعد از برگشت به تب معرفی، راهنمای اسکرول جدول‌ها دوباره بررسی شود
             pdCheckTables();
         });
     });
 
-    // ========================
-    // More comments button
-    // ========================
     const moreCommentBtn = document.querySelector('.more-comment-btn');
     if (moreCommentBtn) {
         moreCommentBtn.addEventListener('click', function() {
             const hiddenComments = document.querySelectorAll('.hidden-comment-item');
-            hiddenComments.forEach(comment => {
-                comment.classList.remove('hidden');
-            });
+            hiddenComments.forEach(comment => comment.classList.remove('hidden'));
             this.remove();
         });
     }
 
-    // ========================
-    // Comment submission
-    // ========================
     const submitCommentBtn = document.querySelector('.submit-comment-btn');
     if (submitCommentBtn) {
         submitCommentBtn.addEventListener('click', function() {
@@ -2391,15 +2109,8 @@ document.addEventListener('DOMContentLoaded', function() {
             const typeBtn = document.querySelector('.comment-type-btn.text-green-600, .comment-type-btn.text-red-500');
             const type = typeBtn ? typeBtn.getAttribute('data-type') : 'recommend';
 
-            if (!text) {
-                alert('لطفا متن دیدگاه را وارد کنید');
-                return;
-            }
-
-            if (text.length < 10) {
-                alert('متن دیدگاه باید حداقل ۱۰ کاراکتر باشد');
-                return;
-            }
+            if (!text) { alert('لطفا متن دیدگاه را وارد کنید'); return; }
+            if (text.length < 10) { alert('متن دیدگاه باید حداقل ۱۰ کاراکتر باشد'); return; }
 
             const originalText = this.textContent;
             this.textContent = 'در حال ارسال...';
@@ -2410,21 +2121,13 @@ document.addEventListener('DOMContentLoaded', function() {
             formData.append('type', type);
             formData.append('csrfmiddlewaretoken', '{{ csrf_token }}');
 
-            fetch(`/product/${productSlug}/comment/add/`, {
-                method: 'POST',
-                body: formData
-            })
+            fetch(`/product/${productSlug}/comment/add/`, { method: 'POST', body: formData })
             .then(response => response.json())
             .then(data => {
                 this.textContent = originalText;
                 this.disabled = false;
-
-                if (data.success) {
-                    alert('دیدگاه با موفقیت ثبت شد');
-                    location.reload();
-                } else {
-                    alert('خطا: ' + data.error);
-                }
+                if (data.success) { alert('دیدگاه با موفقیت ثبت شد'); location.reload(); }
+                else { alert('خطا: ' + data.error); }
             })
             .catch(error => {
                 this.textContent = originalText;
@@ -2435,19 +2138,13 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
 
-    // ========================
-    // Comment type selection
-    // ========================
     const commentTypeBtns = document.querySelectorAll('.comment-type-btn');
     commentTypeBtns.forEach(btn => {
         btn.addEventListener('click', function() {
             commentTypeBtns.forEach(b => {
-                b.classList.remove('text-green-600', 'text-red-500',
-                                  'ring-green-600', 'ring-[#EF4343]',
-                                  'dark:focus:ring-green-600', 'dark:focus:ring-[#EF4343]');
+                b.classList.remove('text-green-600', 'text-red-500', 'ring-green-600', 'ring-[#EF4343]', 'dark:focus:ring-green-600', 'dark:focus:ring-[#EF4343]');
                 b.classList.add('ring-transparent', 'dark:ring-white/20');
             });
-
             this.classList.remove('ring-transparent', 'dark:ring-white/20');
             if (this.getAttribute('data-type') === 'recommend') {
                 this.classList.add('text-green-600', 'ring-green-600', 'dark:focus:ring-green-600');
@@ -2457,131 +2154,77 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     });
 
-    // ========================
-    // مدیریت دکمه‌های خرید
-    // ========================
     const mobileAddToCartBtn = document.querySelector('.add-to-cart-btn-mobile');
     if (mobileAddToCartBtn) {
         mobileAddToCartBtn.addEventListener('click', function() {
             const productId = this.getAttribute('data-product-id');
-            const quantity = 1;
-            addToCart(productId, quantity, '');
+            addToCart(productId, 1, '');
         });
     }
 
     const desktopAddToCartBtn = document.querySelector('.add-to-cart-desktop');
     if (desktopAddToCartBtn) {
         desktopAddToCartBtn.addEventListener('click', function() {
-            // جلوگیری از افزودن به سبد اگر موجودی صفر است
             if ({{ product.stock }} <= 0) {
                 showToast('متاسفانه این محصول موجود نمی‌باشد', 'error');
                 return;
             }
-
             const productId = this.getAttribute('data-product-id');
             const quantityElement = document.getElementById('quantity');
             const quantity = quantityElement ? parseInt(quantityElement.value) : 1;
             const selectedSize = document.getElementById('selected-size').value;
-
             addToCart(productId, quantity, selectedSize);
         });
     }
 });
 
-// توابع مدیریت مقادیر برای انواع مختلف فروش
 function updateSingleQuantity(action) {
-    // اگر موجودی صفر است، هیچ تغییری نده
-    if ({{ product.stock }} <= 0) {
-        showToast('متاسفانه این محصول موجود نمی‌باشد', 'error');
-        return;
-    }
-
+    if ({{ product.stock }} <= 0) { showToast('متاسفانه این محصول موجود نمی‌باشد', 'error'); return; }
     const input = document.getElementById('quantity');
     let currentValue = parseInt(input.value) || 1;
-    const min = 1;
-    const max = {{ product.stock }};
-
+    const min = 1, max = {{ product.stock }};
     if (action === 'increment') {
-        if (currentValue < max) {
-            input.value = currentValue + 1;
-        } else {
-            showToast('موجودی محصول تا این تعداد موجود می‌باشد', 'error');
-        }
+        if (currentValue < max) input.value = currentValue + 1;
+        else showToast('موجودی محصول تا این تعداد موجود می‌باشد', 'error');
     } else if (action === 'decrement') {
-        if (currentValue > min) {
-            input.value = currentValue - 1;
-        }
+        if (currentValue > min) input.value = currentValue - 1;
     }
-
     validateSingleQuantity(input);
 }
 
 function validateSingleQuantity(input) {
     let value = parseInt(input.value) || 1;
-    const min = 1;
-    const max = {{ product.stock }};
-
+    const min = 1, max = {{ product.stock }};
     if (value < min) value = min;
-    if (value > max) {
-        value = max;
-        showToast('موجودی محصول تا این تعداد موجود می‌باشد', 'error');
-    }
-
+    if (value > max) { value = max; showToast('موجودی محصول تا این تعداد موجود می‌باشد', 'error'); }
     input.value = value;
     updateTotalPrice(value);
 }
 
 function validateLimitedQuantity(input) {
     let value = parseInt(input.value) || parseInt(input.min);
-    const min = parseInt(input.min);
-    const max = parseInt(input.max);
-    const step = parseInt(input.step);
-
-    // اطمینان از مضرب بودن step
+    const min = parseInt(input.min), max = parseInt(input.max), step = parseInt(input.step);
     const remainder = (value - min) % step;
-    if (remainder !== 0) {
-        value = value - remainder;
-    }
-
+    if (remainder !== 0) value = value - remainder;
     if (value < min) value = min;
-    if (value > max) {
-        value = Math.floor(max / step) * step;
-        showToast('موجودی محصول تا این تعداد موجود می‌باشد', 'error');
-    }
-
+    if (value > max) { value = Math.floor(max / step) * step; showToast('موجودی محصول تا این تعداد موجود می‌باشد', 'error'); }
     input.value = value;
-
-    // آپدیت و نمایش زنده تعداد {{ product_type_title.title|default:"بسته" }}
     updateDynamicCartonDisplay(value, input);
-
     updateTotalPrice(value);
 }
 
-// توابع مربوط به نوع {{ product_type_title.title|default:"بسته" }} (typeSale = 2)
 function updateCartonQuantity(action) {
-    // اگر موجودی صفر است، هیچ تغییری نده
-    if ({{ product.stock }} <= 0) {
-        showToast('متاسفانه این محصول موجود نمی‌باشد', 'error');
-        return;
-    }
-
+    if ({{ product.stock }} <= 0) { showToast('متاسفانه این محصول موجود نمی‌باشد', 'error'); return; }
     const input = document.getElementById('quantity');
     let currentValue = parseInt(input.value) || 1;
     const min = parseInt(input.min) || 1;
     const max = parseInt(input.max) || parseInt(input.dataset.maxCartons) || 999;
-
     if (action === 'increment') {
-        if (currentValue < max) {
-            input.value = currentValue + 1;
-        } else {
-            showToast('بیش از این تعداد {{ product_type_title.title|default:"بسته" }} موجود نمی‌باشد', 'error');
-        }
+        if (currentValue < max) input.value = currentValue + 1;
+        else showToast('بیش از این تعداد {{ product_type_title.title|default:"بسته" }} موجود نمی‌باشد', 'error');
     } else if (action === 'decrement') {
-        if (currentValue > min) {
-            input.value = currentValue - 1;
-        }
+        if (currentValue > min) input.value = currentValue - 1;
     }
-
     validateCartonQuantity(input);
 }
 
@@ -2590,30 +2233,13 @@ function validateCartonQuantity(input) {
     const min = parseInt(input.min) || 1;
     const max = parseInt(input.max) || parseInt(input.dataset.maxCartons) || 999;
     const perCarton = parseInt(input.dataset.perCarton) || 1;
-
-    // اعمال محدودیت‌ها
     if (value < min) value = min;
-    if (value > max) {
-        value = max;
-        showToast('بیش از این تعداد {{ product_type_title.title|default:"بسته" }} موجود نمی‌باشد', 'error');
-    }
-
+    if (value > max) { value = max; showToast('بیش از این تعداد {{ product_type_title.title|default:"بسته" }} موجود نمی‌باشد', 'error'); }
     input.value = value;
-
-    // آپدیت تعداد {{ product_type_title.title|default:"بسته" }}
     const cartonCountElement = document.getElementById('carton-count');
-    if (cartonCountElement) {
-        cartonCountElement.textContent = value.toLocaleString();
-    }
-
-    // آپدیت تعداد کل واحدها
+    if (cartonCountElement) cartonCountElement.textContent = value.toLocaleString();
     const totalUnitsElement = document.getElementById('total-units');
-    if (totalUnitsElement) {
-        const totalUnits = value * perCarton;
-        totalUnitsElement.textContent = totalUnits.toLocaleString();
-    }
-
-    // آپدیت متنِ "X {{ product_type_title.title|default:"بسته" }} × Y عدد × Z تومان"
+    if (totalUnitsElement) totalUnitsElement.textContent = (value * perCarton).toLocaleString();
     const cartonDetail = document.getElementById('carton-detail');
     if (cartonDetail) {
         const priceElement = document.getElementById('total-price');
@@ -2622,34 +2248,24 @@ function validateCartonQuantity(input) {
             cartonDetail.textContent = `${value} {{ product_type_title.title|default:"بسته" }} × ${perCarton} عدد × ${unitPrice.toLocaleString()} تومان`;
         }
     }
-
-    // برای نوع {{ product_type_title.title|default:"بسته" }}، تعداد کل واحدها = تعداد {{ product_type_title.title|default:"بسته" }} × تعداد در هر {{ product_type_title.title|default:"بسته" }}
-    const totalUnits = value * perCarton;
-    updateTotalPrice(totalUnits);
+    updateTotalPrice(value * perCarton);
 }
 
 function updateTotalPrice(quantity) {
     const totalElement = document.getElementById('total-price');
     if (!totalElement) return;
-
     const unitPrice = parseFloat(totalElement.dataset.unitPrice || '{{ default_sale_type.final_price|default:default_sale_type.price }}');
     const total = unitPrice * quantity;
-
-    if (totalElement) {
-        totalElement.textContent = total.toLocaleString() + ' تومان';
-    }
-
+    totalElement.textContent = total.toLocaleString() + ' تومان';
     updateMobilePriceTotal(quantity);
 }
 
 function updateMobilePriceTotal(quantity) {
     const mobilePriceDisplay = document.querySelector('.mobile-price-display');
     if (!mobilePriceDisplay) return;
-
     const unitPrice = {{ default_sale_type.final_price|default:default_sale_type.price }};
     const total = unitPrice * quantity;
     const discountPercent = {{ discount_percent|default:0 }};
-
     if (discountPercent > 0) {
         const originalTotal = {{ default_sale_type.price }} * quantity;
         mobilePriceDisplay.innerHTML = `
@@ -2664,52 +2280,29 @@ function updateMobilePriceTotal(quantity) {
     }
 }
 
-// تابع عمومی برای افزودن به سبد خرید
 function addToCart(productId, quantity, detail) {
-    // بررسی مجدد موجودی قبل از افزودن به سبد
-    if ({{ product.stock }} <= 0) {
-        showToast('متاسفانه این محصول موجود نمی‌باشد', 'error');
-        return;
-    }
-
+    if ({{ product.stock }} <= 0) { showToast('متاسفانه این محصول موجود نمی‌باشد', 'error'); return; }
     showToast('محصول به سبد خرید اضافه شد', 'success');
-    console.log(`افزودن به سبد: محصول ${productId}، تعداد ${quantity}، جزئیات: ${detail}`);
-
     const formData = new FormData();
     formData.append('product_id', productId);
     formData.append('quantity', quantity);
-    if (detail) {
-        formData.append('detail', detail);
-    }
+    if (detail) formData.append('detail', detail);
     formData.append('csrfmiddlewaretoken', document.querySelector('[name=csrfmiddlewaretoken]').value);
-
-    fetch('/cart/add/', {
-        method: 'POST',
-        body: formData
-    })
+    fetch('/cart/add/', { method: 'POST', body: formData })
     .then(response => response.json())
     .then(data => {
-        if (data.success) {
-            showToast('محصول با موفقیت به سبد خرید اضافه شد', 'success');
-        } else {
-            showToast('خطا در افزودن به سبد خرید', 'error');
-        }
+        if (data.success) showToast('محصول با موفقیت به سبد خرید اضافه شد', 'success');
+        else showToast('خطا در افزودن به سبد خرید', 'error');
     })
-    .catch(error => {
-        console.error('Error:', error);
-        showToast('خطا در ارتباط با سرور', 'error');
-    });
+    .catch(error => { console.error('Error:', error); showToast('خطا در ارتباط با سرور', 'error'); });
 }
 
-// تابع نمایش toast
 function showToast(message, type = 'info') {
     const toast = document.createElement('div');
     toast.className = `fixed top-5 right-5 z-50 px-4 py-3 rounded-lg shadow-lg transition-all duration-300 transform translate-x-full ${
         type === 'success' ? 'bg-green-500 text-white' :
-        type === 'error' ? 'bg-red-500 text-white' :
-        'bg-blue-500 text-white'
+        type === 'error' ? 'bg-red-500 text-white' : 'bg-blue-500 text-white'
     }`;
-
     toast.innerHTML = `
         <div class="flex items-center gap-2">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -2718,86 +2311,43 @@ function showToast(message, type = 'info') {
                   '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>'}
             </svg>
             <span>${message}</span>
-        </div>
-    `;
-
+        </div>`;
     document.body.appendChild(toast);
-
+    setTimeout(() => { toast.classList.remove('translate-x-full'); toast.classList.add('translate-x-0'); }, 10);
     setTimeout(() => {
-        toast.classList.remove('translate-x-full');
-        toast.classList.add('translate-x-0');
-    }, 10);
-
-    setTimeout(() => {
-        toast.classList.remove('translate-x-0');
-        toast.classList.add('translate-x-full');
-        setTimeout(() => {
-            if (toast.parentNode) {
-                toast.parentNode.removeChild(toast);
-            }
-        }, 300);
+        toast.classList.remove('translate-x-0'); toast.classList.add('translate-x-full');
+        setTimeout(() => { if (toast.parentNode) toast.parentNode.removeChild(toast); }, 300);
     }, 3000);
 }
 
-// فعال‌سازی اعتبارسنجی اولیه و غیرفعال کردن کنترل‌ها در صورت ناموجودی
 document.addEventListener('DOMContentLoaded', function() {
     const quantityInput = document.getElementById('quantity');
     const isOutOfStock = {{ product.stock }} <= 0;
-
     if (isOutOfStock) {
-        // غیرفعال کردن تمام کنترل‌های افزایش/کاهش تعداد
-        const incrementButtons = document.querySelectorAll('[onclick*="increment"]');
-        const decrementButtons = document.querySelectorAll('[onclick*="decrement"]');
-        const quantityInputs = document.querySelectorAll('#quantity');
-
-        incrementButtons.forEach(btn => {
-            btn.style.cursor = 'not-allowed';
-            btn.style.opacity = '0.5';
-            btn.removeAttribute('onclick');
-            btn.classList.add('cursor-not-allowed');
+        document.querySelectorAll('[onclick*="increment"]').forEach(btn => {
+            btn.style.cursor = 'not-allowed'; btn.style.opacity = '0.5';
+            btn.removeAttribute('onclick'); btn.classList.add('cursor-not-allowed');
         });
-
-        decrementButtons.forEach(btn => {
-            btn.style.cursor = 'not-allowed';
-            btn.style.opacity = '0.5';
-            btn.removeAttribute('onclick');
-            btn.classList.add('cursor-not-allowed');
+        document.querySelectorAll('[onclick*="decrement"]').forEach(btn => {
+            btn.style.cursor = 'not-allowed'; btn.style.opacity = '0.5';
+            btn.removeAttribute('onclick'); btn.classList.add('cursor-not-allowed');
         });
-
-        quantityInputs.forEach(input => {
-            input.disabled = true;
-            input.value = 0;
-        });
+        document.querySelectorAll('#quantity').forEach(input => { input.disabled = true; input.value = 0; });
     }
-
     if (quantityInput) {
-        {% if default_sale_type.typeSale == 2 %}
-            validateCartonQuantity(quantityInput);
-        {% elif default_sale_type.typeSale == 3 %}
-            validateLimitedQuantity(quantityInput);
-        {% else %}
-            validateSingleQuantity(quantityInput);
-        {% endif %}
+        {% if default_sale_type.typeSale == 2 %}validateCartonQuantity(quantityInput);
+        {% elif default_sale_type.typeSale == 3 %}validateLimitedQuantity(quantityInput);
+        {% else %}validateSingleQuantity(quantityInput);{% endif %}
     }
 });
 
 function updateLimitedQuantity(action) {
-    // اگر موجودی صفر است، هیچ تغییری نده
-    if ({{ product.stock }} <= 0) {
-        showToast('متاسفانه این محصول موجود نمی‌باشد', 'error');
-        return;
-    }
-
+    if ({{ product.stock }} <= 0) { showToast('متاسفانه این محصول موجود نمی‌باشد', 'error'); return; }
     const input = document.getElementById('quantity');
     let currentValue = parseInt(input.value) || 0;
     const step = parseInt(input.step) || 1;
-
-    if (action === 'increment') {
-        input.value = currentValue + step;
-    } else if (action === 'decrement') {
-        input.value = currentValue - step;
-    }
-
+    if (action === 'increment') input.value = currentValue + step;
+    else if (action === 'decrement') input.value = currentValue - step;
     validateLimitedQuantity(input);
 }
 
@@ -2805,36 +2355,20 @@ function updateDynamicCartonDisplay(currentValue, inputElement) {
     const infoDiv = document.getElementById('dynamic-carton-info');
     const selectedSpan = document.getElementById('dynamic-cartons-selected');
     const totalAvailableSpan = document.getElementById('total-available-cartons');
-
-    // گرفتن تعداد در {{ product_type_title.title|default:"بسته" }}
     let perCarton = parseInt(inputElement.getAttribute('data-per-carton'));
-    if (isNaN(perCarton) || perCarton <= 0) {
-        perCarton = parseInt(inputElement.step) || 1;
-    }
-
+    if (isNaN(perCarton) || perCarton <= 0) perCarton = parseInt(inputElement.step) || 1;
     const stock = parseInt(inputElement.getAttribute('max')) || 0;
-
     if (infoDiv && selectedSpan) {
         const selectedCartons = currentValue / perCarton;
         const totalCartons = Math.floor(stock / perCarton);
-
-        // آپدیت موجودی کل {{ product_type_title.title|default:"بسته" }} ها
-        if (totalAvailableSpan) {
-            totalAvailableSpan.textContent = totalCartons.toLocaleString();
-        }
-
-        // آپدیت زنده عددی که کاربر در حال سفارش است
-        selectedSpan.textContent = Number.isInteger(selectedCartons) ?
-                                   selectedCartons.toLocaleString() :
-                                   selectedCartons.toFixed(1);
-
-        // نمایش باکس
+        if (totalAvailableSpan) totalAvailableSpan.textContent = totalCartons.toLocaleString();
+        selectedSpan.textContent = Number.isInteger(selectedCartons) ? selectedCartons.toLocaleString() : selectedCartons.toFixed(1);
         infoDiv.classList.remove('hidden');
     }
 }
 </script>
 
-<script src='{% static "js/cart.js" %}' ></script>
+<script src='{% static "js/cart.js" %}'></script>
 {% csrf_token %}
 <script>
     document.addEventListener('DOMContentLoaded', function() {
@@ -2843,7 +2377,6 @@ function updateDynamicCartonDisplay(currentValue, inputElement) {
         function updateFavoriteIcon(productId, isFavorite) {
             const heartIcon = document.getElementById(`heart-icon-${productId}`);
             const heartBtn = document.querySelector(`.toggle-favorite-btn[data-product-id="${productId}"]`);
-
             if (heartIcon && heartBtn) {
                 if (isFavorite) {
                     heartIcon.classList.add('text-red-500', 'fill-red-500');
@@ -2860,26 +2393,16 @@ function updateDynamicCartonDisplay(currentValue, inputElement) {
         function toggleFavorite(productId) {
             const heartIcon = document.getElementById(`heart-icon-${productId}`);
             const originalClass = heartIcon.className;
-
             heartIcon.className = 'size-4 md:size-5 animate-pulse text-gray-400';
-
             fetch(`/dashboard/favorite/toggle/${productId}/`, {
                 method: 'POST',
-                headers: {
-                    'X-CSRFToken': csrfToken,
-                    'Content-Type': 'application/json',
-                }
+                headers: { 'X-CSRFToken': csrfToken, 'Content-Type': 'application/json' }
             })
             .then(response => response.json())
             .then(data => {
                 if (data.success) {
                     updateFavoriteIcon(productId, data.is_favorite);
-                    showToast(
-                        data.is_favorite
-                        ? 'محصول به علاقه‌مندی‌ها اضافه شد ✓'
-                        : 'محصول از علاقه‌مندی‌ها حذف شد',
-                        data.is_favorite ? 'success' : 'info'
-                    );
+                    showToast(data.is_favorite ? 'محصول به علاقه‌مندی‌ها اضافه شد ✓' : 'محصول از علاقه‌مندی‌ها حذف شد', data.is_favorite ? 'success' : 'info');
                 } else {
                     showToast('خطا در انجام عملیات', 'error');
                     heartIcon.className = originalClass;
@@ -2895,37 +2418,23 @@ function updateDynamicCartonDisplay(currentValue, inputElement) {
         function checkFavorite(productId) {
             fetch(`/dashboard/favorite/check-batch/${productId}/`, {
                 method: 'POST',
-                headers: {
-                    'X-CSRFToken': csrfToken,
-                    'Content-Type': 'application/json',
-                },
+                headers: { 'X-CSRFToken': csrfToken, 'Content-Type': 'application/json' },
                 body: JSON.stringify({ product_id: productId })
             })
             .then(response => response.json())
-            .then(data => {
-                if (data.success) {
-                    updateFavoriteIcon(productId, data.is_favorite);
-                }
-            })
-            .catch(error => {
-                console.error(`Error checking favorite for product ${productId}:`, error);
-            });
+            .then(data => { if (data.success) updateFavoriteIcon(productId, data.is_favorite); })
+            .catch(error => console.error(`Error checking favorite for product ${productId}:`, error));
         }
 
         document.addEventListener('click', function(e) {
             const toggleBtn = e.target.closest('.toggle-favorite-btn');
             if (toggleBtn) {
                 e.preventDefault();
-                const productId = toggleBtn.getAttribute('data-product-id');
-                toggleFavorite(productId);
+                toggleFavorite(toggleBtn.getAttribute('data-product-id'));
             }
         });
 
-        const favoriteBtns = document.querySelectorAll('.toggle-favorite-btn');
-        favoriteBtns.forEach(btn => {
-            const productId = btn.getAttribute('data-product-id');
-            checkFavorite(productId);
-        });
+        document.querySelectorAll('.toggle-favorite-btn').forEach(btn => checkFavorite(btn.getAttribute('data-product-id')));
     });
 </script>
 
