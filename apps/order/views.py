@@ -572,6 +572,44 @@ def create_user_address(request):
         })
 
 
+@login_required
+@require_POST
+@csrf_exempt
+def api_check_order_address(request, order_id):
+    """بررسی وجود آدرس سفارش قبل از رفتن به مرحله بعد"""
+    try:
+        order = get_object_or_404(Order, id=order_id, customer=request.user)
+
+        # اگر آدرس انتخاب‌شده در فرم ارسال شده باشد، ابتدا آن را روی سفارش ثبت می‌کنیم
+        selected_address_id = (request.POST.get('selected_address') or '').strip()
+        if selected_address_id.isdigit():
+            address = UserAddress.objects.filter(id=selected_address_id, user=request.user).first()
+            if address:
+                order.address = address
+                order.save(update_fields=['address'])
+
+        if not order.address_id:
+            return JsonResponse({
+                'success': False,
+                'has_address': False,
+                'error': 'لطفاً آدرس جدید خود را وارد کنید.'
+            })
+
+        return JsonResponse({
+            'success': True,
+            'has_address': True,
+            'address_id': order.address_id,
+        })
+
+    except Exception as e:
+        logger.error(f"Error in api_check_order_address: {str(e)}")
+        return JsonResponse({
+            'success': False,
+            'has_address': False,
+            'error': 'لطفاً آدرس جدید خود را وارد کنید.'
+        })
+
+
 
 
 # اضافه کردن این API ها به فایل views.py در اپ order

@@ -987,32 +987,66 @@ clearNoneFields();
     loadingModal.addEventListener('touchstart', function (e) { e.preventDefault(); }, { capture: true, passive: false });
     loadingModal.addEventListener('contextmenu', function (e) { e.preventDefault(); }, true);
 
+    // بررسی وجود آدرس سفارش از سمت سرور، قبل از رفتن به مرحله بعد
+    function orderHasAddress() {
+        const addressInput = document.getElementById('paymentSelectedAddress');
+        const body = new URLSearchParams();
+        body.append('selected_address', addressInput ? addressInput.value : '');
+
+        return fetch(`/order/api/check-order-address/${orderId}/`, {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': csrftoken,
+                'X-Requested-With': 'XMLHttpRequest',
+                'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8'
+            },
+            body: body.toString()
+        })
+        .then(function (response) { return response.json(); })
+        .then(function (data) { return Boolean(data && data.success && data.has_address); })
+        .catch(function () { return false; });
+    }
+
     form.addEventListener('submit', function (event) {
         // اگر اعتبارسنجی قبلی جلوی ارسال را گرفته، کاری نکن
         if (event.defaultPrevented) return;
         if (isSubmitting) { event.preventDefault(); return; }
         isSubmitting = true;
 
-        // ارسال را موقتاً متوقف می‌کنیم تا مودال رندر شود
+        // ارسال را متوقف می‌کنیم تا ابتدا API بررسی آدرس اجرا شود
         event.preventDefault();
 
-        // نمایش مودال + قفل کامل صفحه
-        loadingModal.classList.add('is-active');
-        document.body.style.overflow = 'hidden';
-        document.documentElement.style.overflow = 'hidden';
+        orderHasAddress().then(function (hasAddress) {
+            if (!hasAddress) {
+                isSubmitting = false;
+                showToast('لطفاً آدرس جدید خود را وارد کنید.', false);
+                const warning = document.getElementById('addressSelectionWarning');
+                if (warning) {
+                    warning.textContent = 'لطفاً آدرس جدید خود را وارد کنید.';
+                    warning.classList.remove('hidden');
+                    warning.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }
+                return;
+            }
 
-        // غیرفعال کردن دکمه (جلوگیری از دوبار کلیک)
-        if (finalBtn) {
-            finalBtn.disabled = true;
-            finalBtn.style.pointerEvents = 'none';
-            finalBtn.style.opacity = '.55';
-        }
+            // نمایش مودال + قفل کامل صفحه
+            loadingModal.classList.add('is-active');
+            document.body.style.overflow = 'hidden';
+            document.documentElement.style.overflow = 'hidden';
 
-        // ارسال واقعی فرم بعد از تاخیر کوتاه (برای رندر شدن مودال)
-        // نکته: HTMLFormElement.prototype.submit رویدادهای submit را دوباره اجرا نمی‌کند → بدون حلقه
-        setTimeout(function () {
-            HTMLFormElement.prototype.submit.call(form);
-        }, 180);
+            // غیرفعال کردن دکمه (جلوگیری از دوبار کلیک)
+            if (finalBtn) {
+                finalBtn.disabled = true;
+                finalBtn.style.pointerEvents = 'none';
+                finalBtn.style.opacity = '.55';
+            }
+
+            // ارسال واقعی فرم بعد از تاخیر کوتاه (برای رندر شدن مودال)
+            // نکته: HTMLFormElement.prototype.submit رویدادهای submit را دوباره اجرا نمی‌کند → بدون حلقه
+            setTimeout(function () {
+                HTMLFormElement.prototype.submit.call(form);
+            }, 180);
+        });
     }, { passive: false });
 })();
 </script>

@@ -25,6 +25,7 @@ urlpatterns = [
     path('api/addresses/create/', views.create_user_address, name='create_user_address'),
     path('api/save-checkout-info/', views.ajax_save_checkout_info, name='ajax_save_checkout_info'),
     path('api/save-all-info/', views.ajax_save_all_info, name='ajax_save_all_info'),
+    path('api/check-order-address/<int:order_id>/', views.api_check_order_address, name='api_check_order_address'),
 
     # پنل مدیریت سفارشات
     path('orderPanel/', order_panel.OrderListView.as_view(), name='order_list2'),
