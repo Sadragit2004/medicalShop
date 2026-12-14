@@ -365,55 +365,41 @@
             </div>
         </div>
 
-                <!-- Mobile Sticky Bar (??? ?? ?????? ??? ???? ?????) -->
+        <!-- Mobile Sticky Bar (بعد از اسکرول نرم میاد پایین) -->
         <div class="mobile-sticky" id="mobile-sticky" aria-hidden="true">
-            <button type="button" class="mobile-sticky__btn" data-trigger=".open-menu-mobile" aria-label="???" tabindex="-1">
+            <button type="button" class="mobile-sticky__btn" data-trigger=".open-menu-mobile" aria-label="منو" tabindex="-1">
                 <svg class="size-5"><use href="#bars" /></svg>
-                <span class="mobile-sticky__label">???</span>
             </button>
 
-            <a href="/shop/" class="mobile-sticky__btn" aria-label="???????" tabindex="-1">
-                <svg class="size-5"><use href="#shopping-bag" /></svg>
-                <span class="mobile-sticky__label">???????</span>
-            </a>
-
-            <button type="button" class="mobile-sticky__search" data-trigger=".open-mobile_search-modal" aria-label="?????" tabindex="-1">
+            <button type="button" class="mobile-sticky__search" data-trigger=".open-mobile_search-modal" aria-label="جستجو" tabindex="-1">
                 <svg class="size-5"><use href="#search" /></svg>
-                <span>?????...</span>
+                <span>جستجو در سایا مِد...</span>
             </button>
 
-            <a href="/order/cart" class="mobile-sticky__btn mobile-sticky__cart" aria-label="??? ????" tabindex="-1">
-                <svg class="size-5"><use href="#shopping-cart" /></svg>
+            <a href="/order/cart" class="mobile-sticky__btn mobile-sticky__cart" aria-label="سبد خرید" tabindex="-1">
+                <svg class="size-5"><use href="#shopping-bag" /></svg>
                 <span class="mobile-cart-badge" data-cart-badge aria-hidden="true">0</span>
-                <span class="mobile-sticky__label">??? ????</span>
             </a>
 
             {% if request.user.is_authenticated %}
-            <a href="{% url 'dashboard:notifications' %}" class="mobile-sticky__btn" aria-label="???????" tabindex="-1">
+            <a href="{% url 'dashboard:notifications' %}" class="mobile-sticky__btn" aria-label="پیام‌ها" tabindex="-1">
                 <svg class="size-5"><use href="#bell" /></svg>
-                <span class="mobile-sticky__label">???????</span>
             </a>
             {% endif %}
         </div>
 
-<!-- Bottom Navbar -->
-        <ul class="bottom-navbar" aria-label="?????? ????">
+        <!-- Bottom Navbar -->
+        <ul class="bottom-navbar" aria-label="ناوبری اصلی">
             <li>
-                <a href="/" class="bottom-nav-link" aria-label="????">
+                <a href="/" class="bottom-nav-link" aria-label="خانه">
                     <svg class="size-5" aria-hidden="true"><use href="#home" /></svg>
-                    <span class="bottom-nav-label">????</span>
+                    <span class="bottom-nav-label">خانه</span>
                 </a>
             </li>
             <li>
-                <a href="/blog" class="bottom-nav-link" aria-label="?????">
-                    <svg class="size-5" aria-hidden="true"><use href="#document-text" /></svg>
-                    <span class="bottom-nav-label">?????</span>
-                </a>
-            </li>
-            <li>
-                <a href="/shop/" class="bottom-nav-link bottom-nav-link--shop" aria-label="???????" data-match-paths="/shop">
-                    <svg class="size-5" aria-hidden="true"><use href="#shopping-bag" /></svg>
-                    <span class="bottom-nav-label">???????</span>
+                <a href="/contact" class="bottom-nav-link" aria-label="تماس">
+                    <svg class="size-5" aria-hidden="true"><use href="#squares" /></svg>
+                    <span class="bottom-nav-label">تماس</span>
                 </a>
             </li>
             <li class="relative">
@@ -421,15 +407,15 @@
                     <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-600 opacity-75"></span>
                     <span class="relative inline-flex rounded-full h-4 w-4 bg-red-500 text-xs flex-center text-white font-bold">0</span>
                 </span>
-                <a href="/order/cart" class="bottom-nav-link" aria-label="??? ????">
-                    <svg class="size-5" aria-hidden="true"><use href="#shopping-cart" /></svg>
-                    <span class="bottom-nav-label">??? ????</span>
+                <a href="/order/cart" class="bottom-nav-link" aria-label="سبد خرید">
+                    <svg class="size-5" aria-hidden="true"><use href="#shopping-bag" /></svg>
+                    <span class="bottom-nav-label">سبد خرید</span>
                 </a>
             </li>
             <li>
-                <a href="/dashboard" class="bottom-nav-link" aria-label="???? ??" data-match-paths="/user/send_mobile,/user/login,/login">
+                <a href="/dashboard" class="bottom-nav-link" aria-label="حساب من" data-match-paths="/user/send_mobile,/user/login,/login">
                     <svg class="size-5" aria-hidden="true"><use href="#user" /></svg>
-                    <span class="bottom-nav-label">???? ??</span>
+                    <span class="bottom-nav-label">حساب من</span>
                 </a>
             </li>
         </ul>
@@ -1506,26 +1492,16 @@
 .mobile-sticky__btn {
     flex: 0 0 auto;
     display: inline-flex;
-    flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 2px;
-    min-width: 46px;
-    height: 46px;
-    padding: 4px 6px;
-    border-radius: 12px;
+    width: 42px;
+    height: 42px;
+    border-radius: 9999px;
     border: 1px solid #e5e7eb;
     background: transparent;
     color: #4b5563;
     -webkit-tap-highlight-color: transparent;
     transition: background-color .25s ease, color .25s ease;
-}
-.mobile-sticky__label {
-    font-size: 10px;
-    line-height: 1;
-    color: inherit;
-    white-space: nowrap;
-    font-family: "Dana", sans-serif;
 }
 .dark .mobile-sticky__btn {
     border-color: #374151;
