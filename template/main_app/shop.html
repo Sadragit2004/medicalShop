@@ -4,157 +4,206 @@
 
 {% block meta1 %}
 <title>فروشگاه | مشاهده و انتخاب دسته‌بندی محصولات</title>
-<meta name="description" content="در فروشگاه ما دسته‌بندی محصولات را مشاهده کنید، محصولات موردنظر خود را پیدا کنید و از میان گروه‌های مختلف انتخاب کنید.">
+<meta name="description" content="دسته‌بندی محصولات فروشگاه را مشاهده کنید و محصولات موردنظر خود را به‌سادگی پیدا کنید.">
 <meta name="robots" content="index, follow">
 {% endblock meta1 %}
 
 {% block content %}
 
+<style>
+    .shop-page {
+        --shop-border: #e9edf0;
+        --shop-muted: #84909a;
+        --shop-text: #25323c;
+        --shop-surface: #ffffff;
+        --shop-soft: #f5f7f8;
+        --shop-accent: #527b94;
+        color: var(--shop-text);
+    }
+
+    .dark .shop-page {
+        --shop-border: #293640;
+        --shop-muted: #94a3ae;
+        --shop-text: #e5ebef;
+        --shop-surface: #19232b;
+        --shop-soft: #202d37;
+        --shop-accent: #8eafc2;
+    }
+
+    .shop-page a {
+        text-decoration: none;
+    }
+
+    .shop-page .shop-search:focus-within {
+        border-color: var(--shop-accent);
+        box-shadow: 0 0 0 4px rgba(82,123,148,.09);
+    }
+
+    .shop-page .shop-category-card,
+    .shop-page .shop-group {
+        transition: border-color .2s ease, box-shadow .2s ease, transform .2s ease;
+    }
+
+    .shop-page .shop-category-card:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 12px 30px rgba(20,40,55,.07);
+    }
+
+    .dark .shop-page .shop-category-card:hover {
+        box-shadow: 0 12px 30px rgba(0,0,0,.18);
+    }
+
+    .shop-page .shop-image img {
+        transition: transform .5s cubic-bezier(.2,.7,.2,1);
+    }
+
+    .shop-page .shop-category-card:hover .shop-image img {
+        transform: scale(1.055);
+    }
+
+    .shop-page .shop-child-chip {
+        transition: background .2s ease, border-color .2s ease, color .2s ease;
+    }
+
+    .shop-page .shop-group[hidden],
+    .shop-page .shop-featured-card[hidden],
+    .shop-page .shop-child-chip[hidden] {
+        display: none !important;
+    }
+
+    .shop-page .shop-empty[hidden] {
+        display: none !important;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .shop-page *,
+        .shop-page *::before,
+        .shop-page *::after {
+            transition-duration: .01ms !important;
+            animation-duration: .01ms !important;
+        }
+    }
+</style>
+
 <main class="shop-page container mx-auto px-4 pb-16">
 
     <!-- Breadcrumb -->
-    <nav class="flex pt-7" aria-label="مسیر صفحه">
-        <ol class="flex items-center gap-2 text-xs sm:text-sm">
+    <nav class="pt-6 sm:pt-8" aria-label="مسیر صفحه">
+        <ol class="flex items-center gap-2 text-xs">
             <li>
-                <a href="/" class="text-gray-400 hover:text-blue-600 transition-colors">
+                <a href="/" class="text-gray-400 hover:text-[#527b94] transition-colors">
                     خانه
                 </a>
             </li>
-            <li class="text-gray-300">/</li>
-            <li class="font-DanaMedium text-gray-700 dark:text-gray-200">
+            <li class="text-gray-300 dark:text-gray-600">/</li>
+            <li class="font-DanaMedium text-gray-700 dark:text-gray-200" aria-current="page">
                 فروشگاه
             </li>
         </ol>
     </nav>
 
-    <!-- Hero -->
-    <section class="relative overflow-hidden mt-6 rounded-3xl bg-gradient-to-l from-slate-900 via-slate-800 to-slate-700 dark:from-[#111a22] dark:via-[#182733] dark:to-[#263b49]">
-
-        <div class="absolute -top-24 -left-16 w-72 h-72 rounded-full bg-blue-400/10 blur-3xl pointer-events-none"></div>
-        <div class="absolute -bottom-32 right-1/3 w-80 h-80 rounded-full bg-cyan-400/10 blur-3xl pointer-events-none"></div>
-
-        <div class="relative z-10 px-5 py-9 sm:px-9 sm:py-12 lg:px-12 lg:py-14">
+    <!-- Shop Heading -->
+    <section class="mt-9 sm:mt-12">
+        <div class="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-6">
 
             <div class="max-w-2xl">
-
-                <span class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/10 border border-white/10 text-blue-200 text-xs">
-                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-                    به فروشگاه ما خوش آمدید
+                <span class="text-xs font-DanaMedium tracking-wide text-[#668ba1] dark:text-[#a1bdce]">
+                    فروشگاه اینترنتی
                 </span>
 
-                <h1 class="mt-5 text-2xl sm:text-3xl lg:text-4xl leading-relaxed font-DanaDemiBold text-white">
-                    هر چیزی که دنبالش هستید،
-                    <span class="text-cyan-300">از همین‌جا شروع می‌شود.</span>
+                <h1 class="mt-3 text-2xl sm:text-3xl lg:text-[38px] leading-relaxed font-DanaDemiBold text-gray-900 dark:text-white">
+                    از کجا شروع کنیم؟
                 </h1>
 
-                <p class="mt-4 text-sm sm:text-base leading-8 text-slate-300 max-w-xl">
-                    دسته‌بندی‌های مختلف را بررسی کنید، محصولات موردنظر خود را سریع‌تر پیدا کنید و تجربه خرید ساده‌تری داشته باشید.
+                <p class="mt-2 text-sm sm:text-base leading-8 text-gray-500 dark:text-gray-400">
+                    دسته‌بندی موردنظر خود را انتخاب کنید و محصولات فروشگاه را ببینید.
                 </p>
+            </div>
 
-                <!-- Stats -->
-                <div class="flex flex-wrap items-center gap-x-8 gap-y-4 mt-8">
+            <div class="flex items-center gap-6 sm:gap-9 border-t lg:border-t-0 lg:border-r border-gray-100 dark:border-gray-700 pt-5 lg:pt-0 lg:pr-8">
 
-                    <div>
-                        <div class="text-xl sm:text-2xl font-DanaDemiBold text-white tabular-nums">
-                            {{ total_categories|intcomma }}
-                        </div>
-                        <div class="mt-1 text-xs text-slate-400">
-                            دسته‌بندی فعال
-                        </div>
+                <div>
+                    <div class="text-xl sm:text-2xl font-DanaDemiBold text-gray-800 dark:text-white tabular-nums">
+                        {{ total_categories|intcomma }}
                     </div>
-
-                    <div class="w-px h-10 bg-white/15"></div>
-
-                    <div>
-                        <div class="text-xl sm:text-2xl font-DanaDemiBold text-white tabular-nums">
-                            {{ total_products|intcomma }}
-                        </div>
-                        <div class="mt-1 text-xs text-slate-400">
-                            محصول موجود در فروشگاه
-                        </div>
+                    <div class="mt-1 text-xs text-gray-400">
+                        دسته‌بندی فعال
                     </div>
+                </div>
 
+                <div class="w-px h-9 bg-gray-200 dark:bg-gray-700"></div>
+
+                <div>
+                    <div class="text-xl sm:text-2xl font-DanaDemiBold text-gray-800 dark:text-white tabular-nums">
+                        {{ total_products|intcomma }}
+                    </div>
+                    <div class="mt-1 text-xs text-gray-400">
+                        محصول موجود
+                    </div>
                 </div>
 
             </div>
+
         </div>
     </section>
 
     <!-- Search -->
-    <section class="mt-8">
+    <section class="mt-8 sm:mt-10">
+        <div class="shop-search flex items-center gap-3 h-14 sm:h-16 px-4 sm:px-5 rounded-2xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-[#19232b] transition-all">
 
-        <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
-
-            <div>
-                <h2 class="text-lg sm:text-xl font-DanaDemiBold text-gray-800 dark:text-gray-100">
-                    دنبال چه چیزی هستید؟
-                </h2>
-
-                <p class="mt-1.5 text-xs sm:text-sm text-gray-400 dark:text-gray-500">
-                    نام دسته‌بندی یا محصول موردنظر خود را جست‌وجو کنید.
-                </p>
-            </div>
-
-            <div class="text-xs text-gray-400 dark:text-gray-500">
-                جست‌وجو در دسته‌بندی‌های فروشگاه
-            </div>
-
-        </div>
-
-        <div class="relative mt-4">
-
-            <div class="absolute inset-y-0 right-0 flex items-center pr-4 pointer-events-none text-gray-400">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <circle cx="11" cy="11" r="7" stroke-width="1.7"/>
-                    <path stroke-linecap="round" stroke-width="1.7" d="m16 16 4 4"/>
-                </svg>
-            </div>
+            <svg class="w-5 h-5 shrink-0 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="11" cy="11" r="7" stroke-width="1.7"/>
+                <path stroke-linecap="round" stroke-width="1.7" d="m16 16 4 4"/>
+            </svg>
 
             <input
                 id="shop-category-search"
                 type="search"
                 autocomplete="off"
-                placeholder="مثلاً نام دسته‌بندی یا محصول..."
-                class="w-full h-14 pr-12 pl-12 rounded-2xl bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-sm text-gray-800 dark:text-gray-100 placeholder:text-gray-400 outline-none focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10 transition-all"
+                aria-label="جست‌وجوی دسته‌بندی"
+                placeholder="نام دسته‌بندی یا محصول را جست‌وجو کنید..."
+                class="flex-1 min-w-0 h-full bg-transparent outline-none border-0 text-sm text-gray-800 dark:text-gray-100 placeholder:text-gray-400"
             >
 
             <button
                 id="shop-search-clear"
                 type="button"
                 aria-label="پاک کردن جست‌وجو"
-                class="hidden absolute left-4 top-1/2 -translate-y-1/2 w-8 h-8 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-400 items-center justify-center transition-colors"
+                hidden
+                class="w-9 h-9 shrink-0 rounded-xl items-center justify-center text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
             >
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m6 6 12 12M18 6 6 18"/>
+                    <path stroke-linecap="round" stroke-width="2" d="m6 6 12 12M18 6 6 18"/>
                 </svg>
             </button>
-
         </div>
 
-        <p id="shop-search-result" class="hidden mt-3 text-xs text-gray-400 dark:text-gray-500"></p>
-
+        <div class="flex items-center justify-between mt-3 gap-3">
+            <p id="shop-search-result" class="text-xs text-gray-400 dark:text-gray-500" aria-live="polite">
+                برای پیدا کردن سریع‌تر محصولات، جست‌وجو کنید.
+            </p>
+            <span class="hidden sm:block text-[11px] text-gray-400">
+                جست‌وجوی سریع
+            </span>
+        </div>
     </section>
 
     <!-- Featured Categories -->
     {% if top_categories %}
-    <section id="shop-featured" class="mt-12">
+    <section id="shop-featured" class="mt-12 sm:mt-14">
 
-        <div class="flex items-center justify-between gap-3 mb-5">
-
+        <div class="flex items-end justify-between gap-3 mb-5">
             <div>
-                <span class="text-xs text-blue-600 dark:text-blue-400 font-DanaMedium">
-                    شروع سریع
+                <span class="text-[11px] text-[#668ba1] dark:text-[#a1bdce] font-DanaMedium">
+                    پیشنهاد فروشگاه
                 </span>
-
-                <h2 class="mt-1 text-lg font-DanaDemiBold text-gray-800 dark:text-gray-100">
-                    دسته‌بندی‌های محبوب
+                <h2 class="mt-1.5 text-lg sm:text-xl font-DanaDemiBold text-gray-900 dark:text-white">
+                    دسته‌بندی‌های پرطرفدار
                 </h2>
             </div>
-
-            <span class="text-xs text-gray-400 dark:text-gray-500">
-                منتخب بر اساس تعداد محصولات
+            <span class="text-[11px] text-gray-400">
+                محبوب‌ترین گروه‌ها
             </span>
-
         </div>
 
         <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-3 sm:gap-4">
@@ -163,49 +212,44 @@
 
             <a
                 href="{% url 'product:show_by_filter' slug=cat.slug %}"
-                class="shop-featured-card group min-w-0 rounded-2xl overflow-hidden bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 hover:border-blue-300 dark:hover:border-blue-500 hover:shadow-lg hover:shadow-blue-500/5 transition-all duration-300"
+                class="shop-featured-card shop-category-card group min-w-0 overflow-hidden rounded-2xl border border-gray-100 dark:border-gray-700 bg-white dark:bg-[#19232b]"
                 data-cat-title="{{ cat.title }}"
             >
 
-                <div class="relative aspect-[4/3] overflow-hidden bg-gray-50 dark:bg-gray-900">
+                <div class="shop-image relative aspect-[5/4] overflow-hidden bg-gray-50 dark:bg-[#202d37]">
 
                     {% if cat.image %}
                     <img
                         src="{{ cat.image.url }}"
                         alt="{{ cat.title }}"
                         loading="lazy"
-                        class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                        decoding="async"
+                        class="w-full h-full object-cover"
                     >
                     {% else %}
                     <div class="w-full h-full flex items-center justify-center">
-                        <span class="text-4xl font-DanaDemiBold text-gray-200 dark:text-gray-700">
+                        <span class="text-4xl font-DanaDemiBold text-gray-300 dark:text-gray-600">
                             {{ cat.title|slice:":1" }}
                         </span>
                     </div>
                     {% endif %}
 
-                    <div class="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity"></div>
-
                 </div>
 
                 <div class="p-3 sm:p-3.5">
-
-                    <h3 class="text-sm font-DanaMedium text-gray-800 dark:text-gray-100 truncate group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
+                    <h3 class="text-sm font-DanaMedium text-gray-800 dark:text-gray-100 truncate group-hover:text-[#668ba1] transition-colors">
                         {{ cat.title }}
                     </h3>
 
                     <div class="flex items-center justify-between gap-2 mt-2">
-
                         <span class="text-[11px] text-gray-400 dark:text-gray-500">
                             {{ cat.active_product_count|intcomma }} محصول
                         </span>
 
-                        <svg class="w-4 h-4 text-gray-300 group-hover:text-blue-500 group-hover:-translate-x-1 transition-all" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M5 12h14m-6-6 6 6-6 6"/>
+                        <svg class="w-4 h-4 text-gray-300 group-hover:text-[#668ba1] group-hover:-translate-x-1 transition-all" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" d="M5 12h14m-6-6 6 6-6 6"/>
                         </svg>
-
                     </div>
-
                 </div>
 
             </a>
@@ -213,59 +257,55 @@
             {% endfor %}
 
         </div>
-
     </section>
     {% endif %}
 
     <!-- All Categories -->
-    <section class="mt-14">
+    <section class="mt-14 sm:mt-16">
 
-        <div class="flex items-center justify-between gap-3 mb-6">
-
+        <div class="flex items-end justify-between gap-3 mb-5 sm:mb-6">
             <div>
-                <span class="text-xs text-blue-600 dark:text-blue-400 font-DanaMedium">
-                    مرور کامل فروشگاه
+                <span class="text-[11px] text-[#668ba1] dark:text-[#a1bdce] font-DanaMedium">
+                    همه محصولات در یک نگاه
                 </span>
-
-                <h2 class="mt-1 text-lg sm:text-xl font-DanaDemiBold text-gray-800 dark:text-gray-100">
-                    همه دسته‌بندی‌ها
+                <h2 class="mt-1.5 text-lg sm:text-xl font-DanaDemiBold text-gray-900 dark:text-white">
+                    دسته‌بندی محصولات
                 </h2>
             </div>
 
-            <span class="px-3 py-1.5 rounded-lg bg-gray-100 dark:bg-gray-800 text-xs text-gray-500 dark:text-gray-400">
+            <span class="text-xs text-gray-400 tabular-nums">
                 {{ total_categories|intcomma }} دسته
             </span>
-
         </div>
 
-        <div id="shop-groups" class="space-y-4">
+        <div id="shop-groups" class="space-y-3">
 
             {% for root in roots %}
 
             <article
-                class="shop-group overflow-hidden rounded-2xl bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 transition-all"
+                class="shop-group overflow-hidden rounded-2xl border border-gray-100 dark:border-gray-700 bg-white dark:bg-[#19232b]"
                 data-group-title="{{ root.title }}"
             >
 
-                <!-- Group Header -->
-                <div class="flex items-center justify-between gap-3 p-4 sm:px-5 sm:py-4">
+                <div class="flex items-center justify-between gap-3 p-4 sm:px-5 sm:py-5">
 
                     <a
                         href="{% url 'product:show_by_filter' slug=root.slug %}"
-                        class="flex items-center gap-3 min-w-0 group"
+                        class="flex items-center gap-3 sm:gap-4 min-w-0 group"
                     >
 
-                        <div class="w-11 h-11 shrink-0 rounded-xl overflow-hidden bg-gray-50 dark:bg-gray-900 flex items-center justify-center">
+                        <div class="w-12 h-12 sm:w-14 sm:h-14 shrink-0 rounded-xl overflow-hidden bg-gray-50 dark:bg-[#202d37] flex items-center justify-center">
 
                             {% if root.image %}
                             <img
                                 src="{{ root.image.url }}"
                                 alt="{{ root.title }}"
                                 loading="lazy"
+                                decoding="async"
                                 class="w-full h-full object-cover"
                             >
                             {% else %}
-                            <span class="text-lg font-DanaDemiBold text-gray-300 dark:text-gray-600">
+                            <span class="text-xl font-DanaDemiBold text-gray-300 dark:text-gray-600">
                                 {{ root.title|slice:":1" }}
                             </span>
                             {% endif %}
@@ -273,39 +313,35 @@
                         </div>
 
                         <div class="min-w-0">
-
-                            <h3 class="font-DanaDemiBold text-sm sm:text-base text-gray-800 dark:text-gray-100 truncate group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
+                            <h3 class="font-DanaDemiBold text-sm sm:text-base text-gray-800 dark:text-gray-100 truncate group-hover:text-[#668ba1] transition-colors">
                                 {{ root.title }}
                             </h3>
 
-                            <p class="mt-1 text-[11px] text-gray-400 dark:text-gray-500">
+                            <p class="mt-1.5 text-[11px] text-gray-400 dark:text-gray-500">
                                 {{ root.active_product_count|intcomma }} محصول
                                 {% if root.shop_children %}
                                 <span class="mx-1">·</span>
                                 {{ root.shop_children|length }} زیر دسته
                                 {% endif %}
                             </p>
-
                         </div>
 
                     </a>
 
                     <a
                         href="{% url 'product:show_by_filter' slug=root.slug %}"
-                        class="shrink-0 inline-flex items-center gap-1.5 text-xs text-blue-600 dark:text-blue-400 hover:text-blue-700 font-DanaMedium"
+                        class="shrink-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-gray-50 dark:bg-[#202d37] text-xs text-gray-600 dark:text-gray-300 hover:bg-[#edf3f6] dark:hover:bg-[#293d4b] transition-colors"
                     >
                         مشاهده
-
                         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 12h14m-6-6 6 6-6 6"/>
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" d="M5 12h14m-6-6 6 6-6 6"/>
                         </svg>
                     </a>
 
                 </div>
 
                 {% if root.shop_children %}
-
-                <div class="border-t border-gray-100 dark:border-gray-700/70 p-3 sm:p-4">
+                <div class="border-t border-gray-100 dark:border-gray-700/80 px-4 sm:px-5 py-3.5 sm:py-4">
 
                     <div class="flex flex-wrap gap-2">
 
@@ -313,16 +349,16 @@
 
                         <a
                             href="{% url 'product:show_by_filter' slug=child.slug %}"
-                            class="shop-child-chip inline-flex items-center gap-2 max-w-full px-3 py-2 rounded-xl bg-gray-50 dark:bg-gray-900/60 border border-transparent hover:border-blue-200 dark:hover:border-blue-800 hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-all group"
+                            class="shop-child-chip inline-flex items-center gap-2 max-w-full px-3 py-2 rounded-lg border border-gray-100 dark:border-gray-700 bg-gray-50/70 dark:bg-[#202d37] hover:border-[#a6bfce] dark:hover:border-[#58768a] hover:bg-[#edf3f6] dark:hover:bg-[#293d4b] transition-all group"
                             data-cat-title="{{ child.title }}"
                         >
 
-                            <span class="text-xs sm:text-sm text-gray-600 dark:text-gray-300 group-hover:text-blue-600 dark:group-hover:text-blue-400 truncate">
+                            <span class="text-xs text-gray-600 dark:text-gray-300 group-hover:text-[#527b94] dark:group-hover:text-[#b4cfdf] truncate">
                                 {{ child.title }}
                             </span>
 
-                            <span class="shrink-0 text-[10px] text-gray-400 dark:text-gray-500 tabular-nums">
-                                {{ child.active_product_count }}
+                            <span class="shrink-0 text-[10px] text-gray-400 tabular-nums">
+                                {{ child.active_product_count|intcomma }}
                             </span>
 
                         </a>
@@ -332,7 +368,6 @@
                     </div>
 
                 </div>
-
                 {% endif %}
 
             </article>
@@ -343,25 +378,26 @@
             {% for grp in orphan_groups %}
 
             <article
-                class="shop-group overflow-hidden rounded-2xl bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 transition-all"
+                class="shop-group overflow-hidden rounded-2xl border border-gray-100 dark:border-gray-700 bg-white dark:bg-[#19232b]"
                 data-group-title="{{ grp.title }}"
             >
 
-                <div class="flex items-center justify-between gap-3 p-4 sm:px-5 sm:py-4">
+                <div class="flex items-center justify-between gap-3 p-4 sm:px-5 sm:py-5">
 
-                    <div class="flex items-center gap-3 min-w-0">
+                    <div class="flex items-center gap-3 sm:gap-4 min-w-0">
 
-                        <div class="w-11 h-11 shrink-0 rounded-xl overflow-hidden bg-gray-50 dark:bg-gray-900 flex items-center justify-center">
+                        <div class="w-12 h-12 sm:w-14 sm:h-14 shrink-0 rounded-xl overflow-hidden bg-gray-50 dark:bg-[#202d37] flex items-center justify-center">
 
                             {% if grp.image %}
                             <img
                                 src="{{ grp.image.url }}"
                                 alt="{{ grp.title }}"
                                 loading="lazy"
+                                decoding="async"
                                 class="w-full h-full object-cover"
                             >
                             {% else %}
-                            <span class="text-lg font-DanaDemiBold text-gray-300 dark:text-gray-600">
+                            <span class="text-xl font-DanaDemiBold text-gray-300 dark:text-gray-600">
                                 {{ grp.title|slice:":1" }}
                             </span>
                             {% endif %}
@@ -373,7 +409,7 @@
                             {% if grp.slug %}
                             <a
                                 href="{% url 'product:show_by_filter' slug=grp.slug %}"
-                                class="font-DanaDemiBold text-sm sm:text-base text-gray-800 dark:text-gray-100 hover:text-blue-600 dark:hover:text-blue-400 truncate block"
+                                class="font-DanaDemiBold text-sm sm:text-base text-gray-800 dark:text-gray-100 hover:text-[#668ba1] truncate block transition-colors"
                             >
                                 {{ grp.title }}
                             </a>
@@ -383,7 +419,7 @@
                             </h3>
                             {% endif %}
 
-                            <p class="mt-1 text-[11px] text-gray-400 dark:text-gray-500">
+                            <p class="mt-1.5 text-[11px] text-gray-400 dark:text-gray-500">
                                 {{ grp.total|intcomma }} محصول در زیر دسته‌ها
                                 <span class="mx-1">·</span>
                                 {{ grp.children|length }} دسته
@@ -396,7 +432,7 @@
                     {% if grp.slug %}
                     <a
                         href="{% url 'product:show_by_filter' slug=grp.slug %}"
-                        class="shrink-0 text-xs text-blue-600 dark:text-blue-400 hover:underline"
+                        class="shrink-0 text-xs text-[#668ba1] dark:text-[#a1bdce] hover:underline"
                     >
                         مشاهده
                     </a>
@@ -404,24 +440,23 @@
 
                 </div>
 
-                <div class="border-t border-gray-100 dark:border-gray-700/70 p-3 sm:p-4">
-
+                <div class="border-t border-gray-100 dark:border-gray-700/80 px-4 sm:px-5 py-3.5 sm:py-4">
                     <div class="flex flex-wrap gap-2">
 
                         {% for child in grp.children %}
 
                         <a
                             href="{% url 'product:show_by_filter' slug=child.slug %}"
-                            class="shop-child-chip inline-flex items-center gap-2 max-w-full px-3 py-2 rounded-xl bg-gray-50 dark:bg-gray-900/60 border border-transparent hover:border-blue-200 dark:hover:border-blue-800 hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-all group"
+                            class="shop-child-chip inline-flex items-center gap-2 max-w-full px-3 py-2 rounded-lg border border-gray-100 dark:border-gray-700 bg-gray-50/70 dark:bg-[#202d37] hover:border-[#a6bfce] dark:hover:border-[#58768a] hover:bg-[#edf3f6] dark:hover:bg-[#293d4b] transition-all group"
                             data-cat-title="{{ child.title }}"
                         >
 
-                            <span class="text-xs sm:text-sm text-gray-600 dark:text-gray-300 group-hover:text-blue-600 dark:group-hover:text-blue-400 truncate">
+                            <span class="text-xs text-gray-600 dark:text-gray-300 group-hover:text-[#527b94] dark:group-hover:text-[#b4cfdf] truncate">
                                 {{ child.title }}
                             </span>
 
-                            <span class="shrink-0 text-[10px] text-gray-400 dark:text-gray-500 tabular-nums">
-                                {{ child.active_product_count }}
+                            <span class="shrink-0 text-[10px] text-gray-400 tabular-nums">
+                                {{ child.active_product_count|intcomma }}
                             </span>
 
                         </a>
@@ -429,7 +464,6 @@
                         {% endfor %}
 
                     </div>
-
                 </div>
 
             </article>
@@ -439,29 +473,31 @@
         </div>
 
         <!-- Empty State -->
-        <div id="shop-no-result" class="hidden mt-8 py-14 px-5 text-center rounded-2xl border border-dashed border-gray-200 dark:border-gray-700">
+        <div
+            id="shop-no-result"
+            class="shop-empty mt-8 py-16 px-5 text-center rounded-2xl border border-dashed border-gray-200 dark:border-gray-700"
+            hidden
+        >
 
             <div class="mx-auto w-14 h-14 rounded-2xl bg-gray-100 dark:bg-gray-800 flex items-center justify-center text-gray-400">
-
-                <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <circle cx="11" cy="11" r="7" stroke-width="1.5"/>
                     <path stroke-linecap="round" stroke-width="1.5" d="m16 16 4 4"/>
                 </svg>
-
             </div>
 
-            <h3 class="mt-4 text-base font-DanaDemiBold text-gray-700 dark:text-gray-200">
-                دسته‌بندی موردنظر پیدا نشد
+            <h3 class="mt-4 text-base font-DanaDemiBold text-gray-800 dark:text-gray-200">
+                نتیجه‌ای پیدا نشد
             </h3>
 
-            <p class="mt-2 text-sm text-gray-400 dark:text-gray-500">
-                عبارت دیگری را امتحان کنید یا جست‌وجو را پاک کنید.
+            <p class="mt-2 text-sm text-gray-400">
+                دسته‌بندی دیگری را جست‌وجو کنید.
             </p>
 
             <button
                 id="shop-empty-clear"
                 type="button"
-                class="mt-5 px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs transition-colors"
+                class="mt-5 px-5 py-2.5 rounded-xl bg-[#527b94] hover:bg-[#42677e] text-white text-xs transition-colors"
             >
                 نمایش همه دسته‌بندی‌ها
             </button>
@@ -482,25 +518,29 @@
     var noResult = document.getElementById('shop-no-result');
     var resultText = document.getElementById('shop-search-result');
     var featuredSection = document.getElementById('shop-featured');
+
+    if (!input) return;
+
     var featuredCards = Array.from(
         document.querySelectorAll('.shop-featured-card[data-cat-title]')
     );
+
     var groups = Array.from(
         document.querySelectorAll('.shop-group')
     );
-
-    if (!input) return;
 
     function normalize(value) {
         return (value || '')
             .toString()
             .trim()
             .toLowerCase()
-            .replace(/ي/g, 'ی')
+            .replace(/[يى]/g, 'ی')
             .replace(/ك/g, 'ک')
-            .replace(/ۀ/g, 'ه')
-            .replace(/ة/g, 'ه')
-            .replace(/[\u200c\u200f\u200e]/g, ' ')
+            .replace(/[ۀة]/g, 'ه')
+            .replace(/أ|إ|ٱ/g, 'ا')
+            .replace(/ؤ/g, 'و')
+            .replace(/ئ/g, 'ی')
+            .replace(/[\u200c\u200f\u200e\u0640]/g, ' ')
             .replace(/\s+/g, ' ');
     }
 
@@ -508,16 +548,13 @@
         var query = normalize(input.value);
         var visibleCards = 0;
         var visibleGroups = 0;
-        var visibleChildren = 0;
+        var matchedChildren = 0;
 
         featuredCards.forEach(function (card) {
-            var title = normalize(
-                card.getAttribute('data-cat-title')
-            );
-
+            var title = normalize(card.getAttribute('data-cat-title'));
             var match = !query || title.includes(query);
 
-            card.style.display = match ? '' : 'none';
+            card.hidden = !match;
 
             if (match) visibleCards++;
         });
@@ -536,52 +573,47 @@
             var childMatch = false;
 
             chips.forEach(function (chip) {
-                var title = normalize(
-                    chip.getAttribute('data-cat-title')
-                );
+                var title = normalize(chip.getAttribute('data-cat-title'));
 
                 var match = !query || groupMatch || title.includes(query);
 
-                chip.style.display = match ? '' : 'none';
+                chip.hidden = !match;
 
-                if (match) {
+                if (match && query && !groupMatch) {
                     childMatch = true;
-                    if (query) visibleChildren++;
+                    matchedChildren++;
                 }
             });
 
             var showGroup = !query || groupMatch || childMatch;
 
-            group.style.display = showGroup ? '' : 'none';
+            group.hidden = !showGroup;
 
             if (showGroup) visibleGroups++;
         });
 
         if (featuredSection) {
-            featuredSection.style.display =
-                featuredCards.length && visibleCards ? '' : 'none';
+            featuredSection.hidden = !!query && visibleCards === 0;
         }
 
         var hasResult = visibleCards > 0 || visibleGroups > 0;
 
-        noResult.classList.toggle(
-            'hidden',
-            !query || hasResult
-        );
+        noResult.hidden = !query || hasResult;
 
         if (resultText) {
-            resultText.classList.toggle('hidden', !query);
-
-            if (query) {
+            if (!query) {
                 resultText.textContent =
-                    visibleCards + visibleGroups +
+                    'برای پیدا کردن سریع‌تر محصولات، جست‌وجو کنید.';
+            } else {
+                resultText.textContent =
+                    (visibleCards + visibleGroups) +
                     ' بخش مرتبط با جست‌وجوی شما پیدا شد.';
             }
         }
 
         if (clearButton) {
-            clearButton.classList.toggle('hidden', !query);
-            clearButton.classList.toggle('flex', !!query);
+            clearButton.hidden = !query;
+            clearButton.style.display = query ? 'flex' : 'none';
         }
     }
 
