@@ -78,111 +78,172 @@ def law(request):
     return render(request,'main_app/law.html')
 
 
-def shop(request):
-    """Shop page: show categories that have products."""
-    from django.db.models import Count, Q
-    from apps.product.models import Category
 
+from django.db.models import Count, Q
+from django.shortcuts import render
+
+from apps.product.models import Category, Product
+
+
+def shop(request):
     categories_qs = (
-        Category.objects.filter(isActive=True)
+        Category.objects
+        .filter(isActive=True)
         .annotate(
             active_product_count=Count(
-                'products',
+                "products",
                 filter=Q(products__isActive=True),
                 distinct=True,
             )
         )
         .filter(active_product_count__gt=0)
-        .select_related('parent')
-        .order_by('-active_product_count', 'title')
+        .select_related("parent")
+        .order_by("-active_product_count", "title")
     )
 
-    top_categories = list(categories_qs[:12])
+    all_categories = list(categories_qs)
 
-    all_cats = list(categories_qs)
-    by_id = {c.id: c for c in all_cats}
+    category_map = {category.id: category for category in all_categories}
     children_map = {}
-    for c in all_cats:
-        children_map.setdefault(c.parent_id, []).append(c)
 
-    def collect_descendants(parent_id, _seen=None):
-        # flatten all descendants so deep trees remain discoverable
-        if _seen is None:
-            _seen = set()
+    for category in all_categories:
+        children_map.setdefault(category.parent_id, []).append(category)
+
+    def collect_descendants(parent_id):
         result = []
-        for child in children_map.get(parent_id, []):
-            if child.id in _seen:
+        seen = set()
+        stack = list(reversed(children_map.get(parent_id, [])))
+
+        while stack:
+            category = stack.pop()
+
+            if category.id in seen:
                 continue
-            _seen.add(child.id)
-            result.append(child)
-            result.extend(collect_descendants(child.id, _seen))
+
+            seen.add(category.id)
+            result.append(category)
+
+            children = children_map.get(category.id, [])
+            stack.extend(reversed(children))
+
         return result
 
     roots = list(children_map.get(None, []))
 
-    # Orphan heads: categories whose parent is not in the active-with-products set
     orphan_buckets = {}
-    for c in all_cats:
-        if c.parent_id is not None and c.parent_id not in by_id:
-            orphan_buckets.setdefault(c.parent_id, []).append(c)
+
+    for category in all_categories:
+        if (
+            category.parent_id is not None
+            and category.parent_id not in category_map
+        ):
+            orphan_buckets.setdefault(
+                category.parent_id, []
+            ).append(category)
 
     orphan_groups = []
+
     if orphan_buckets:
-        from apps.product.models import Category as Cat
-        parent_map = {p.id: p for p in Cat.objects.filter(id__in=set(orphan_buckets.keys()))}
-        for pid, items in orphan_buckets.items():
-            par = parent_map.get(pid)
-            flat = []
-            seen_local = set()
-            for it in items:
-                if it.id in seen_local:
-                    continue
-                seen_local.add(it.id)
-                flat.append(it)
-                for d in collect_descendants(it.id):
-                    if d.id in seen_local:
+        parent_ids = set(orphan_buckets.keys())
+
+        parents = Category.objects.filter(id__in=parent_ids).only(
+            "id",
+            "title",
+            "slug",
+            "image",
+        )
+
+        parent_map = {parent.id: parent for parent in parents}
+
+        for parent_id, items in orphan_buckets.items():
+            parent = parent_map.get(parent_id)
+
+            flattened = []
+            seen = set()
+
+            for item in items:
+                if item.id not in seen:
+                    seen.add(item.id)
+                    flattened.append(item)
+
+                for descendant in collect_descendants(item.id):
+                    if descendant.id in seen:
                         continue
-                    seen_local.add(d.id)
-                    flat.append(d)
+
+                    seen.add(descendant.id)
+                    flattened.append(descendant)
+
+            flattened.sort(
+                key=lambda item: (
+                    -item.active_product_count,
+                    item.title,
+                )
+            )
+
             orphan_groups.append({
-                'title': par.title if par else '???? ????‌????‌??',
-                'slug': par.slug if par else '',
-                'image': par.image if par else None,
-                'children': sorted(flat, key=lambda x: (-x.active_product_count, x.title)),
-                'total': sum(i.active_product_count for i in flat),
+                "title": parent.title if parent else "سایر دسته‌بندی‌ها",
+                "slug": parent.slug if parent else "",
+                "image": parent.image if parent else None,
+                "children": flattened,
+                "total": sum(
+                    item.active_product_count
+                    for item in flattened
+                ),
             })
-        orphan_groups.sort(key=lambda x: (-x['total'], x['title']))
 
-    for r in roots:
-        desc = collect_descendants(r.id)
-        # unique
-        seen_local = set()
-        uniq = []
-        for it in desc:
-            if it.id in seen_local:
-                continue
-            seen_local.add(it.id)
-            uniq.append(it)
-        r.shop_children = sorted(uniq, key=lambda x: (-x.active_product_count, x.title))
+    for root in roots:
+        descendants = collect_descendants(root.id)
 
-    roots.sort(key=lambda x: (-x.active_product_count, x.title))
+        root.shop_children = sorted(
+            descendants,
+            key=lambda item: (
+                -item.active_product_count,
+                item.title,
+            ),
+        )
 
-    total_categories = len(all_cats)
-    # unique active products across these categories
-    from apps.product.models import Product
-    total_products = Product.objects.filter(isActive=True, category__in=all_cats).distinct().count()
+    roots.sort(
+        key=lambda item: (
+            -item.active_product_count,
+            item.title,
+        )
+    )
+
+    orphan_groups.sort(
+        key=lambda item: (
+            -item["total"],
+            item["title"],
+        )
+    )
+
+    top_categories = all_categories[:12]
+
+    category_ids = [category.id for category in all_categories]
+
+    total_products = (
+        Product.objects.filter(
+            isActive=True,
+            category__in=category_ids,
+        )
+        .distinct()
+        .count()
+        if category_ids
+        else 0
+    )
 
     context = {
-        'top_categories': top_categories,
-        'roots': roots,
-        'orphan_groups': orphan_groups,
-        'total_categories': total_categories,
-        'total_products': total_products,
-        'media_url': sett.MEDIA_URL,
+        "top_categories": top_categories,
+        "roots": roots,
+        "orphan_groups": orphan_groups,
+        "total_categories": len(all_categories),
+        "total_products": total_products,
     }
-    return render(request, 'main_app/shop.html', context)
 
-
+    return render(
+        request,
+        "main_app/shop.html",
+        context,
+    )
 
 
 
