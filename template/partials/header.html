@@ -274,21 +274,20 @@
 
                             <span class="mobile-profile-info">
 
-                                <span class="mobile-profile-name">
-                                    {% with first_name=request.user.first_name|default:request.user.firstName %}
-                                    {% with last_name=request.user.last_name|default:request.user.lastName %}
-                                        {% if first_name or last_name %}
-                                            {{ first_name }} {{ last_name }}
-                                        {% else %}
-                                            حساب کاربری من
-                                        {% endif %}
-                                    {% endwith %}
-                                    {% endwith %}
-                                </span>
 
-                                <span class="mobile-profile-phone" dir="ltr">
-                                    {{ request.user.mobileNumber }}
-                                </span>
+                            <span class="mobile-profile-name">
+                                {% if request.user.name or request.user.family %}
+                                    {{ request.user.name|default:"" }}
+                                    {{ request.user.family|default:"" }}
+                                {% else %}
+                                    حساب کاربری من
+                                {% endif %}
+                            </span>
+
+                            <span class="mobile-profile-phone" dir="ltr">
+                                {{ request.user.mobileNumber }}
+                            </span>
+
 
                             </span>
 
