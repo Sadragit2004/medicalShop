@@ -1,609 +1,559 @@
 
-{% load humanize %}
-
-<title>فروشگاه | مشاهده دسته‌بندی محصولات</title>
-<meta name="description" content="مشاهده دسته‌بندی محصولات فروشگاه و انتخاب سریع محصولات موردنظر.">
-<meta name="robots" content="index, follow">
-<meta name="theme-color" content="#f5f7f8">
-
-
 <style>
+.shop-page {
+    --shop-bg: #f1f5f7;
+    --shop-card: #ffffff;
+    --shop-border: #e1e8ec;
+    --shop-text: #344956;
+    --shop-muted: #84949e;
+    --shop-accent: #6e91a5;
+    --shop-soft: #edf3f6;
+
+    direction: rtl;
+    width: 100%;
+    min-height: 75vh;
+    padding-bottom: 40px;
+    background: var(--shop-bg);
+    color: var(--shop-text);
+    font-family: inherit;
+    box-sizing: border-box;
+    overflow: hidden;
+}
+
+.shop-page *,
+.shop-page *::before,
+.shop-page *::after {
+    box-sizing: border-box;
+}
+
+.dark .shop-page {
+    --shop-bg: #131b20;
+    --shop-card: #19232b;
+    --shop-border: #2a3741;
+    --shop-text: #e8eef1;
+    --shop-muted: #94a2ab;
+    --shop-accent: #9bb9ca;
+    --shop-soft: #263843;
+}
+
+.shop-page a {
+    color: inherit;
+    text-decoration: none;
+}
+
+.shop-page button,
+.shop-page input {
+    font: inherit;
+}
+
+.shop-page button {
+    cursor: pointer;
+}
+
+.shop-page [hidden] {
+    display: none !important;
+}
+
+/* Header */
+
+.shop-page .shop-topbar {
+    position: relative;
+    z-index: 10;
+    background: var(--shop-card);
+    border-bottom: 1px solid var(--shop-border);
+}
+
+.shop-page .shop-mobile-inner {
+    width: 100%;
+    max-width: 1024px;
+    margin-right: auto;
+    margin-left: auto;
+    padding-right: 20px;
+    padding-left: 20px;
+}
+
+.shop-page .shop-topbar > div {
+    min-height: 68px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.shop-page h1,
+.shop-page h2,
+.shop-page h3,
+.shop-page p {
+    margin-top: 0;
+}
+
+.shop-page .shop-text {
+    color: var(--shop-text);
+}
+
+.shop-page .shop-muted {
+    color: var(--shop-muted);
+}
+
+.shop-page .shop-accent {
+    color: var(--shop-accent);
+}
+
+/* Back button */
+
+.shop-page .shop-back {
+    height: 40px;
+    padding: 0 15px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    color: var(--shop-text);
+    background: var(--shop-card);
+    border: 1px solid var(--shop-border);
+    border-radius: 12px;
+    font-size: 12px;
+    transition: .2s ease;
+}
+
+.shop-page .shop-back:hover {
+    background: var(--shop-soft);
+}
+
+.shop-page .shop-back:active {
+    transform: scale(.96);
+}
+
+/* Main content */
+
+.shop-page .shop-mobile-inner {
+    max-width: 1024px;
+    margin-right: auto;
+    margin-left: auto;
+}
+
+.shop-page .shop-mobile-inner > section:first-child {
+    padding-top: 34px;
+}
+
+.shop-page .shop-mobile-inner > section:first-child h2 {
+    margin-bottom: 10px;
+    font-size: 19px;
+    font-weight: 700;
+}
+
+.shop-page .shop-mobile-inner > section:first-child p {
+    margin-bottom: 0;
+    font-size: 13px;
+    line-height: 2;
+}
+
+/* Search */
+
+.shop-page .shop-search {
+    width: 100%;
+    height: 54px;
+    padding: 0 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: var(--shop-card);
+    border: 1px solid var(--shop-border);
+    border-radius: 15px;
+    transition: .2s ease;
+}
+
+.shop-page .shop-search:focus-within {
+    border-color: var(--shop-accent);
+    box-shadow: 0 0 0 4px rgba(110,145,165,.12);
+}
+
+.shop-page .shop-search svg {
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
+}
+
+.shop-page .shop-search input {
+    width: 100%;
+    min-width: 0;
+    height: 100%;
+    padding: 0;
+    outline: none;
+    border: 0;
+    background: transparent;
+    color: var(--shop-text);
+    font-size: 13px;
+}
+
+.shop-page .shop-search input::placeholder {
+    color: var(--shop-muted);
+}
+
+.shop-page .shop-search input:focus {
+    outline: none;
+    box-shadow: none;
+}
+
+.shop-page .shop-search-clear {
+    width: 32px;
+    height: 32px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 0;
+    border-radius: 9px;
+    background: var(--shop-soft);
+    color: var(--shop-muted);
+}
+
+/* Featured categories */
+
+.shop-page #shop-featured {
+    margin-top: 32px;
+}
+
+.shop-page #shop-featured > div:first-child,
+.shop-page .shop-mobile-inner > section:last-child > div:first-child {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 15px;
+}
+
+.shop-page #shop-featured h2,
+.shop-page .shop-mobile-inner > section:last-child h2 {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.shop-page .shop-scroll {
+    display: flex;
+    gap: 12px;
+    overflow-x: auto;
+    padding-bottom: 8px;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+}
+
+.shop-page .shop-scroll::-webkit-scrollbar {
+    display: none;
+}
+
+.shop-page .shop-featured-card {
+    min-width: 160px;
+    max-width: 220px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 13px;
+    background: var(--shop-card);
+    border: 1px solid var(--shop-border);
+    border-radius: 14px;
+    transition: .2s ease;
+}
+
+.shop-page .shop-featured-card:hover {
+    border-color: var(--shop-accent);
+    background: var(--shop-soft);
+    transform: translateY(-2px);
+}
+
+/* Category icons */
+
+.shop-page .shop-featured-card > div:first-child,
+.shop-page .shop-group > div:first-child > a > div:first-child,
+.shop-page .shop-group > div:first-child > div > div:first-child {
+    width: 42px;
+    height: 42px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--shop-soft);
+    color: var(--shop-accent);
+    border-radius: 12px;
+    font-weight: 700;
+    font-size: 15px;
+}
+
+.shop-page .shop-featured-card h3 {
+    margin: 0;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.shop-page .shop-featured-card p {
+    margin: 5px 0 0;
+    font-size: 10px;
+}
+
+/* All categories */
+
+.shop-page .shop-mobile-inner > section:last-child {
+    margin-top: 38px;
+}
+
+.shop-page #shop-groups {
+    display: flex;
+    flex-direction: column;
+    gap: 13px;
+}
+
+.shop-page .shop-group {
+    width: 100%;
+    overflow: hidden;
+    background: var(--shop-card);
+    border: 1px solid var(--shop-border);
+    border-radius: 17px;
+    transition: border-color .2s ease;
+}
+
+.shop-page .shop-group:hover {
+    border-color: var(--shop-accent);
+}
+
+.shop-page .shop-group > div:first-child {
+    min-height: 76px;
+    padding: 15px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.shop-page .shop-group > div:first-child > a:first-child,
+.shop-page .shop-group > div:first-child > div:first-child {
+    min-width: 0;
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.shop-page .shop-group h3 {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.shop-page .shop-group p {
+    margin: 6px 0 0;
+    font-size: 10px;
+}
+
+.shop-page .shop-group > div:first-child > a:last-child {
+    width: 38px;
+    height: 38px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--shop-muted);
+    background: var(--shop-bg);
+    border-radius: 11px;
+    transition: .2s ease;
+}
+
+.shop-page .shop-group > div:first-child > a:last-child:hover {
+    color: var(--shop-accent);
+    background: var(--shop-soft);
+}
+
+.shop-page .shop-group > div:last-child {
+    padding: 0 15px 15px;
+}
+
+.shop-page .shop-group > div:last-child > div {
+    padding-top: 13px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    border-top: 1px solid var(--shop-border);
+}
+
+/* Child categories */
+
+.shop-page .shop-child-chip {
+    max-width: 100%;
+    min-height: 36px;
+    padding: 8px 11px;
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    background: var(--shop-bg);
+    border: 1px solid var(--shop-border);
+    border-radius: 9px;
+    transition: .18s ease;
+}
+
+.shop-page .shop-child-chip:hover {
+    background: var(--shop-soft);
+    border-color: var(--shop-accent);
+}
+
+.shop-page .shop-child-chip:active {
+    transform: scale(.97);
+}
+
+.shop-page .shop-child-chip span:first-child {
+    font-size: 11px;
+}
+
+.shop-page .shop-child-chip span:last-child {
+    font-size: 10px;
+    color: var(--shop-muted);
+}
+
+/* Empty result */
+
+.shop-page #shop-no-result {
+    margin-top: 20px;
+    padding: 32px 18px;
+    text-align: center;
+    background: var(--shop-card);
+    border: 1px solid var(--shop-border);
+    border-radius: 17px;
+}
+
+.shop-page #shop-no-result > div {
+    width: 50px;
+    height: 50px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--shop-muted);
+    background: var(--shop-soft);
+    border-radius: 14px;
+}
+
+.shop-page #shop-no-result h3 {
+    margin: 15px 0 8px;
+    font-size: 14px;
+}
+
+.shop-page #shop-no-result p {
+    margin: 0;
+    font-size: 12px;
+}
+
+.shop-page #shop-empty-clear {
+    margin-top: 18px;
+    padding: 8px 12px;
+    color: var(--shop-accent);
+    background: transparent;
+    border: 0;
+    font-size: 12px;
+}
+
+/* Mobile app experience */
+
+@media (max-width: 640px) {
     .shop-page {
-        --shop-bg: #f5f7f8;
-        --shop-card: #ffffff;
-        --shop-border: #e9edf0;
-        --shop-text: #273640;
-        --shop-muted: #87949d;
-        --shop-accent: #668ba1;
-        background: var(--shop-bg);
-        color: var(--shop-text);
-        min-height: 75vh;
-        padding-bottom: calc(36px + env(safe-area-inset-bottom));
+        width: calc(100% + 32px);
+        margin-right: -16px;
+        margin-left: -16px;
+        min-height: calc(100dvh - 60px);
+        padding-bottom: calc(45px + env(safe-area-inset-bottom));
+        border-radius: 0;
     }
 
-    .dark .shop-page {
-        --shop-bg: #131b20;
-        --shop-card: #19232b;
-        --shop-border: #2a3741;
-        --shop-text: #e8eef1;
-        --shop-muted: #94a2ab;
-        --shop-accent: #9bb9ca;
-    }
-
-    .shop-page .shop-surface {
+    .shop-page .shop-topbar {
+        position: sticky;
+        top: 0;
+        z-index: 30;
+        padding-top: env(safe-area-inset-top);
         background: var(--shop-card);
-        border: 1px solid var(--shop-border);
     }
 
-    .shop-page .shop-muted {
-        color: var(--shop-muted);
+    .shop-page .shop-topbar > div {
+        min-height: 60px;
     }
 
-    .shop-page .shop-text {
-        color: var(--shop-text);
+    .shop-page .shop-mobile-inner {
+        padding-right: 16px;
+        padding-left: 16px;
     }
 
-    .shop-page .shop-accent {
-        color: var(--shop-accent);
+    .shop-page .shop-mobile-inner > section:first-child {
+        padding-top: 25px;
     }
 
-    .shop-page .shop-group,
-    .shop-page .shop-child-chip,
+    .shop-page .shop-mobile-inner > section:first-child h2 {
+        font-size: 17px;
+    }
+
+    .shop-page .shop-mobile-inner > section:first-child p {
+        font-size: 12px;
+    }
+
+    .shop-page .shop-search {
+        height: 50px;
+        border-radius: 13px;
+    }
+
+    .shop-page #shop-featured {
+        margin-top: 26px;
+    }
+
     .shop-page .shop-featured-card {
-        transition: background .18s ease, border-color .18s ease, transform .18s ease;
+        min-width: 150px;
     }
 
-    .shop-page .shop-group:hover {
-        border-color: #cbd9e1;
+    .shop-page .shop-mobile-inner > section:last-child {
+        margin-top: 29px;
     }
 
-    .dark .shop-page .shop-group:hover {
-        border-color: #526d7d;
+    .shop-page .shop-group {
+        border-radius: 15px;
     }
 
-    .shop-page .shop-child-chip:hover,
-    .shop-page .shop-featured-card:hover {
-        background: rgba(102,139,161,.09);
-        border-color: rgba(102,139,161,.35);
+    .shop-page .shop-group > div:first-child {
+        min-height: 70px;
+        padding: 12px;
     }
 
-    .shop-page [hidden] {
-        display: none !important;
+    .shop-page .shop-group > div:last-child {
+        padding: 0 12px 13px;
     }
 
-    .shop-page .shop-search:focus-within {
-        border-color: var(--shop-accent);
-        box-shadow: 0 0 0 3px rgba(102,139,161,.12);
+    .shop-page .shop-child-chip {
+        min-height: 35px;
+        padding: 7px 9px;
     }
 
-    .shop-page .shop-back:active {
-        transform: scale(.95);
+    .shop-page .shop-back {
+        height: 37px;
+        padding: 0 12px;
+    }
+}
+
+/* Desktop */
+
+@media (min-width: 768px) {
+    .shop-page {
+        border-radius: 20px 20px 0 0;
     }
 
-    .shop-page .shop-child-chip:active {
-        transform: scale(.97);
+    .shop-page .shop-mobile-inner {
+        padding-right: 24px;
+        padding-left: 24px;
     }
+}
 
-    .shop-page .shop-scroll {
-        scrollbar-width: none;
-        -webkit-overflow-scrolling: touch;
+/* Accessibility */
+
+@media (prefers-reduced-motion: reduce) {
+    .shop-page *,
+    .shop-page *::before,
+    .shop-page *::after {
+        transition-duration: .01ms !important;
+        animation-duration: .01ms !important;
     }
-
-    .shop-page .shop-scroll::-webkit-scrollbar {
-        display: none;
-    }
-
-    @media (min-width: 768px) {
-        .shop-page {
-            border-radius: 20px 20px 0 0;
-        }
-    }
-
-    @media (max-width: 640px) {
-        .shop-page {
-            margin-left: -1rem;
-            margin-right: -1rem;
-            min-height: calc(100dvh - 70px);
-            padding-bottom: calc(40px + env(safe-area-inset-bottom));
-        }
-
-        .shop-page .shop-mobile-inner {
-            padding-left: 16px;
-            padding-right: 16px;
-        }
-
-        .shop-page .shop-topbar {
-            position: sticky;
-            top: 0;
-            z-index: 30;
-            padding-top: max(10px, env(safe-area-inset-top));
-            background: var(--shop-card);
-            border-bottom: 1px solid var(--shop-border);
-        }
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-        .shop-page * {
-            transition-duration: .01ms !important;
-        }
-    }
+}
 </style>
-
-<main class="shop-page">
-
-    <!-- App Header -->
-    <header class="shop-topbar">
-        <div class="shop-mobile-inner max-w-5xl mx-auto px-4 h-[64px] flex items-center justify-between">
-
-            <h1 class="shop-text text-lg sm:text-xl font-DanaDemiBold">
-                فروشگاه
-            </h1>
-
-            <button
-                type="button"
-                id="shop-back"
-                class="shop-back flex items-center justify-center gap-2 h-10 px-3.5 rounded-xl border border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 transition-all"
-                aria-label="بازگشت به صفحه قبل"
-            >
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path d="M15 18l-6-6 6-6" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-                </svg>
-                <span class="text-xs font-DanaMedium">بازگشت</span>
-            </button>
-
-        </div>
-    </header>
-
-    <div class="shop-mobile-inner max-w-5xl mx-auto px-4">
-
-        <!-- Intro -->
-        <section class="pt-7 sm:pt-10">
-
-            <h2 class="shop-text text-base sm:text-lg font-DanaDemiBold">
-                چه چیزی نیاز دارید؟
-            </h2>
-
-            <p class="shop-muted mt-2 text-xs sm:text-sm leading-7">
-                دسته‌بندی موردنظر خود را انتخاب کنید.
-            </p>
-
-        </section>
-
-        <!-- Search -->
-        <section class="mt-5">
-
-            <div class="shop-search shop-surface flex items-center gap-3 h-[52px] px-4 rounded-2xl transition-all">
-
-                <svg class="w-5 h-5 shrink-0 shop-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <circle cx="11" cy="11" r="7" stroke-width="1.7"/>
-                    <path d="m16 16 4 4" stroke-width="1.7" stroke-linecap="round"/>
-                </svg>
-
-                <input
-                    id="shop-category-search"
-                    type="search"
-                    autocomplete="off"
-                    placeholder="جست‌وجوی دسته‌بندی..."
-                    class="flex-1 min-w-0 h-full bg-transparent border-0 outline-none text-sm shop-text placeholder:text-gray-400"
-                >
-
-                <button
-                    id="shop-search-clear"
-                    type="button"
-                    aria-label="پاک کردن جست‌وجو"
-                    hidden
-                    class="w-8 h-8 rounded-lg items-center justify-center text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700"
-                >
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path d="m6 6 12 12M18 6 6 18" stroke-width="2" stroke-linecap="round"/>
-                    </svg>
-                </button>
-
-            </div>
-
-            <p id="shop-search-result" class="shop-muted text-[11px] mt-3" aria-live="polite">
-                {{ total_categories|intcomma }} دسته‌بندی در فروشگاه
-            </p>
-
-        </section>
-
-        <!-- Featured Categories -->
-        {% if top_categories %}
-        <section id="shop-featured" class="mt-8">
-
-            <div class="flex items-center justify-between mb-4">
-                <h2 class="shop-text text-sm font-DanaDemiBold">
-                    دسته‌بندی‌های محبوب
-                </h2>
-
-                <span class="shop-muted text-[10px]">
-                    منتخب فروشگاه
-                </span>
-            </div>
-
-            <div class="shop-scroll flex gap-2.5 overflow-x-auto pb-2">
-
-                {% for cat in top_categories %}
-
-                <a
-                    href="{% url 'product:show_by_filter' slug=cat.slug %}"
-                    data-cat-title="{{ cat.title }}"
-                    class="shop-featured-card shop-surface flex items-center gap-3 shrink-0 min-w-[145px] max-w-[210px] p-3 rounded-xl"
-                >
-
-                    <div class="w-9 h-9 shrink-0 rounded-xl flex items-center justify-center bg-[#edf3f6] dark:bg-[#293d4b] text-[#668ba1] dark:text-[#a1bdce] font-DanaDemiBold">
-                        {{ cat.title|slice:":1" }}
-                    </div>
-
-                    <div class="min-w-0">
-                        <h3 class="shop-text text-xs font-DanaMedium truncate">
-                            {{ cat.title }}
-                        </h3>
-                        <p class="shop-muted text-[10px] mt-1">
-                            {{ cat.active_product_count|intcomma }} محصول
-                        </p>
-                    </div>
-
-                </a>
-
-                {% endfor %}
-
-            </div>
-
-        </section>
-        {% endif %}
-
-        <!-- All Categories -->
-        <section class="mt-9 sm:mt-11">
-
-            <div class="flex items-center justify-between mb-4">
-
-                <h2 class="shop-text text-sm font-DanaDemiBold">
-                    همه دسته‌بندی‌ها
-                </h2>
-
-                <span class="shop-muted text-[11px]">
-                    {{ total_categories|intcomma }} دسته
-                </span>
-
-            </div>
-
-            <div id="shop-groups" class="space-y-3">
-
-                {% for root in roots %}
-
-                <article
-                    class="shop-group shop-surface rounded-2xl overflow-hidden"
-                    data-group-title="{{ root.title }}"
-                >
-
-                    <div class="flex items-center justify-between gap-3 p-4">
-
-                        <a
-                            href="{% url 'product:show_by_filter' slug=root.slug %}"
-                            class="flex items-center gap-3 min-w-0 flex-1"
-                        >
-
-                            <div class="w-10 h-10 shrink-0 rounded-xl bg-[#edf3f6] dark:bg-[#293d4b] flex items-center justify-center text-[#668ba1] dark:text-[#a1bdce] font-DanaDemiBold text-base">
-                                {{ root.title|slice:":1" }}
-                            </div>
-
-                            <div class="min-w-0">
-                                <h3 class="shop-text text-sm font-DanaDemiBold truncate">
-                                    {{ root.title }}
-                                </h3>
-
-                                <p class="shop-muted text-[10px] mt-1.5">
-                                    {{ root.active_product_count|intcomma }} محصول
-                                    {% if root.shop_children %}
-                                    <span class="mx-1">·</span>
-                                    {{ root.shop_children|length }} زیر دسته
-                                    {% endif %}
-                                </p>
-                            </div>
-
-                        </a>
-
-                        <a
-                            href="{% url 'product:show_by_filter' slug=root.slug %}"
-                            aria-label="مشاهده {{ root.title }}"
-                            class="w-9 h-9 shrink-0 rounded-xl flex items-center justify-center text-gray-400 hover:text-[#668ba1] hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
-                        >
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path d="m15 18-6-6 6-6" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-                            </svg>
-                        </a>
-
-                    </div>
-
-                    {% if root.shop_children %}
-
-                    <div class="px-4 pb-4">
-
-                        <div class="border-t border-gray-100 dark:border-gray-700 pt-3 flex flex-wrap gap-2">
-
-                            {% for child in root.shop_children %}
-
-                            <a
-                                href="{% url 'product:show_by_filter' slug=child.slug %}"
-                                class="shop-child-chip flex items-center gap-2 max-w-full px-3 py-2 rounded-lg bg-gray-50 dark:bg-[#202d37] border border-transparent"
-                                data-cat-title="{{ child.title }}"
-                            >
-
-                                <span class="shop-text text-xs truncate">
-                                    {{ child.title }}
-                                </span>
-
-                                <span class="shop-muted shrink-0 text-[10px] tabular-nums">
-                                    {{ child.active_product_count|intcomma }}
-                                </span>
-
-                            </a>
-
-                            {% endfor %}
-
-                        </div>
-
-                    </div>
-
-                    {% endif %}
-
-                </article>
-
-                {% endfor %}
-
-                <!-- Orphan Groups -->
-                {% for grp in orphan_groups %}
-
-                <article
-                    class="shop-group shop-surface rounded-2xl overflow-hidden"
-                    data-group-title="{{ grp.title }}"
-                >
-
-                    <div class="flex items-center justify-between gap-3 p-4">
-
-                        <div class="flex items-center gap-3 min-w-0 flex-1">
-
-                            <div class="w-10 h-10 shrink-0 rounded-xl bg-[#edf3f6] dark:bg-[#293d4b] flex items-center justify-center text-[#668ba1] dark:text-[#a1bdce] font-DanaDemiBold text-base">
-                                {{ grp.title|slice:":1" }}
-                            </div>
-
-                            <div class="min-w-0">
-
-                                {% if grp.slug %}
-                                <a
-                                    href="{% url 'product:show_by_filter' slug=grp.slug %}"
-                                    class="shop-text text-sm font-DanaDemiBold truncate block"
-                                >
-                                    {{ grp.title }}
-                                </a>
-                                {% else %}
-                                <h3 class="shop-text text-sm font-DanaDemiBold truncate">
-                                    {{ grp.title }}
-                                </h3>
-                                {% endif %}
-
-                                <p class="shop-muted text-[10px] mt-1.5">
-                                    {{ grp.total|intcomma }} محصول
-                                    <span class="mx-1">·</span>
-                                    {{ grp.children|length }} دسته
-                                </p>
-
-                            </div>
-
-                        </div>
-
-                        {% if grp.slug %}
-                        <a
-                            href="{% url 'product:show_by_filter' slug=grp.slug %}"
-                            aria-label="مشاهده {{ grp.title }}"
-                            class="w-9 h-9 shrink-0 rounded-xl flex items-center justify-center text-gray-400 hover:text-[#668ba1] hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
-                        >
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path d="m15 18-6-6 6-6" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-                            </svg>
-                        </a>
-                        {% endif %}
-
-                    </div>
-
-                    <div class="px-4 pb-4">
-
-                        <div class="border-t border-gray-100 dark:border-gray-700 pt-3 flex flex-wrap gap-2">
-
-                            {% for child in grp.children %}
-
-                            <a
-                                href="{% url 'product:show_by_filter' slug=child.slug %}"
-                                class="shop-child-chip flex items-center gap-2 max-w-full px-3 py-2 rounded-lg bg-gray-50 dark:bg-[#202d37] border border-transparent"
-                                data-cat-title="{{ child.title }}"
-                            >
-
-                                <span class="shop-text text-xs truncate">
-                                    {{ child.title }}
-                                </span>
-
-                                <span class="shop-muted shrink-0 text-[10px] tabular-nums">
-                                    {{ child.active_product_count|intcomma }}
-                                </span>
-
-                            </a>
-
-                            {% endfor %}
-
-                        </div>
-
-                    </div>
-
-                </article>
-
-                {% endfor %}
-
-            </div>
-
-            <!-- Empty State -->
-            <div
-                id="shop-no-result"
-                class="shop-surface mt-5 rounded-2xl p-8 text-center"
-                hidden
-            >
-
-                <div class="w-12 h-12 mx-auto rounded-2xl bg-gray-100 dark:bg-gray-800 flex items-center justify-center text-gray-400">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <circle cx="11" cy="11" r="7" stroke-width="1.5"/>
-                        <path d="m16 16 4 4" stroke-width="1.5" stroke-linecap="round"/>
-                    </svg>
-                </div>
-
-                <h3 class="shop-text mt-4 text-sm font-DanaDemiBold">
-                    دسته‌بندی پیدا نشد
-                </h3>
-
-                <p class="shop-muted mt-2 text-xs">
-                    عبارت دیگری را جست‌وجو کنید.
-                </p>
-
-                <button
-                    type="button"
-                    id="shop-empty-clear"
-                    class="mt-5 text-xs font-DanaMedium shop-accent"
-                >
-                    نمایش همه دسته‌بندی‌ها
-                </button>
-
-            </div>
-
-        </section>
-
-    </div>
-
-</main>
-
-<script>
-(function () {
-    'use strict';
-
-    var input = document.getElementById('shop-category-search');
-    var clearButton = document.getElementById('shop-search-clear');
-    var emptyClearButton = document.getElementById('shop-empty-clear');
-    var noResult = document.getElementById('shop-no-result');
-    var resultText = document.getElementById('shop-search-result');
-    var featuredSection = document.getElementById('shop-featured');
-    var backButton = document.getElementById('shop-back');
-
-    if (backButton) {
-        backButton.addEventListener('click', function () {
-            if (window.history.length > 1) {
-                window.history.back();
-            } else {
-                window.location.href = '/';
-            }
-        });
-    }
-
-    if (!input) return;
-
-    var featuredCards = Array.from(
-        document.querySelectorAll('.shop-featured-card[data-cat-title]')
-    );
-
-    var groups = Array.from(
-        document.querySelectorAll('.shop-group')
-    );
-
-    function normalize(value) {
-        return (value || '')
-            .toString()
-            .trim()
-            .toLowerCase()
-            .replace(/[يى]/g, 'ی')
-            .replace(/ك/g, 'ک')
-            .replace(/[ۀة]/g, 'ه')
-            .replace(/[أإٱ]/g, 'ا')
-            .replace(/ؤ/g, 'و')
-            .replace(/ئ/g, 'ی')
-            .replace(/[\u200c\u200f\u200e\u0640]/g, ' ')
-            .replace(/\s+/g, ' ');
-    }
-
-    function applyFilter() {
-        var query = normalize(input.value);
-        var visibleCards = 0;
-        var visibleGroups = 0;
-
-        featuredCards.forEach(function (card) {
-            var title = normalize(card.getAttribute('data-cat-title'));
-            var match = !query || title.includes(query);
-
-            card.hidden = !match;
-
-            if (match) visibleCards++;
-        });
-
-        groups.forEach(function (group) {
-            var groupTitle = normalize(group.getAttribute('data-group-title'));
-            var groupMatch = !query || groupTitle.includes(query);
-
-            var chips = Array.from(
-                group.querySelectorAll('.shop-child-chip[data-cat-title]')
-            );
-
-            var childMatch = false;
-
-            chips.forEach(function (chip) {
-                var title = normalize(chip.getAttribute('data-cat-title'));
-                var match = !query || groupMatch || title.includes(query);
-
-                chip.hidden = !match;
-
-                if (match && query && !groupMatch) {
-                    childMatch = true;
-                }
-            });
-
-            var showGroup = !query || groupMatch || childMatch;
-
-            group.hidden = !showGroup;
-
-            if (showGroup) visibleGroups++;
-        });
-
-        if (featuredSection) {
-            featuredSection.hidden = !!query && visibleCards === 0;
-        }
-
-        var hasResult = visibleCards > 0 || visibleGroups > 0;
-
-        noResult.hidden = !query || hasResult;
-
-        if (resultText) {
-            resultText.textContent = query
-                ? (visibleCards + visibleGroups) + ' بخش مرتبط پیدا شد.'
-                : '{{ total_categories|intcomma }} دسته‌بندی در فروشگاه';
-        }
-
-        if (clearButton) {
-            clearButton.hidden = !query;
-            clearButton.style.display = query ? 'flex' : 'none';
-        }
-    }
-
-    function clearSearch() {
-        input.value = '';
-        applyFilter();
-        input.focus();
-    }
-
-    input.addEventListener('input', applyFilter);
-
-    if (clearButton) {
-        clearButton.addEventListener('click', clearSearch);
-    }
-
-    if (emptyClearButton) {
-        emptyClearButton.addEventListener('click', clearSearch);
-    }
-
-})();
-</script>
-
