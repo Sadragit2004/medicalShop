@@ -252,6 +252,14 @@
                             <span style='width: 20px;' id="mobile-notification-badge" class="text-xs bg-red-500 text-white px-1.5 py-0.5 rounded-full hidden">0</span>
                         </a>
                     </li>
+                    {% endif %}
+
+                    <li class="mobile-menu-item">
+                        <svg class="size-5"><use href="#shopping-bag" /></svg>
+                        <a href="/shop/" class="font-DanaMedium text-blue-600 dark:text-blue-400">فروشگاه</a>
+                    </li>
+
+                    {% if request.user.is_authenticated %}
                     <li class="mobile-menu-item">
                         <svg class="size-5"><use href="#user" /></svg>
                         <a href="/dashboard">حساب کاربری</a>
@@ -262,7 +270,6 @@
                         <a href="{% url 'user:send_mobile' %}">ورود | ثبت‌نام</a>
                     </li>
                     {% endif %}
-
 
                     <li class="mobile-menu-item">
                         <svg class="size-5"><use href="#shopping-cart" /></svg>
