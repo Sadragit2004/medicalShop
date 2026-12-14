@@ -67,7 +67,7 @@
                     {% if cat.image %}
                         <img loading="lazy" src="{{ cat.image.url }}" alt="{{ cat.title }}" class="w-full h-full object-cover">
                     {% else %}
-                        <span class="text-gray-300 dark:text-gray-600 text-lg font-DanaDemiBold">{{ cat.title|slice:":1" }}</span>
+                        <span class="text-gray-300 dark:text-gray-600 text-base font-DanaDemiBold">{{ cat.title|slice:":1" }}</span>
                     {% endif %}
                 </div>
                 <div class="min-w-0">
