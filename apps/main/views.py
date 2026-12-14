@@ -84,167 +84,112 @@ from django.shortcuts import render
 
 from apps.product.models import Category, Product
 
+from collections import defaultdict
+
+from django.shortcuts import render
+from django.urls import NoReverseMatch, reverse
+
+# مدل‌ها را از جای خودشان import کنید:
+# from .models import Category, Product
+
+# نام url صفحه‌ی لیست محصولات یک دسته را اینجا بگذارید.
+# اگر وجود نداشت، به‌صورت پیش‌فرض به ?category=<slug> می‌رود.
+CATEGORY_URL_NAME = "product:category_detail"
+
+
+def _category_url(category):
+    try:
+        return reverse(CATEGORY_URL_NAME, kwargs={"slug": category.slug})
+    except NoReverseMatch:
+        return f"/products/?category={category.slug}"
+
 
 def shop(request):
-    categories_qs = (
-        Category.objects
-        .filter(isActive=True)
-        .annotate(
-            active_product_count=Count(
-                "products",
-                filter=Q(products__isActive=True),
-                distinct=True,
-            )
-        )
-        .filter(active_product_count__gt=0)
-        .select_related("parent")
-        .order_by("-active_product_count", "title")
-    )
-
-    all_categories = list(categories_qs)
-
-    category_map = {category.id: category for category in all_categories}
-    children_map = {}
-
-    for category in all_categories:
-        children_map.setdefault(category.parent_id, []).append(category)
-
-    def collect_descendants(parent_id):
-        result = []
-        seen = set()
-        stack = list(reversed(children_map.get(parent_id, [])))
-
-        while stack:
-            category = stack.pop()
-
-            if category.id in seen:
-                continue
-
-            seen.add(category.id)
-            result.append(category)
-
-            children = children_map.get(category.id, [])
-            stack.extend(reversed(children))
-
-        return result
-
-    roots = list(children_map.get(None, []))
-
-    orphan_buckets = {}
-
-    for category in all_categories:
-        if (
-            category.parent_id is not None
-            and category.parent_id not in category_map
-        ):
-            orphan_buckets.setdefault(
-                category.parent_id, []
-            ).append(category)
-
-    orphan_groups = []
-
-    if orphan_buckets:
-        parent_ids = set(orphan_buckets.keys())
-
-        parents = Category.objects.filter(id__in=parent_ids).only(
-            "id",
-            "title",
-            "slug",
-            "image",
-        )
-
-        parent_map = {parent.id: parent for parent in parents}
-
-        for parent_id, items in orphan_buckets.items():
-            parent = parent_map.get(parent_id)
-
-            flattened = []
-            seen = set()
-
-            for item in items:
-                if item.id not in seen:
-                    seen.add(item.id)
-                    flattened.append(item)
-
-                for descendant in collect_descendants(item.id):
-                    if descendant.id in seen:
-                        continue
-
-                    seen.add(descendant.id)
-                    flattened.append(descendant)
-
-            flattened.sort(
-                key=lambda item: (
-                    -item.active_product_count,
-                    item.title,
-                )
-            )
-
-            orphan_groups.append({
-                "title": parent.title if parent else "سایر دسته‌بندی‌ها",
-                "slug": parent.slug if parent else "",
-                "image": parent.image if parent else None,
-                "children": flattened,
-                "total": sum(
-                    item.active_product_count
-                    for item in flattened
-                ),
-            })
-
-    for root in roots:
-        descendants = collect_descendants(root.id)
-
-        root.shop_children = sorted(
-            descendants,
-            key=lambda item: (
-                -item.active_product_count,
-                item.title,
-            ),
-        )
-
-    roots.sort(
-        key=lambda item: (
-            -item.active_product_count,
-            item.title,
+    # ۱) همه‌ی دسته‌های فعال (یک کوئری)
+    categories = list(
+        Category.objects.filter(isActive=True).only(
+            "id", "title", "slug", "image", "parent_id"
         )
     )
+    category_ids = {c.id for c in categories}
 
-    orphan_groups.sort(
-        key=lambda item: (
-            -item["total"],
-            item["title"],
+    # ۲) رابطه‌ی محصول ↔ دسته فقط برای محصولات فعال (یک کوئری)
+    #    به‌جای annotate/Count که فقط محصولاتِ مستقیمِ هر دسته را می‌شمرد.
+    through = Product.category.through
+    direct_products = defaultdict(set)
+    rows = through.objects.filter(
+        product__isActive=True,
+        category_id__in=category_ids,
+    ).values_list("category_id", "product_id")
+    for category_id, product_id in rows:
+        direct_products[category_id].add(product_id)
+
+    # ۳) درخت دسته‌ها. اگر والد فعال نباشد، فرزند به‌عنوان ریشه در نظر گرفته می‌شود.
+    children_map = defaultdict(list)
+    for c in categories:
+        parent_key = c.parent_id if c.parent_id in category_ids else None
+        children_map[parent_key].append(c)
+
+    # ۴) مجموعه‌ی «محصولات یکتا»ی هر دسته شامل همه‌ی زیردسته‌ها (با محافظ در برابر حلقه)
+    subtree_cache = {}
+    visiting = set()
+
+    def subtree_products(category_id):
+        if category_id in subtree_cache:
+            return subtree_cache[category_id]
+        if category_id in visiting:  # حلقه در داده‌ها
+            return set()
+        visiting.add(category_id)
+        products = set(direct_products.get(category_id, ()))
+        for child in children_map.get(category_id, ()):
+            products |= subtree_products(child.id)
+        visiting.discard(category_id)
+        subtree_cache[category_id] = products
+        return products
+
+    def sort_key(c):
+        return (-c.product_count, c.title)
+
+    for c in categories:
+        c.product_count = len(subtree_products(c.id))
+        c.url = _category_url(c)
+
+    # ۵) فقط دسته‌هایی که (مستقیم یا از طریق زیردسته) محصول دارند
+    visible = [c for c in categories if c.product_count > 0]
+    visible_ids = {c.id for c in visible}
+
+    for c in visible:
+        c.visible_children = sorted(
+            (ch for ch in children_map.get(c.id, ()) if ch.id in visible_ids),
+            key=sort_key,
         )
+
+    roots = sorted(
+        (c for c in children_map.get(None, ()) if c.id in visible_ids),
+        key=sort_key,
     )
 
-    top_categories = all_categories[:12]
+    # برای نوار نسبی «پرمحتوایی» کارت‌ها
+    max_count = max((c.product_count for c in roots), default=1)
+    for r in roots:
+        r.share = round(r.product_count / max_count * 100)
 
-    category_ids = [category.id for category in all_categories]
+    # ۶) پرمحتواترین‌ها: اولویت با دسته‌های دارای تصویر
+    ranked = sorted(visible, key=sort_key)
+    featured = [c for c in ranked if c.image][:10] or ranked[:10]
 
-    total_products = (
-        Product.objects.filter(
-            isActive=True,
-            category__in=category_ids,
-        )
-        .distinct()
-        .count()
-        if category_ids
-        else 0
-    )
+    # ۷) تعداد کل محصولات یکتا
+    all_products = set()
+    for r in roots:
+        all_products |= subtree_products(r.id)
 
     context = {
-        "top_categories": top_categories,
+        "featured": featured,
         "roots": roots,
-        "orphan_groups": orphan_groups,
-        "total_categories": len(all_categories),
-        "total_products": total_products,
+        "total_categories": len(visible),
+        "total_products": len(all_products),
     }
-
-    return render(
-        request,
-        "main_app/shop.html",
-        context,
-    )
-
+    return render(request, "main_app/shop.html", context)
 
 
 from django.http import JsonResponse
