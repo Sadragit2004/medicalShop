@@ -1,3 +1,4 @@
+
 {% load render_partial %}
 
 <header class="header">
@@ -31,18 +32,13 @@
 
                 <!-- Search Modal -->
                 <div class="search-modal hidden space-y-4">
-                    <!-- Result -->
                     <div class="search-suggestions-container hidden">
                         <span class="flex items-center text-sm gap-x-1 text-gray-600 dark:text-gray-200">
                             <p>نتیجه جستجو : <span class="font-DanaMedium hdr-theme-text search-query-display"></span></p>
                         </span>
                         <ul class="pt-4 text-gray-500 dark:text-gray-300 flex flex-col gap-y-4 child:flex-between child:cursor-pointer search-suggestions-list">
-                            <!-- نتایج با AJAX پر می‌شوند -->
                         </ul>
                     </div>
-
-                    <!-- Trend -->
-
                 </div>
 
             </div>
@@ -233,10 +229,15 @@
                 </div>
 
                 <ul class="flex flex-col gap-y-2 text-gray-800 dark:text-gray-100 mt-4">
-                    <li>
-                        <span class="open-category mobile-menu-item">
+
+                    <!-- Category -->
+                    <li class="mobile-category-wrapper">
+                        <span class="open-category mobile-menu-item mobile-menu-item--category">
                             <svg class="size-5"><use href="#squares" /></svg>
                             <a href="#">دسته بندی</a>
+                            <svg class="mobile-menu__arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M19 12H5m7 7-7-7 7-7"/>
+                            </svg>
                         </span>
 
                         <div class="category-slide">
@@ -258,37 +259,60 @@
                         <a href="{% url 'dashboard:notifications' %}">پیام‌ها
                             <span style='width: 20px;' id="mobile-notification-badge" class="text-xs bg-red-500 text-white px-1.5 py-0.5 rounded-full hidden">0</span>
                         </a>
+                        <svg class="mobile-menu__arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M19 12H5m7 7-7-7 7-7"/>
+                        </svg>
                     </li>
                     {% endif %}
 
                     <li class="mobile-menu-item">
                         <svg class="size-5"><use href="#shopping-bag" /></svg>
                         <a href="/shop/" class="font-DanaMedium text-blue-600 dark:text-blue-400">فروشگاه</a>
+                        <svg class="mobile-menu__arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M19 12H5m7 7-7-7 7-7"/>
+                        </svg>
                     </li>
 
                     {% if request.user.is_authenticated %}
                     <li class="mobile-menu-item">
                         <svg class="size-5"><use href="#user" /></svg>
                         <a href="/dashboard">حساب کاربری</a>
+                        <svg class="mobile-menu__arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M19 12H5m7 7-7-7 7-7"/>
+                        </svg>
                     </li>
                     {% else %}
                     <li class="mobile-menu-item">
                         <svg class="size-5"><use href="#user" /></svg>
                         <a href="{% url 'user:send_mobile' %}">ورود | ثبت‌نام</a>
+                        <svg class="mobile-menu__arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M19 12H5m7 7-7-7 7-7"/>
+                        </svg>
                     </li>
                     {% endif %}
 
                     <li class="mobile-menu-item">
                         <svg class="size-5"><use href="#shopping-cart" /></svg>
                         <a href="/order/cart">سبد خرید</a>
+                        <svg class="mobile-menu__arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M19 12H5m7 7-7-7 7-7"/>
+                        </svg>
                     </li>
+
                     <li class="mobile-menu-item">
                         <svg class="size-5"><use href="#check-badge" /></svg>
                         <a href="{% url 'main:about' %}">درباره ما</a>
+                        <svg class="mobile-menu__arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M19 12H5m7 7-7-7 7-7"/>
+                        </svg>
                     </li>
+
                     <li class="mobile-menu-item">
                         <svg class="size-5"><use href="#phone" /></svg>
                         <a href="/contact">تماس با ما</a>
+                        <svg class="mobile-menu__arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M19 12H5m7 7-7-7 7-7"/>
+                        </svg>
                     </li>
                 </ul>
             </div>
@@ -351,7 +375,6 @@
                         <p>نتیجه جستجو : <span class="font-DanaMedium hdr-theme-text search-query-display"></span></p>
                     </span>
                     <ul class="pt-4 text-gray-500 dark:text-gray-300 flex flex-col gap-y-4 child:flex-between child:cursor-pointer search-suggestions-list">
-                        <!-- نتایج با AJAX پر می‌شوند -->
                     </ul>
                 </div>
 
@@ -360,12 +383,11 @@
                         <svg class="size-4"><use href="#fire" /></svg>
                         <p>جستجو های پرطرفدار :</p>
                     </span>
-
                 </div>
             </div>
         </div>
 
-        <!-- Mobile Sticky Bar (بعد از اسکرول نرم میاد پایین) -->
+        <!-- Mobile Sticky Bar -->
         <div class="mobile-sticky" id="mobile-sticky" aria-hidden="true">
             <button type="button" class="mobile-sticky__btn" data-trigger=".open-menu-mobile" aria-label="منو" tabindex="-1">
                 <svg class="size-5"><use href="#bars" /></svg>
@@ -491,18 +513,16 @@
     </symbol>
 </svg>
 
-<!-- ==================== Header Scripts (تنها یک بار اجرا می‌شود) ==================== -->
+<!-- ==================== Header Scripts ==================== -->
 <script>
 (function () {
     'use strict';
 
-    // جلوگیری از اجرای چندباره در صورت رندر شدن چندباره هدر
     if (window.__HEADER_SCRIPTS_LOADED__) {
         return;
     }
     window.__HEADER_SCRIPTS_LOADED__ = true;
 
-    // ==================== URL ها ====================
     const URLS = {
         suggestions: '/search/api/search/suggestions/',
         popular: '/search/api/search/popular/',
@@ -511,7 +531,6 @@
         notifUnreadCount: '/dashboard/api/notifications/unread-count/',
     };
 
-    // ==================== Utility ====================
     function safeFetch(url) {
         return fetch(url).then(function (res) {
             if (!res.ok) throw new Error('HTTP ' + res.status);
@@ -519,7 +538,6 @@
         });
     }
 
-    // ==================== Notifications ====================
     function loadNotificationBadge() {
         {% if request.user.is_authenticated %}
         safeFetch(URLS.notifUnreadCount)
@@ -576,10 +594,6 @@
         {% endif %}
     }
 
-    // ==================== Mobile Cart Badge ====================
-    // شمارنده سبد خرید در هدر موبایل و نوار چسبان.
-    // مقدار از شمارنده‌های موجود سبد (.cart-counter و .mobile-cart-counter) خوانده و همگام می‌شود
-    // و همچنین با رویداد 'cart:updated' یا تابع window.updateMobileCartBadge(count) قابل به‌روزرسانی است.
     function initMobileCartBadge() {
         const badges = document.querySelectorAll('[data-cart-badge]');
         if (!badges.length) return;
@@ -606,7 +620,7 @@
                     badge.classList.add('is-visible');
                     if (changed) {
                         badge.classList.remove('bump');
-                        void badge.offsetWidth; // ری‌استارت انیمیشن
+                        void badge.offsetWidth;
                         badge.classList.add('bump');
                     }
                 } else {
@@ -630,10 +644,8 @@
             if (count !== lastCount) render(count);
         }
 
-        // به‌روزرسانی دستی از بیرون
         window.updateMobileCartBadge = render;
 
-        // رویداد سفارشی: window.dispatchEvent(new CustomEvent('cart:updated', { detail: { count: 3 } }))
         window.addEventListener('cart:updated', function (e) {
             const detail = e && e.detail;
             if (detail && typeof detail.count !== 'undefined') {
@@ -643,7 +655,6 @@
             }
         });
 
-        // رصد تغییر شمارنده‌های اصلی سبد
         if ('MutationObserver' in window) {
             const observer = new MutationObserver(sync);
             const targets = document.querySelectorAll('.open-cart, .bottom-navbar, .cart');
@@ -658,7 +669,6 @@
             });
         }
 
-        // پشتیبان: بررسی دوره‌ای و بعد از بارگذاری کامل
         window.addEventListener('load', function () { setTimeout(sync, 300); });
         window.addEventListener('pageshow', sync);
         document.addEventListener('visibilitychange', function () {
@@ -669,7 +679,6 @@
         render(readCount());
     }
 
-    // ==================== Popular Searches ====================
     function loadPopularSearches() {
         safeFetch(URLS.popular)
             .then(function (data) {
@@ -699,7 +708,6 @@
             });
     }
 
-    // ==================== Suggestions ====================
     function fetchSuggestions(query, index) {
         const containers = document.querySelectorAll('.search-suggestions-container');
         const lists = document.querySelectorAll('.search-suggestions-list');
@@ -740,7 +748,6 @@
                     const link = li.querySelector('a');
                     if (link) {
                         link.addEventListener('click', function () {
-                            // ثبت کلیک به صورت fire-and-forget
                             fetch(URLS.click + '?q=' + encodeURIComponent(query)).catch(function () {});
                         });
                     }
@@ -753,7 +760,6 @@
             });
     }
 
-    // ==================== Search Inputs ====================
     function initSearchInputs() {
         const searchInputs = document.querySelectorAll('.search-input');
         const debounceTimers = [];
@@ -777,14 +783,12 @@
         });
     }
 
-    // ==================== Desktop Modal ====================
     function initDesktopModal() {
         const searchBtnOpen = document.querySelector('.search-btn-open');
         const searchModal = document.querySelector('.search-modal');
 
         if (!searchBtnOpen || !searchModal) return;
 
-        // باز کردن با کلیک روی input داخل کانتینر
         const input = searchBtnOpen.querySelector('.search-input');
         if (input) {
             input.addEventListener('focus', function () {
@@ -795,12 +799,10 @@
             });
         }
 
-        // جلوگیری از بسته شدن با کلیک داخل مدال
         searchModal.addEventListener('click', function (event) {
             event.stopPropagation();
         });
 
-        // بستن با کلیک خارج
         document.addEventListener('click', function (event) {
             if (!searchModal.contains(event.target) && !searchBtnOpen.contains(event.target)) {
                 searchModal.classList.add('hidden');
@@ -808,7 +810,6 @@
         });
     }
 
-    // ==================== Mobile Modal ====================
     function initMobileModal() {
         const openBtn = document.querySelector('.open-mobile_search-modal');
         const closeBtn = document.querySelector('.close-mobile_search-modal');
@@ -816,10 +817,8 @@
 
         if (!mobileModal) return;
 
-        // آیا برای مودال یک ورودی در history ثبت کرده‌ایم؟
         let historyPushed = false;
 
-        // اگر کاربر از صفحه نتایج با دکمه بک برگشته و state قدیمی مونده، پاکش کن
         if (history.state && history.state.mobileSearchModal) {
             history.replaceState(null, '');
         }
@@ -842,7 +841,6 @@
 
         function closeModal() {
             if (historyPushed) {
-                // با back بستن؛ بقیه کار در popstate انجام می‌شود
                 history.back();
             } else {
                 hideModal();
@@ -857,7 +855,6 @@
             closeBtn.addEventListener('click', closeModal);
         }
 
-        // دکمه بک گوشی / مرورگر
         window.addEventListener('popstate', function () {
             if (historyPushed) {
                 historyPushed = false;
@@ -865,7 +862,6 @@
             }
         });
 
-        // اگر صفحه از bfcache برگشت، مودال بسته باشد
         window.addEventListener('pageshow', function (e) {
             if (e.persisted) {
                 historyPushed = false;
@@ -874,7 +870,6 @@
         });
     }
 
-    // ==================== Scroll to Footer ====================
     function initScrollToFooter() {
         const btn = document.getElementById('scroll-to-footer-btn');
         if (!btn) return;
@@ -889,7 +884,6 @@
         });
     }
 
-    // ==================== Sticky Nav ====================
     function initStickyNav() {
         const wrap = document.querySelector('.main-nav-wrap');
         const nav = wrap ? wrap.querySelector('.main-nav') : null;
@@ -898,7 +892,6 @@
         let stuck = false;
         let ticking = false;
 
-        // تراز کردن محتوای منو با کانتینر سایت وقتی تمام‌عرض میشه
         function alignPadding() {
             const r = wrap.getBoundingClientRect();
             nav.style.paddingLeft = (r.left + 12) + 'px';
@@ -907,7 +900,6 @@
 
         function update() {
             ticking = false;
-            // وقتی منو کامل از بالای صفحه رد شد، میچسبه و نرم میاد پایین
             const shouldStick = wrap.getBoundingClientRect().top < -wrap.offsetHeight;
 
             if (shouldStick && !stuck) {
@@ -936,7 +928,6 @@
         update();
     }
 
-    // ==================== Mobile Sticky Bar ====================
     function initMobileSticky() {
         const bar = document.getElementById('mobile-sticky');
         if (!bar) return;
@@ -960,7 +951,7 @@
                 if (visible) setVisible(false);
                 return;
             }
-            // وقتی باکس جستجوی اصلی از صفحه رد شد، نوار چسبان میاد پایین
+
             let passed;
             if (searchBtn && searchBtn.offsetHeight > 0) {
                 passed = searchBtn.getBoundingClientRect().bottom < 0;
@@ -970,7 +961,6 @@
             if (passed !== visible) setVisible(passed);
         }
 
-        // دکمه‌های نوار چسبان، همون دکمه‌های اصلی موبایل رو تریگر می‌کنن
         bar.querySelectorAll('[data-trigger]').forEach(function (btn) {
             btn.addEventListener('click', function () {
                 const target = document.querySelector(btn.getAttribute('data-trigger'));
@@ -989,7 +979,6 @@
         update();
     }
 
-    // ==================== Init ====================
     document.addEventListener('DOMContentLoaded', function () {
         loadNotificationBadge();
         setInterval(loadNotificationBadge, 30000);
@@ -1012,7 +1001,6 @@
 
 <!-- ==================== Styles ==================== -->
 <style>
-/* ==================== تم واحد هدر: #22adbd ==================== */
 .header {
     --theme: #22adbd;
     --theme-soft: rgba(34, 173, 189, 0.10);
@@ -1025,24 +1013,20 @@
 .hdr-btn { transition: opacity .2s ease; }
 .hdr-btn:hover { opacity: .9; }
 
-/* آیتم‌های منوی حساب کاربری */
 .hdr-menu-link { transition: background-color .2s ease, color .2s ease; }
 .hdr-menu-link:hover {
     background-color: var(--theme);
     color: #fff;
 }
 
-/* فلش‌های اسلایدر */
 .slider-nav > button { transition: color .2s ease; }
 .slider-nav > button:hover { color: var(--theme); }
 
-/* دکمه‌های عمومی هدر (app-hover) هم فقط با رنگ تم */
 .header .app-hover:hover {
     background-color: var(--theme-soft);
     color: var(--theme);
 }
 
-/* Notification badge */
 #notification-badge,
 #mobile-header-notification-badge {
     box-shadow: 0 2px 4px rgba(0,0,0,0.3);
@@ -1072,9 +1056,7 @@
     scrollbar-width: thin;
 }
 
-#notification-list::-webkit-scrollbar {
-    width: 4px;
-}
+#notification-list::-webkit-scrollbar { width: 4px; }
 #notification-list::-webkit-scrollbar-track {
     background: #f1f1f1;
     border-radius: 2px;
@@ -1083,9 +1065,7 @@
     background: #888;
     border-radius: 2px;
 }
-#notification-list::-webkit-scrollbar-thumb:hover {
-    background: #555;
-}
+#notification-list::-webkit-scrollbar-thumb:hover { background: #555; }
 
 .notification-item {
     transition: all 0.2s ease;
@@ -1129,7 +1109,6 @@
 }
 .search-modal.hidden { display: none; }
 
-/* Mobile search modal */
 .mobile_search-modal {
     position: fixed;
     top: 0;
@@ -1145,7 +1124,6 @@
 .dark .mobile_search-modal { background: #111827; }
 .mobile_search-modal.hidden { display: none; }
 
-/* Suggestion items */
 .suggestion-item {
     padding: 8px 12px;
     border-radius: 8px;
@@ -1154,7 +1132,6 @@
 .suggestion-item:hover { background: var(--theme-softer); color: var(--theme); }
 .dark .suggestion-item:hover { background: var(--theme-soft); }
 
-/* Popular list items */
 .search-modal-list-item {
     background: #f3f4f6;
     padding: 4px 12px;
@@ -1182,7 +1159,7 @@
 }
 .search-suggestions-container { animation: fadeIn 0.3s ease; }
 
-/* ==================== Main Nav (Calm & Minimal) ==================== */
+/* ==================== Main Nav ==================== */
 .main-nav {
     position: relative;
     display: flex;
@@ -1241,7 +1218,6 @@
     transition: transform .3s ease;
 }
 
-/* Hover */
 .main-nav__link:hover,
 .main-nav__location:hover {
     color: var(--theme);
@@ -1253,7 +1229,6 @@
     transform: translateY(-1px);
 }
 
-/* Underline ظریف زیر آیتم هاور شده */
 .main-nav__link::after {
     content: "";
     position: absolute;
@@ -1269,7 +1244,6 @@
 }
 .main-nav__link:hover::after { width: 18px; }
 
-/* آیتم های دسته بندی که از render_partial میان (اگه کلاس menu-item_link دارن) */
 .main-nav .menu-item_link {
     display: inline-flex;
     align-items: center;
@@ -1290,7 +1264,6 @@
     opacity: .75;
 }
 
-/* Dropdown دسترسی سریع */
 .main-nav .solid-menu {
     background: #fff;
     border: 1px solid #eef0f3;
@@ -1305,8 +1278,6 @@
     box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
 }
 
-/* آیتم‌های دسترسی سریع: رنگ و پس‌زمینه ثابت می‌مانند،
-   فقط با هاور یک خط به رنگ تم زیر متن می‌افتد */
 .main-nav .solid-menu a {
     display: block;
     padding: 8px 12px;
@@ -1322,8 +1293,6 @@
 }
 .dark .main-nav .solid-menu a { color: #d1d5db; }
 
-/* هیچ حالتی (هاور، فوکوس، کلیک) برای li و a پس‌زمینه نداشته باشد؛
-   حتی اگر CSS سراسری سایت برایشان پس‌زمینه تعریف کرده باشد */
 .main-nav .solid-menu li,
 .main-nav .solid-menu li:hover,
 .main-nav .solid-menu li:focus-within,
@@ -1346,7 +1315,6 @@
     display: none !important;
 }
 
-/* رنگ متن ثابت؛ فقط خط زیر متن با هاور ظاهر می‌شود */
 .main-nav .solid-menu li:hover > a,
 .main-nav .solid-menu li > a:hover,
 .main-nav .solid-menu li > a:focus-visible {
@@ -1359,9 +1327,8 @@
     color: #d1d5db !important;
 }
 
-/* ---------- Sticky state (نرم و آروم) ---------- */
 .main-nav-wrap {
-    height: 56px; /* جای منو رو نگه می‌داره تا صفحه نپره */
+    height: 56px;
 }
 
 .main-nav {
@@ -1523,7 +1490,6 @@
     color: var(--theme);
 }
 
-/* دکمه سبد خرید در نوار چسبان */
 .mobile-sticky__cart {
     position: relative;
     color: var(--theme);
@@ -1633,7 +1599,6 @@
     fill: currentColor !important;
 }
 
-/* عنوان‌ها همیشه نمایش داده می‌شوند */
 .bottom-navbar .bottom-nav-label {
     display: block !important;
     color: inherit !important;
@@ -1641,7 +1606,6 @@
     font-weight: 700 !important;
     line-height: 18px !important;
     white-space: nowrap !important;
-    opacity: 1 !important;
 }
 
 .bottom-navbar > li.is-active {
@@ -1649,7 +1613,6 @@
     background: rgba(34, 173, 189, 0.12) !important;
 }
 
-/* دکمه وسط: فروشگاه */
 .bottom-navbar > li.bottom-nav-shop { background: transparent !important; }
 
 .bottom-navbar > li.bottom-nav-shop > .bottom-nav-link { gap: 4px !important; }
@@ -1683,7 +1646,6 @@
     outline: 2px solid rgba(34, 173, 189, 0.7) !important;
 }
 
-/* نشانگر تعداد سبد خرید */
 .bottom-navbar .mobile-cart-counter {
     position: absolute;
     top: 3px;
@@ -1707,7 +1669,6 @@
     line-height: 1;
 }
 
-/* حالت تیره */
 .dark .bottom-navbar {
     border-color: rgba(255, 255, 255, 0.14) !important;
     background: rgba(16, 24, 39, 0.92) !important;
@@ -1718,7 +1679,6 @@
 .dark .bottom-navbar .bottom-nav-fab,
 .dark .bottom-navbar .mobile-cart-counter > span:last-child { border-color: #172033; }
 
-/* جا برای اینکه منو روی انتهای صفحه نیفتد */
 @media (max-width: 1023px) {
     body { padding-bottom: calc(104px + env(safe-area-inset-bottom, 0px)); }
 }
@@ -1734,6 +1694,163 @@
 @media (prefers-reduced-motion: reduce) {
     .bottom-navbar > li,
     .bottom-navbar .bottom-nav-fab { transition: none !important; }
+}
+
+/* ==================== Mobile Hamburger Menu Items ==================== */
+
+/* جداکننده آیتم‌های منو */
+.mobile-menu > ul > li:not(:last-child) {
+    border-bottom: 1px solid rgba(148, 163, 184, 0.20);
+    padding-bottom: 9px;
+    margin-bottom: 3px;
+}
+
+.dark .mobile-menu > ul > li:not(:last-child) {
+    border-bottom-color: rgba(148, 163, 184, 0.16);
+}
+
+/* ساختار یکسان آیتم‌ها */
+.mobile-menu > ul > li.mobile-menu-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 45px;
+    padding: 8px 5px;
+    border-radius: 10px;
+    transition: background-color .2s ease, color .2s ease;
+}
+
+/* آیکون اصلی */
+.mobile-menu > ul > li.mobile-menu-item > svg:first-child,
+.mobile-menu-item--category > svg:first-child {
+    flex: 0 0 21px;
+    width: 21px;
+    height: 21px;
+    color: #718096;
+    transition: color .2s ease;
+}
+
+/* متن آیتم */
+.mobile-menu > ul > li.mobile-menu-item > a,
+.mobile-menu-item--category > a {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    color: inherit;
+    font-size: 14px;
+    font-weight: 500;
+    text-decoration: none;
+}
+
+/* فلش سمت چپ */
+.mobile-menu .mobile-menu__arrow {
+    flex: 0 0 17px;
+    width: 17px;
+    height: 17px;
+    margin-right: auto;
+    color: #94a3b8;
+    opacity: .8;
+    transition: color .2s ease, transform .2s ease;
+}
+
+/* واکنش ملایم هنگام لمس */
+.mobile-menu > ul > li.mobile-menu-item:active {
+    background: var(--theme-softer);
+}
+
+.mobile-menu > ul > li.mobile-menu-item:active .mobile-menu__arrow {
+    color: var(--theme);
+    transform: translateX(-3px);
+}
+
+.mobile-menu > ul > li.mobile-menu-item:active > svg:first-child {
+    color: var(--theme);
+}
+
+/* ==================== Category Special Style ==================== */
+
+.mobile-menu > ul > li.mobile-category-wrapper {
+    border-bottom: 1px solid rgba(34, 173, 189, 0.20);
+    padding-bottom: 10px;
+    margin-bottom: 5px;
+}
+
+/* دسته‌بندی متفاوت از سایر گزینه‌ها */
+.mobile-menu-item--category {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 49px;
+    padding: 11px 13px;
+    border: 1px solid rgba(34, 173, 189, 0.22);
+    border-radius: 13px;
+    background: linear-gradient(
+        110deg,
+        rgba(34, 173, 189, 0.08),
+        rgba(34, 173, 189, 0.15)
+    );
+    color: var(--theme);
+    cursor: pointer;
+    transition: background .2s ease, border-color .2s ease, transform .2s ease;
+}
+
+.mobile-menu-item--category > svg:first-child {
+    color: var(--theme);
+}
+
+.mobile-menu-item--category > a {
+    color: var(--theme);
+    font-weight: 700;
+    font-size: 14px;
+}
+
+.mobile-menu-item--category .mobile-menu__arrow {
+    color: var(--theme);
+    opacity: 1;
+}
+
+.mobile-menu-item--category:active {
+    background: rgba(34, 173, 189, 0.18);
+    border-color: rgba(34, 173, 189, 0.42);
+    transform: scale(.99);
+}
+
+.mobile-menu-item--category:active .mobile-menu__arrow {
+    transform: translateX(-3px);
+}
+
+.dark .mobile-menu-item--category {
+    background: linear-gradient(
+        110deg,
+        rgba(34, 173, 189, 0.12),
+        rgba(34, 173, 189, 0.20)
+    );
+    border-color: rgba(34, 173, 189, 0.28);
+}
+
+.dark .mobile-menu-item--category > a,
+.dark .mobile-menu-item--category > svg,
+.dark .mobile-menu-item--category .mobile-menu__arrow {
+    color: #45c3d0;
+}
+
+/* فاصله و ظاهر زیرمنوی دسته‌بندی */
+.mobile-menu .category-slide {
+    margin-top: 12px;
+}
+
+.mobile-menu .category-slide > div {
+    border-bottom-color: rgba(148, 163, 184, 0.22);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .mobile-menu .mobile-menu-item,
+    .mobile-menu .mobile-menu__arrow {
+        transition: none;
+    }
 }
 </style>
 
