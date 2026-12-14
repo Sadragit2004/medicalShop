@@ -1,0 +1,183 @@
+{% load render_partial %}
+    <!-- ==================== Desktop ==================== -->
+    <div class="container mt-5 hidden flex-col gap-y-6 lg:flex">
+
+        <div class="flex-between">
+
+            <div class="relative z-20">
+
+                <form method="GET" action="{% url 'search:search_results' %}" class="search-form">
+                    <div class="search-btn-open flex gap-x-2 app-border bg-gray-50 dark:bg-gray-700 p-1 rounded-full cursor-pointer w-84 transition-all">
+                        <button type="submit" class="size-6 p-1.5 flex-center text-gray-100 hdr-theme-bg rounded-full w-9 h-9" aria-label="جستجو">
+                            <svg class="size-6"><use href="#search" /></svg>
+                        </button>
+                        <input
+                            placeholder="جستجو در سایا مِد..."
+                            type="text"
+                            name="q"
+                            class="search-input bg-transparent outline-none w-full"
+                            autocomplete="off"
+                            aria-label="جستجو"
+                        >
+                    </div>
+                </form>
+
+                <div class="search-modal hidden space-y-4">
+                    <div class="search-suggestions-container hidden">
+                        <span class="flex items-center text-sm gap-x-1 text-gray-600 dark:text-gray-200">
+                            <p>نتیجه جستجو : <span class="font-DanaMedium hdr-theme-text search-query-display"></span></p>
+                        </span>
+                        <ul class="pt-4 text-gray-500 dark:text-gray-300 flex flex-col gap-y-4 child:flex-between child:cursor-pointer search-suggestions-list"></ul>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Logo -->
+            <a href="/" class="flex flex-col text-center ml-20">
+                {% if request.path == '/' or request.path == '/home/' %}
+                    <h1 class="font-MorabbaMedium text-4xl flex items-center">
+                        <span style="font-size: 22px;" class="hdr-theme-text"> سایا مِد؛ مرجع خرید تجهیزات پزشکی و سلامت</span>
+                    </h1>
+                {% else %}
+                    <span class="font-MorabbaMedium text-4xl flex items-center">
+                        <span class="hdr-theme-text"> سایا مِد</span>
+                    </span>
+                {% endif %}
+            </a>
+
+            <!-- Actions -->
+            <div class="flex items-center gap-x-3">
+
+                {% if request.user.is_authenticated %}
+                <div class="group relative">
+                    <button class="flex-center py-2 px-4 app-border rounded-full app-hover delay-75">
+                        <a href="{% url 'dashboard:notifications' %}" class="flex items-center gap-x-1 relative">
+                            <svg class="size-5"><use href="#bell" /></svg>
+                            <span id="notification-badge"
+                                  class="absolute -top-2 -right-2 w-5 h-5 bg-red-500 text-white text-xs rounded-full flex items-center justify-center hidden">0</span>
+                            <span class="hidden md:inline">پیام‌ها</span>
+                        </a>
+                    </button>
+                </div>
+                {% endif %}
+
+                {% if request.user.is_authenticated %}
+                <button class="group relative flex-center py-2 px-4 app-border rounded-full app-hover delay-75">
+                    <a href="{% url 'dashboard:home' %}" class="flex items-center gap-x-1">
+                        <svg class="size-5"><use href="#user" /></svg>
+                        <p>{{ request.user.mobileNumber }}</p>
+                    </a>
+                    <div class="absolute dark:border-none border border-gray-100 w-52 p-2 bg-white text-gray-900 dark:text-gray-100 flex flex-col gap-y-3 opacity-0 invisible group-hover:opacity-100 group-hover:visible group-hover:top-12 transition-all delay-100 dark:bg-gray-700 top-20 rounded-lg text-base shadow child:transition-all duration-300 child:py-1.5 child:px-2 z-30 child:rounded-lg child:w-full">
+                        <a href="{% url 'dashboard:orders' %}" class="flex items-center gap-x-2 hdr-menu-link">
+                            <svg class="h-5 w-5"><use href="#user"></use></svg>
+                            سفارشات من
+                        </a>
+                        <a href="{% url 'dashboard:notifications' %}" class="flex items-center gap-x-2 hdr-menu-link">
+                            <svg class="h-5 w-5"><use href="#envelope"></use></svg>
+                            لیست پیام‌ها
+                            <span style="width: 20px;" id="header-notification-count" class="text-xs bg-red-500 text-white px-1.5 py-0.5 rounded-full hidden">0</span>
+                        </a>
+                        <a href="{% url 'user:logout' %}" class="flex items-center gap-x-2 hdr-menu-link">
+                            <svg class="h-5 w-5"><use href="#arrow-left-end"></use></svg>
+                            خروج از حساب
+                        </a>
+                    </div>
+                </button>
+                {% else %}
+                <button class="flex-center py-2 px-4 app-border rounded-full app-hover">
+                    <a href="{% url 'user:send_mobile' %}" class="flex items-center gap-x-2">
+                        <p>ورود | ثبت‌نام</p>
+                        <svg class="size-5"><use href="#arrow-left-end" /></svg>
+                    </a>
+                </button>
+                {% endif %}
+
+                <!-- Shopping cart -->
+                <button class="flex-center p-2 hdr-theme-bg hdr-btn text-gray-100 rounded-full open-cart relative" aria-label="سبد خرید">
+                    <svg class="size-6"><use href="#shopping-bag" /></svg>
+                    <span class="cart-counter absolute -top-1 -right-1 flex h-4 w-4" style="display: none;">
+                        <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-600 opacity-75"></span>
+                        <span class="relative inline-flex rounded-full h-4 w-4 bg-red-500 text-xs pt-1 flex-center text-white">0</span>
+                    </span>
+                </button>
+
+                <!-- Cart -->
+                <div class="cart">
+                    <div class="flex items-center justify-between pb-2 border-b-2 border-gray-200 dark:border-gray-600 text-gray-800 dark:text-gray-300">
+                        <span class="font-DanaMedium text-lg">سبد خرید <span class="text-sm text-gray-400 font-Dana">(0 مورد)</span></span>
+                        <svg class="size-5 cursor-pointer close-cart mb-.5"><use href="#x-mark" /></svg>
+                    </div>
+
+                    <div class="flex flex-col divide-y-2 divide-gray-200 dark:divide-gray-600 my-4">
+                        <div class="py-8 text-center text-gray-500">
+                            <svg class="w-16 h-16 mx-auto mb-4 text-gray-300"><use href="#shopping-bag"></use></svg>
+                            <p>سبد خرید شما خالی است</p>
+                        </div>
+                    </div>
+
+                    <div class="w-[90%] fixed bottom-2 flex items-center justify-between border-t-2 border-gray-200 dark:border-gray-600 pt-4">
+                        <div>
+                            <p class="text-gray-500 dark:text-gray-300 text-sm">مبلغ قابل پرداخت :</p>
+                            <p class="text-lg hdr-theme-text font-DanaDemiBold cart-total-price">0
+                                <span class="font-Dana text-sm">تومان</span>
+                            </p>
+                        </div>
+                        <a href="{% url 'order:cart_page' %}" class="py-2 px-4 hdr-theme-bg hdr-btn flex-center transition-all rounded-lg text-gray-200">
+                            ثبت سفارش
+                        </a>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- NAVBAR -->
+        <div class="main-nav-wrap">
+            <nav class="main-nav" aria-label="منوی اصلی">
+                <ul class="main-nav__list">
+                    <li class="menu-item">
+                        <a href="{% url 'main:index' %}" class="main-nav__link">
+                            <svg class="main-nav__icon"><use href="#home" /></svg>
+                            <span>صفحه اصلی</span>
+                        </a>
+                    </li>
+
+                    {% render_partial 'product:get_category_tree' %}
+
+                    <li class="menu-item">
+                        <a href="/shop/" class="main-nav__link">
+                            <svg class="main-nav__icon"><use href="#shopping-bag" /></svg>
+                            <span>فروشگاه</span>
+                        </a>
+                    </li>
+
+                    <li class="menu-item">
+                        <a href="{% url 'blog:blog_list' %}" class="main-nav__link">
+                            <svg class="main-nav__icon"><use href="#document-text" /></svg>
+                            <span>وبلاگ</span>
+                        </a>
+                    </li>
+
+                    <li class="menu-item group">
+                        <a class="main-nav__link cursor-pointer">
+                            <svg class="main-nav__icon"><use href="#bolt" /></svg>
+                            <span>دسترسی سریع</span>
+                            <svg class="main-nav__chevron group-hover:rotate-180"><use href="#chevron" /></svg>
+                        </a>
+                        <ul class="solid-menu">
+                            <li><a href="{% url 'main:about' %}">درباره ما</a></li>
+                            <li><a href="{% url 'main:faq' %}">سوالات متداول</a></li>
+                            <li><a href="{% url 'main:contact' %}">تماس با ما</a></li>
+                        </ul>
+                    </li>
+                </ul>
+
+                <button type="button" id="scroll-to-footer-btn" class="main-nav__location">
+                    <svg class="main-nav__icon"><use href="#map" /></svg>
+                    <span>موقعیت</span>
+                </button>
+            </nav>
+        </div>
+    </div>
+

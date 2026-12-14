@@ -1,0 +1,319 @@
+<!-- ==================== Mobile Drawer Controller ==================== -->
+<script>
+(function () {
+    'use strict';
+
+    if (window.__MOBILE_DRAWER_READY__) return;
+    window.__MOBILE_DRAWER_READY__ = true;
+
+    function initMobileDrawer() {
+        const menu = document.getElementById('mobile-navigation-drawer');
+        const openButton = document.querySelector('.open-menu-mobile');
+
+        if (!menu || !openButton) return;
+
+        const closeButton = menu.querySelector('.close-menu-mobile');
+        const categoryButton = menu.querySelector('.open-category');
+        const categoryPanel = menu.querySelector('.category-slide');
+        const categoryBackButton = menu.querySelector('.close-category-slide');
+        const menuList = menu.querySelector('.mobile-main-list');
+
+        if (!closeButton || !categoryButton || !categoryPanel || !categoryBackButton || !menuList) {
+            return;
+        }
+
+        /* Create backdrop */
+        const backdrop = document.createElement('div');
+        backdrop.className = 'mobile-menu-backdrop';
+        backdrop.setAttribute('aria-hidden', 'true');
+        document.body.appendChild(backdrop);
+
+        let menuOpen = false;
+        let categoryOpen = false;
+        let previousFocus = null;
+        let scrollPosition = 0;
+        let previousBodyStyles = {};
+
+        /* Prevent page scrolling */
+        function lockBody() {
+            const body = document.body;
+
+            previousBodyStyles = {
+                position: body.style.position,
+                top: body.style.top,
+                left: body.style.left,
+                right: body.style.right,
+                width: body.style.width,
+                overflow: body.style.overflow
+            };
+
+            scrollPosition = window.scrollY;
+
+            body.style.position = 'fixed';
+            body.style.top = -scrollPosition + 'px';
+            body.style.left = '0';
+            body.style.right = '0';
+            body.style.width = '100%';
+            body.style.overflow = 'hidden';
+
+            body.classList.add('mobile-menu-open');
+        }
+
+        function unlockBody() {
+            const body = document.body;
+
+            body.style.position = previousBodyStyles.position;
+            body.style.top = previousBodyStyles.top;
+            body.style.left = previousBodyStyles.left;
+            body.style.right = previousBodyStyles.right;
+            body.style.width = previousBodyStyles.width;
+            body.style.overflow = previousBodyStyles.overflow;
+
+            body.classList.remove('mobile-menu-open');
+
+            window.scrollTo(0, scrollPosition);
+        }
+
+        /* Active focusable elements */
+        function getActivePanel() {
+            return categoryOpen ? categoryPanel : menu;
+        }
+
+        function getFocusable(container) {
+            return Array.from(
+                container.querySelectorAll(
+                    'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+                )
+            ).filter(function (element) {
+                const style = window.getComputedStyle(element);
+
+                return (
+                    !element.closest('[inert]') &&
+                    style.display !== 'none' &&
+                    style.visibility !== 'hidden' &&
+                    element.getClientRects().length > 0
+                );
+            });
+        }
+
+        /* Category panel */
+        function setCategoryState(state, restoreFocus) {
+            categoryOpen = state;
+
+            categoryPanel.classList.toggle('is-open', state);
+            categoryPanel.setAttribute('aria-hidden', state ? 'false' : 'true');
+            categoryPanel.inert = !state;
+
+            categoryButton.setAttribute('aria-expanded', state ? 'true' : 'false');
+
+            menuList.inert = state;
+            menuList.setAttribute('aria-hidden', state ? 'true' : 'false');
+
+            if (state) {
+                requestAnimationFrame(function () {
+                    categoryBackButton.focus({ preventScroll: true });
+                });
+            } else if (restoreFocus && menuOpen) {
+                requestAnimationFrame(function () {
+                    categoryButton.focus({ preventScroll: true });
+                });
+            }
+        }
+
+        /* Open drawer */
+        function openMenu() {
+            if (menuOpen) return;
+
+            menuOpen = true;
+            previousFocus = document.activeElement;
+
+            lockBody();
+
+            menu.inert = false;
+            menu.classList.add('is-open');
+            menu.setAttribute('aria-hidden', 'false');
+            menu.setAttribute('aria-modal', 'true');
+
+            openButton.setAttribute('aria-expanded', 'true');
+
+            backdrop.classList.add('is-visible');
+
+            requestAnimationFrame(function () {
+                closeButton.focus({ preventScroll: true });
+            });
+        }
+
+        /* Close drawer */
+        function closeMenu() {
+            if (!menuOpen) return;
+
+            if (categoryOpen) {
+                setCategoryState(false, false);
+            }
+
+            menuOpen = false;
+
+            menu.classList.remove('is-open');
+            menu.setAttribute('aria-hidden', 'true');
+            menu.setAttribute('aria-modal', 'false');
+            menu.inert = true;
+
+            openButton.setAttribute('aria-expanded', 'false');
+
+            backdrop.classList.remove('is-visible');
+
+            unlockBody();
+
+            if (previousFocus && typeof previousFocus.focus === 'function') {
+                previousFocus.focus({ preventScroll: true });
+            } else {
+                openButton.focus({ preventScroll: true });
+            }
+        }
+
+        /* Initial states */
+        menu.inert = true;
+
+        categoryPanel.classList.remove('is-open');
+        categoryPanel.setAttribute('aria-hidden', 'true');
+        categoryPanel.inert = true;
+
+        categoryButton.setAttribute('aria-expanded', 'false');
+
+        menuList.inert = false;
+        menuList.removeAttribute('aria-hidden');
+
+        /* Tap outside drawer */
+        backdrop.addEventListener('click', function (event) {
+            event.preventDefault();
+            closeMenu();
+        });
+
+        /* Capture drawer controls before other handlers */
+        document.addEventListener('click', function (event) {
+            const target = event.target;
+
+            if (!(target instanceof Element)) return;
+
+            const openTarget = target.closest('.open-menu-mobile');
+            const closeTarget = target.closest('.close-menu-mobile');
+            const categoryTarget = target.closest('.open-category');
+            const categoryBackTarget = target.closest('.close-category-slide');
+
+            if (openTarget === openButton) {
+                event.preventDefault();
+                event.stopPropagation();
+                event.stopImmediatePropagation();
+
+                openMenu();
+                return;
+            }
+
+            if (closeTarget && menu.contains(closeTarget)) {
+                event.preventDefault();
+                event.stopPropagation();
+                event.stopImmediatePropagation();
+
+                closeMenu();
+                return;
+            }
+
+            if (categoryTarget && menu.contains(categoryTarget)) {
+                event.preventDefault();
+                event.stopPropagation();
+                event.stopImmediatePropagation();
+
+                if (menuOpen) {
+                    setCategoryState(true, true);
+                }
+
+                return;
+            }
+
+            if (categoryBackTarget && menu.contains(categoryBackTarget)) {
+                event.preventDefault();
+                event.stopPropagation();
+                event.stopImmediatePropagation();
+
+                setCategoryState(false, true);
+            }
+        }, true);
+
+        /* Escape and focus trap */
+        document.addEventListener('keydown', function (event) {
+            if (!menuOpen) return;
+
+            if (event.key === 'Escape') {
+                event.preventDefault();
+
+                if (categoryOpen) {
+                    setCategoryState(false, true);
+                } else {
+                    closeMenu();
+                }
+
+                return;
+            }
+
+            if (event.key !== 'Tab') return;
+
+            const activePanel = getActivePanel();
+            const focusable = getFocusable(activePanel);
+
+            if (!focusable.length) {
+                event.preventDefault();
+                closeButton.focus();
+                return;
+            }
+
+            const first = focusable[0];
+            const last = focusable[focusable.length - 1];
+
+            if (!activePanel.contains(document.activeElement)) {
+                event.preventDefault();
+                first.focus();
+                return;
+            }
+
+            if (event.shiftKey && document.activeElement === first) {
+                event.preventDefault();
+                last.focus();
+            } else if (!event.shiftKey && document.activeElement === last) {
+                event.preventDefault();
+                first.focus();
+            }
+        }, true);
+
+        /* Keep focus inside active panel */
+        document.addEventListener('focusin', function (event) {
+            if (!menuOpen) return;
+
+            const activePanel = getActivePanel();
+
+            if (activePanel.contains(event.target)) return;
+
+            const focusable = getFocusable(activePanel);
+
+            if (focusable.length) {
+                focusable[0].focus({ preventScroll: true });
+            }
+        }, true);
+
+        /* Close drawer when navigating */
+        menu.querySelectorAll('a[href]').forEach(function (link) {
+            link.addEventListener('click', function () {
+                if (!menuOpen) return;
+
+                closeMenu();
+            });
+        });
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initMobileDrawer);
+    } else {
+        initMobileDrawer();
+    }
+
+})();
+</script>

@@ -1,0 +1,542 @@
+<!-- ==================== Header Scripts ==================== -->
+<script>
+(function () {
+    'use strict';
+
+    if (window.__HEADER_SCRIPTS_LOADED__) return;
+    window.__HEADER_SCRIPTS_LOADED__ = true;
+
+    const URLS = {
+        suggestions: '/search/api/search/suggestions/',
+        popular: '/search/api/search/popular/',
+        click: '/search/api/search/click/',
+        search: '/search/search/',
+        notifUnreadCount: '/dashboard/api/notifications/unread-count/',
+    };
+
+    function safeFetch(url) {
+        return fetch(url).then(function (res) {
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            return res.json();
+        });
+    }
+
+    /* ==================== Notifications ==================== */
+
+    function loadNotificationBadge() {
+        {% if request.user.is_authenticated %}
+        safeFetch(URLS.notifUnreadCount)
+            .then(function (data) {
+                const count = data.unread_count || 0;
+
+                const mainBadge = document.getElementById('notification-badge');
+                if (mainBadge) {
+                    if (count > 0) {
+                        mainBadge.textContent = count;
+                        mainBadge.style.display = 'flex';
+                        mainBadge.classList.add('animate-pulse');
+                    } else {
+                        mainBadge.style.display = 'none';
+                        mainBadge.classList.remove('animate-pulse');
+                    }
+                }
+
+                const headerBadge = document.getElementById('header-notification-count');
+                if (headerBadge) {
+                    if (count > 0) {
+                        headerBadge.textContent = count;
+                        headerBadge.style.display = 'inline-block';
+                    } else {
+                        headerBadge.style.display = 'none';
+                    }
+                }
+
+                const mobileHeaderBadge = document.getElementById('mobile-header-notification-badge');
+                if (mobileHeaderBadge) {
+                    if (count > 0) {
+                        mobileHeaderBadge.textContent = count;
+                        mobileHeaderBadge.style.display = 'flex';
+                        mobileHeaderBadge.classList.add('animate-pulse');
+                    } else {
+                        mobileHeaderBadge.style.display = 'none';
+                        mobileHeaderBadge.classList.remove('animate-pulse');
+                    }
+                }
+
+                const mobileMenuBadge = document.getElementById('mobile-notification-badge');
+                if (mobileMenuBadge) {
+                    if (count > 0) {
+                        mobileMenuBadge.textContent = count;
+                        mobileMenuBadge.style.display = 'inline-block';
+                    } else {
+                        mobileMenuBadge.style.display = 'none';
+                    }
+                }
+            })
+            .catch(function (err) {
+                console.error('Notification badge error:', err);
+            });
+        {% endif %}
+    }
+
+    /* ==================== Mobile Cart Badge ==================== */
+
+    function initMobileCartBadge() {
+        const badges = document.querySelectorAll('[data-cart-badge]');
+        if (!badges.length) return;
+
+        let lastCount = null;
+
+        function toNumber(text) {
+            const normalized = String(text || '')
+                .replace(/[۰-۹]/g, function (d) { return String(d.charCodeAt(0) - 1776); })
+                .replace(/[٠-٩]/g, function (d) { return String(d.charCodeAt(0) - 1632); })
+                .replace(/[^\d]/g, '');
+
+            const n = parseInt(normalized, 10);
+            return isNaN(n) ? 0 : n;
+        }
+
+        function render(count) {
+            count = Math.max(0, parseInt(count, 10) || 0);
+
+            const changed = lastCount !== null && lastCount !== count;
+            lastCount = count;
+
+            badges.forEach(function (badge) {
+                if (count > 0) {
+                    badge.textContent = count > 99 ? '99+' : String(count);
+                    badge.classList.add('is-visible');
+
+                    if (changed) {
+                        badge.classList.remove('bump');
+                        void badge.offsetWidth;
+                        badge.classList.add('bump');
+                    }
+                } else {
+                    badge.textContent = '0';
+                    badge.classList.remove('is-visible', 'bump');
+                }
+            });
+        }
+
+        function readCount() {
+            let max = 0;
+
+            document.querySelectorAll('.cart-counter > span:last-child, .mobile-cart-counter > span:last-child').forEach(function (el) {
+                const n = toNumber(el.textContent);
+                if (n > max) max = n;
+            });
+
+            return max;
+        }
+
+        function sync() {
+            const count = readCount();
+            if (count !== lastCount) render(count);
+        }
+
+        window.updateMobileCartBadge = render;
+
+        window.addEventListener('cart:updated', function (e) {
+            const detail = e && e.detail;
+
+            if (detail && typeof detail.count !== 'undefined') {
+                render(detail.count);
+            } else {
+                sync();
+            }
+        });
+
+        if ('MutationObserver' in window) {
+            const observer = new MutationObserver(sync);
+            const targets = document.querySelectorAll('.open-cart, .bottom-navbar, .cart');
+
+            targets.forEach(function (target) {
+                observer.observe(target, {
+                    childList: true,
+                    characterData: true,
+                    subtree: true,
+                    attributes: true,
+                    attributeFilter: ['style', 'class']
+                });
+            });
+        }
+
+        window.addEventListener('load', function () {
+            setTimeout(sync, 300);
+        });
+
+        window.addEventListener('pageshow', sync);
+
+        document.addEventListener('visibilitychange', function () {
+            if (!document.hidden) sync();
+        });
+
+        setInterval(sync, 2000);
+        render(readCount());
+    }
+
+    /* ==================== Popular Searches ==================== */
+
+    function loadPopularSearches() {
+        safeFetch(URLS.popular)
+            .then(function (data) {
+                const lists = document.querySelectorAll('.popular-searches-list');
+
+                lists.forEach(function (list) {
+                    if (!list) return;
+
+                    list.innerHTML = '';
+
+                    (data.popular_searches || []).forEach(function (item) {
+                        const li = document.createElement('li');
+                        li.innerHTML = '<a href="' + URLS.search + '?q=' +
+                            encodeURIComponent(item.keyword) + '">#' + item.keyword + '</a>';
+
+                        list.appendChild(li);
+                    });
+                });
+            })
+            .catch(function (err) {
+                console.error('Popular searches error:', err);
+
+                const lists = document.querySelectorAll('.popular-searches-list');
+
+                lists.forEach(function (list) {
+                    if (!list) return;
+
+                    list.innerHTML =
+                        '<li><a href="' + URLS.search + '?q=آیفون">#آیفون</a></li>' +
+                        '<li><a href="' + URLS.search + '?q=لپ+تاپ">#لپ تاپ</a></li>' +
+                        '<li><a href="' + URLS.search + '?q=هدفون">#هدفون</a></li>' +
+                        '<li><a href="' + URLS.search + '?q=موبایل">#موبایل</a></li>';
+                });
+            });
+    }
+
+    /* ==================== Suggestions ==================== */
+
+    function fetchSuggestions(query, index) {
+        const containers = document.querySelectorAll('.search-suggestions-container');
+        const lists = document.querySelectorAll('.search-suggestions-list');
+        const queryDisplays = document.querySelectorAll('.search-query-display');
+
+        if (!query || query.length < 2) {
+            if (containers[index]) containers[index].classList.add('hidden');
+            return;
+        }
+
+        safeFetch(URLS.suggestions + '?q=' + encodeURIComponent(query))
+            .then(function (data) {
+                if (lists[index]) lists[index].innerHTML = '';
+                if (queryDisplays[index]) queryDisplays[index].textContent = query;
+
+                if (!data.suggestions || data.suggestions.length === 0) {
+                    if (containers[index]) containers[index].classList.add('hidden');
+                    return;
+                }
+
+                if (containers[index]) containers[index].classList.remove('hidden');
+                if (!lists[index]) return;
+
+                data.suggestions.forEach(function (item) {
+                    const li = document.createElement('li');
+
+                    let icon = '#search';
+                    if (item.type === 'category') icon = '#folder';
+                    if (item.type === 'brand') icon = '#tag';
+
+                    li.innerHTML =
+                        '<a href="' + item.url + '" class="flex items-center gap-x-2 suggestion-item">' +
+                            '<svg class="size-5"><use href="' + icon + '" /></svg>' +
+                            item.title +
+                        '</a>' +
+                        '<svg class="size-4"><use href="#arrow-up-right" /></svg>';
+
+                    const link = li.querySelector('a');
+
+                    if (link) {
+                        link.addEventListener('click', function () {
+                            fetch(URLS.click + '?q=' + encodeURIComponent(query)).catch(function () {});
+                        });
+                    }
+
+                    lists[index].appendChild(li);
+                });
+            })
+            .catch(function (err) {
+                console.error('Suggestions error:', err);
+
+                if (containers[index]) {
+                    containers[index].classList.add('hidden');
+                }
+            });
+    }
+
+    /* ==================== Search Inputs ==================== */
+
+    function initSearchInputs() {
+        const searchInputs = document.querySelectorAll('.search-input');
+        const debounceTimers = [];
+
+        searchInputs.forEach(function (input, index) {
+            debounceTimers[index] = null;
+
+            input.addEventListener('input', function (e) {
+                clearTimeout(debounceTimers[index]);
+
+                const value = e.target.value;
+
+                debounceTimers[index] = setTimeout(function () {
+                    fetchSuggestions(value, index);
+                }, 300);
+            });
+
+            input.addEventListener('focus', function (e) {
+                if (e.target.value.length >= 2) {
+                    fetchSuggestions(e.target.value, index);
+                }
+            });
+        });
+    }
+
+    /* ==================== Desktop Modal ==================== */
+
+    function initDesktopModal() {
+        const searchBtnOpen = document.querySelector('.search-btn-open');
+        const searchModal = document.querySelector('.search-modal');
+
+        if (!searchBtnOpen || !searchModal) return;
+
+        const input = searchBtnOpen.querySelector('.search-input');
+
+        if (input) {
+            input.addEventListener('focus', function () {
+                searchModal.classList.remove('hidden');
+            });
+
+            input.addEventListener('click', function () {
+                searchModal.classList.remove('hidden');
+            });
+        }
+
+        searchModal.addEventListener('click', function (event) {
+            event.stopPropagation();
+        });
+
+        document.addEventListener('click', function (event) {
+            if (!searchModal.contains(event.target) && !searchBtnOpen.contains(event.target)) {
+                searchModal.classList.add('hidden');
+            }
+        });
+    }
+
+    /* ==================== Mobile Search Modal ==================== */
+
+    function initMobileModal() {
+        const openBtn = document.querySelector('.open-mobile_search-modal');
+        const closeBtn = document.querySelector('.close-mobile_search-modal');
+        const mobileModal = document.querySelector('.mobile_search-modal');
+
+        if (!mobileModal) return;
+
+        let historyPushed = false;
+
+        if (history.state && history.state.mobileSearchModal) {
+            history.replaceState(null, '');
+        }
+
+        function openModal() {
+            mobileModal.classList.remove('hidden');
+
+            if (!historyPushed) {
+                history.pushState({ mobileSearchModal: true }, '');
+                historyPushed = true;
+            }
+
+            const input = mobileModal.querySelector('.search-input');
+            if (input) input.focus();
+        }
+
+        function hideModal() {
+            mobileModal.classList.add('hidden');
+        }
+
+        function closeModal() {
+            if (historyPushed) {
+                history.back();
+            } else {
+                hideModal();
+            }
+        }
+
+        if (openBtn) openBtn.addEventListener('click', openModal);
+        if (closeBtn) closeBtn.addEventListener('click', closeModal);
+
+        window.addEventListener('popstate', function () {
+            if (historyPushed) {
+                historyPushed = false;
+                hideModal();
+            }
+        });
+
+        window.addEventListener('pageshow', function (e) {
+            if (e.persisted) {
+                historyPushed = false;
+                hideModal();
+            }
+        });
+    }
+
+    /* ==================== Scroll To Footer ==================== */
+
+    function initScrollToFooter() {
+        const btn = document.getElementById('scroll-to-footer-btn');
+        if (!btn) return;
+
+        btn.addEventListener('click', function () {
+            const footer = document.querySelector('footer');
+
+            if (footer) {
+                footer.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            } else {
+                window.scrollTo({
+                    top: document.body.scrollHeight,
+                    behavior: 'smooth'
+                });
+            }
+        });
+    }
+
+    /* ==================== Sticky Nav ==================== */
+
+    function initStickyNav() {
+        const wrap = document.querySelector('.main-nav-wrap');
+        const nav = wrap ? wrap.querySelector('.main-nav') : null;
+
+        if (!wrap || !nav) return;
+
+        let stuck = false;
+        let ticking = false;
+
+        function alignPadding() {
+            const r = wrap.getBoundingClientRect();
+
+            nav.style.paddingLeft = (r.left + 12) + 'px';
+            nav.style.paddingRight = (window.innerWidth - r.right + 12) + 'px';
+        }
+
+        function update() {
+            ticking = false;
+
+            const shouldStick = wrap.getBoundingClientRect().top < -wrap.offsetHeight;
+
+            if (shouldStick && !stuck) {
+                alignPadding();
+                nav.classList.add('is-stuck');
+                stuck = true;
+            } else if (!shouldStick && stuck) {
+                nav.classList.remove('is-stuck');
+                nav.style.paddingLeft = '';
+                nav.style.paddingRight = '';
+                stuck = false;
+            }
+        }
+
+        window.addEventListener('scroll', function () {
+            if (!ticking) {
+                ticking = true;
+                window.requestAnimationFrame(update);
+            }
+        }, { passive: true });
+
+        window.addEventListener('resize', function () {
+            if (stuck) alignPadding();
+        });
+
+        update();
+    }
+
+    /* ==================== Mobile Sticky Bar ==================== */
+
+    function initMobileSticky() {
+        const bar = document.getElementById('mobile-sticky');
+        if (!bar) return;
+
+        const searchBtn = document.querySelector('.open-mobile_search-modal');
+
+        let visible = false;
+        let ticking = false;
+
+        function setVisible(state) {
+            visible = state;
+
+            bar.classList.toggle('is-visible', state);
+            bar.setAttribute('aria-hidden', state ? 'false' : 'true');
+
+            bar.querySelectorAll('button, a').forEach(function (el) {
+                el.tabIndex = state ? 0 : -1;
+            });
+        }
+
+        function update() {
+            ticking = false;
+
+            if (window.innerWidth >= 1024) {
+                if (visible) setVisible(false);
+                return;
+            }
+
+            let passed;
+
+            if (searchBtn && searchBtn.offsetHeight > 0) {
+                passed = searchBtn.getBoundingClientRect().bottom < 0;
+            } else {
+                passed = window.scrollY > 200;
+            }
+
+            if (passed !== visible) setVisible(passed);
+        }
+
+        bar.querySelectorAll('[data-trigger]').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                const target = document.querySelector(btn.getAttribute('data-trigger'));
+                if (target) target.click();
+            });
+        });
+
+        window.addEventListener('scroll', function () {
+            if (!ticking) {
+                ticking = true;
+                window.requestAnimationFrame(update);
+            }
+        }, { passive: true });
+
+        window.addEventListener('resize', update);
+
+        update();
+    }
+
+    /* ==================== Init ==================== */
+
+    document.addEventListener('DOMContentLoaded', function () {
+        loadNotificationBadge();
+        setInterval(loadNotificationBadge, 30000);
+
+        document.addEventListener('visibilitychange', function () {
+            if (!document.hidden) loadNotificationBadge();
+        });
+
+        loadPopularSearches();
+        initSearchInputs();
+        initDesktopModal();
+        initMobileModal();
+        initScrollToFooter();
+        initStickyNav();
+        initMobileSticky();
+        initMobileCartBadge();
+    });
+
+})();
+</script>

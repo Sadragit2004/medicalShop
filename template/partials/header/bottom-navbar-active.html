@@ -1,0 +1,96 @@
+<!-- ==================== Bottom Navbar Active State ==================== -->
+<script>
+(function () {
+    const nav = document.querySelector('.bottom-navbar');
+    if (!nav) return;
+    if (nav.dataset.initialized === '1') return;
+    nav.dataset.initialized = '1';
+
+    const normalizePath = function (value) {
+        let path = value || '/';
+
+        try {
+            path = decodeURI(path);
+        } catch (e) {
+            path = value || '/';
+        }
+
+        path = path.replace(/\/{2,}/g, '/').replace(/\/+$/, '');
+
+        return path || '/';
+    };
+
+    const entries = Array.from(nav.children).map(function (item) {
+        const link = item.querySelector('.bottom-nav-link');
+        if (!link) return null;
+
+        const href = link.getAttribute('href');
+        let path = '/';
+
+        try {
+            path = normalizePath(new URL(href, window.location.origin).pathname);
+        } catch (e) {
+            path = normalizePath(href);
+        }
+
+        const extraPaths = (link.dataset.matchPaths || '')
+            .split(',')
+            .map(function (entry) {
+                return normalizePath(entry.trim());
+            })
+            .filter(Boolean);
+
+        return {
+            item: item,
+            link: link,
+            path: path,
+            extraPaths: extraPaths
+        };
+    }).filter(Boolean);
+
+    const activate = function (selected) {
+        entries.forEach(function (entry) {
+            const isActive = entry === selected;
+
+            entry.item.classList.toggle('is-active', isActive);
+
+            if (isActive) {
+                entry.link.setAttribute('aria-current', 'page');
+            } else {
+                entry.link.removeAttribute('aria-current');
+            }
+        });
+    };
+
+    const currentPath = normalizePath(window.location.pathname);
+
+    let selected = null;
+    let selectedScore = -1;
+
+    entries.forEach(function (entry) {
+        const candidates = [entry.path].concat(entry.extraPaths);
+
+        candidates.forEach(function (candidate) {
+            const exact = currentPath === candidate;
+            const nested = candidate !== '/' && currentPath.indexOf(candidate + '/') === 0;
+
+            if (!exact && !nested) return;
+
+            const score = (exact ? 10000 : 0) + candidate.length;
+
+            if (score > selectedScore) {
+                selected = entry;
+                selectedScore = score;
+            }
+        });
+    });
+
+    if (selected) activate(selected);
+
+    entries.forEach(function (entry) {
+        entry.link.addEventListener('click', function () {
+            activate(entry);
+        });
+    });
+})();
+</script>
