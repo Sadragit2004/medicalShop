@@ -8,7 +8,13 @@
     <meta name="theme-color" content="#f5f7f9">
     <link rel="stylesheet" href="{% static '/styles/fonts.css' %}">
 
-    <title>{{ page_title|default:"صفحه" }}</title>
+    <title>
+    {% block namep %}
+
+    فروشگاه
+
+    {% endblock namep %}
+        </title>
 
     <style>
         :root {
