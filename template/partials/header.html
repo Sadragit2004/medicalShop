@@ -173,6 +173,13 @@
                 {% render_partial 'product:get_category_tree' %}
 
                 <li class="menu-item">
+                    <a href="/shop/" class="main-nav__link">
+                        <svg class="main-nav__icon"><use href="#shopping-bag" /></svg>
+                        <span>فروشگاه</span>
+                    </a>
+                </li>
+
+                <li class="menu-item">
                     <a href="{% url 'blog:blog_list' %}" class="main-nav__link">
                         <svg class="main-nav__icon"><use href="#document-text" /></svg>
                         <span>وبلاگ</span>
