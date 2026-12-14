@@ -1,190 +1,481 @@
 
-{% extends "classic_template.html" %}
+{% extends "account_template.html" %}
 {% load humanize %}
-
-{% block extra_css %}
-<style>
-    .shop-grid {
-        display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-        gap: 28px 24px;
-    }
-
-    .shop-item {
-        min-width: 0;
-    }
-
-    .shop-item a {
-        color: inherit;
-        text-decoration: none;
-    }
-
-    .shop-item img,
-    .shop-item .shop-placeholder {
-        display: block;
-        width: 100%;
-        aspect-ratio: 1 / 1;
-        object-fit: cover;
-        border-radius: 14px;
-        background: #f1f3f5;
-    }
-
-    .shop-item .shop-placeholder {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-size: 48px;
-        font-weight: 600;
-        color: #999;
-    }
-
-    .shop-item .shop-title {
-        display: block;
-        margin-top: 12px;
-        font-size: 16px;
-        font-weight: 700;
-        line-height: 1.8;
-        transition: color .2s ease;
-    }
-
-    .shop-item:hover .shop-title {
-        color: #668ba1;
-    }
-
-    .shop-subcategories {
-        margin-top: 6px;
-        font-size: 13px;
-        line-height: 2.2;
-        color: #82909c;
-    }
-
-    .shop-subcategories a {
-        display: inline-block;
-        margin-left: 10px;
-        transition: color .2s ease;
-    }
-
-    .shop-subcategories a:hover {
-        color: #668ba1;
-    }
-
-    @media (max-width: 600px) {
-        .shop-grid {
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-            gap: 22px 14px;
-        }
-
-        .shop-item img,
-        .shop-item .shop-placeholder {
-            border-radius: 12px;
-        }
-
-        .shop-item .shop-title {
-            font-size: 14px;
-            margin-top: 9px;
-        }
-
-        .shop-subcategories {
-            font-size: 12px;
-            line-height: 2;
-        }
-
-        .shop-subcategories a {
-            margin-left: 7px;
-        }
-    }
-
-    @media (max-width: 350px) {
-        .shop-grid {
-            gap: 18px 10px;
-        }
-    }
-</style>
-{% endblock %}
-
 
 {% block content %}
 
-<div class="shop-grid">
+<style>
+/* ================================
+   SHOP PAGE - ISOLATED STYLES
+================================ */
 
-    {% for root in roots %}
-    <div class="shop-item">
+.shop-page-wrapper,
+.shop-page-wrapper * {
+    box-sizing: border-box;
+}
 
-        <a href="{% url 'product:show_by_filter' slug=root.slug %}">
+.shop-page-wrapper {
+    direction: rtl;
+    width: 100%;
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 28px 24px 60px;
+    color: #263746;
+    font-family: inherit;
+}
 
-            {% if root.image %}
-                <img
-                    src="{{ root.image.url }}"
-                    alt="{{ root.title }}"
-                    loading="lazy"
-                >
-            {% else %}
-                <div class="shop-placeholder">
-                    {{ root.title|slice:":1" }}
+/* Header */
+
+.shop-page-header {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 65px;
+    margin-bottom: 30px;
+}
+
+.shop-page-heading {
+    margin: 0;
+    font-size: 27px;
+    font-weight: 800;
+    color: #263746;
+    letter-spacing: -1px;
+}
+
+.shop-page-back {
+    position: absolute;
+    right: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    min-height: 43px;
+    padding: 0 17px;
+    border: 1px solid #e1e8ed;
+    border-radius: 12px;
+    background: #ffffff;
+    color: #344956;
+    text-decoration: none;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background .2s ease, border-color .2s ease;
+}
+
+.shop-page-back:hover {
+    background: #f1f5f7;
+    border-color: #cbd8df;
+}
+
+.shop-page-back svg {
+    width: 17px;
+    height: 17px;
+}
+
+/* Category Grid */
+
+.shop-page-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 22px;
+}
+
+/* Category Card */
+
+.shop-page-card {
+    min-width: 0;
+    overflow: hidden;
+    background: #ffffff;
+    border: 1px solid #e8edf0;
+    border-radius: 19px;
+    transition: transform .22s ease, box-shadow .22s ease;
+}
+
+.shop-page-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 12px 32px rgba(38, 55, 70, .09);
+}
+
+/* Main Category */
+
+.shop-page-main-link {
+    display: block;
+    color: inherit;
+    text-decoration: none;
+}
+
+.shop-page-image {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 5 / 4;
+    overflow: hidden;
+    background: #edf2f4;
+}
+
+.shop-page-image img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform .4s ease;
+}
+
+.shop-page-card:hover .shop-page-image img {
+    transform: scale(1.045);
+}
+
+.shop-page-placeholder {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(135deg, #e4edf1, #f4f7f8);
+    color: #6e91a5;
+    font-size: 58px;
+    font-weight: 800;
+}
+
+.shop-page-card-content {
+    padding: 17px 18px 12px;
+}
+
+.shop-page-title {
+    display: block;
+    margin: 0;
+    color: #344956;
+    font-size: 16px;
+    line-height: 1.8;
+    font-weight: 800;
+}
+
+/* Subcategories */
+
+.shop-page-subcategories {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 0 18px 18px;
+}
+
+.shop-page-subcategory {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 34px;
+    padding: 6px 12px;
+    border: 1px solid #e6edf0;
+    border-radius: 9px;
+    background: #f7f9fa;
+    color: #627985;
+    font-size: 12px;
+    font-weight: 600;
+    text-decoration: none;
+    line-height: 1.7;
+    transition: all .2s ease;
+}
+
+.shop-page-subcategory:hover {
+    background: #eaf1f4;
+    border-color: #cbdbe2;
+    color: #344956;
+}
+
+/* Empty Subcategories */
+
+.shop-page-empty {
+    padding: 0 18px 18px;
+}
+
+/* Tablet */
+
+@media (max-width: 1100px) {
+    .shop-page-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 18px;
+    }
+}
+
+/* Small Tablet */
+
+@media (max-width: 760px) {
+    .shop-page-wrapper {
+        padding: 20px 16px 40px;
+    }
+
+    .shop-page-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 14px;
+    }
+
+    .shop-page-heading {
+        font-size: 23px;
+    }
+
+    .shop-page-card {
+        border-radius: 15px;
+    }
+
+    .shop-page-card-content {
+        padding: 12px 12px 9px;
+    }
+
+    .shop-page-title {
+        font-size: 14px;
+    }
+
+    .shop-page-subcategories {
+        padding: 0 12px 13px;
+        gap: 6px;
+    }
+
+    .shop-page-subcategory {
+        font-size: 11px;
+        padding: 5px 9px;
+    }
+}
+
+/* Mobile App Feel */
+
+@media (max-width: 480px) {
+    .shop-page-wrapper {
+        padding: 14px 12px 32px;
+    }
+
+    .shop-page-header {
+        min-height: 54px;
+        margin-bottom: 20px;
+    }
+
+    .shop-page-heading {
+        font-size: 21px;
+    }
+
+    .shop-page-back {
+        min-height: 38px;
+        padding: 0 11px;
+        gap: 5px;
+        border-radius: 10px;
+        font-size: 11px;
+    }
+
+    .shop-page-back svg {
+        width: 15px;
+        height: 15px;
+    }
+
+    .shop-page-grid {
+        gap: 11px;
+    }
+
+    .shop-page-image {
+        aspect-ratio: 1 / 1;
+    }
+
+    .shop-page-placeholder {
+        font-size: 42px;
+    }
+
+    .shop-page-card-content {
+        padding: 10px 10px 7px;
+    }
+
+    .shop-page-title {
+        font-size: 13px;
+    }
+
+    .shop-page-subcategories {
+        padding: 0 10px 11px;
+        gap: 5px;
+    }
+
+    .shop-page-subcategory {
+        min-height: 30px;
+        padding: 4px 8px;
+        font-size: 10px;
+    }
+}
+</style>
+
+
+<div class="shop-page-wrapper">
+
+    <!-- Header -->
+
+    <header class="shop-page-header">
+
+        <button
+            type="button"
+            class="shop-page-back"
+            onclick="if (history.length > 1) { history.back(); } else { window.location.href = '/'; }"
+        >
+            <svg viewBox="0 0 24 24" fill="none"
+                 stroke="currentColor" stroke-width="2"
+                 stroke-linecap="round" stroke-linejoin="round">
+                <path d="M15 18l-6-6 6-6"/>
+            </svg>
+            بازگشت
+        </button>
+
+        <h1 class="shop-page-heading">
+            فروشگاه
+        </h1>
+
+    </header>
+
+
+    <!-- Categories -->
+
+    <div class="shop-page-grid">
+
+        {% for root in roots %}
+
+        <article class="shop-page-card">
+
+            <a
+                href="{% url 'product:show_by_filter' slug=root.slug %}"
+                class="shop-page-main-link"
+            >
+
+                <div class="shop-page-image">
+
+                    {% if root.image %}
+
+                    <img
+                        src="{{ root.image.url }}"
+                        alt="{{ root.title }}"
+                        loading="lazy"
+                    >
+
+                    {% else %}
+
+                    <div class="shop-page-placeholder">
+                        {{ root.title|slice:":1" }}
+                    </div>
+
+                    {% endif %}
+
                 </div>
-            {% endif %}
 
-            <span class="shop-title">
-                {{ root.title }}
-            </span>
+                <div class="shop-page-card-content">
 
-        </a>
+                    <h2 class="shop-page-title">
+                        {{ root.title }}
+                    </h2>
 
-        {% if root.shop_children %}
-        <div class="shop-subcategories">
+                </div>
 
-            {% for child in root.shop_children %}
-                <a href="{% url 'product:show_by_filter' slug=child.slug %}">
+            </a>
+
+
+            {% if root.shop_children %}
+
+            <div class="shop-page-subcategories">
+
+                {% for child in root.shop_children %}
+
+                <a
+                    href="{% url 'product:show_by_filter' slug=child.slug %}"
+                    class="shop-page-subcategory"
+                >
                     {{ child.title }}
                 </a>
-            {% endfor %}
 
-        </div>
-        {% endif %}
+                {% endfor %}
 
-    </div>
-    {% endfor %}
+            </div>
 
-
-    {% for grp in orphan_groups %}
-    <div class="shop-item">
-
-        {% if grp.slug %}
-        <a href="{% url 'product:show_by_filter' slug=grp.slug %}">
-        {% endif %}
-
-            {% if grp.image %}
-                <img
-                    src="{{ grp.image.url }}"
-                    alt="{{ grp.title }}"
-                    loading="lazy"
-                >
-            {% else %}
-                <div class="shop-placeholder">
-                    {{ grp.title|slice:":1" }}
-                </div>
             {% endif %}
 
-            <span class="shop-title">
-                {{ grp.title }}
-            </span>
+        </article>
 
-        {% if grp.slug %}
-        </a>
-        {% endif %}
+        {% endfor %}
 
-        <div class="shop-subcategories">
 
-            {% for child in grp.children %}
-                <a href="{% url 'product:show_by_filter' slug=child.slug %}">
+
+        {% for grp in orphan_groups %}
+
+        <article class="shop-page-card">
+
+            {% if grp.slug %}
+
+            <a
+                href="{% url 'product:show_by_filter' slug=grp.slug %}"
+                class="shop-page-main-link"
+            >
+
+            {% else %}
+
+            <div class="shop-page-main-link">
+
+            {% endif %}
+
+                <div class="shop-page-image">
+
+                    {% if grp.image %}
+
+                    <img
+                        src="{{ grp.image.url }}"
+                        alt="{{ grp.title }}"
+                        loading="lazy"
+                    >
+
+                    {% else %}
+
+                    <div class="shop-page-placeholder">
+                        {{ grp.title|slice:":1" }}
+                    </div>
+
+                    {% endif %}
+
+                </div>
+
+                <div class="shop-page-card-content">
+
+                    <h2 class="shop-page-title">
+                        {{ grp.title }}
+                    </h2>
+
+                </div>
+
+            {% if grp.slug %}
+
+            </a>
+
+            {% else %}
+
+            </div>
+
+            {% endif %}
+
+
+            {% if grp.children %}
+
+            <div class="shop-page-subcategories">
+
+                {% for child in grp.children %}
+
+                <a
+                    href="{% url 'product:show_by_filter' slug=child.slug %}"
+                    class="shop-page-subcategory"
+                >
                     {{ child.title }}
                 </a>
-            {% endfor %}
 
-        </div>
+                {% endfor %}
+
+            </div>
+
+            {% endif %}
+
+        </article>
+
+        {% endfor %}
 
     </div>
-    {% endfor %}
 
 </div>
 
