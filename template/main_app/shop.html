@@ -3,508 +3,483 @@
 {% load humanize %}
 
 {% block meta1 %}
-<title>فروشگاه | مشاهده و انتخاب دسته‌بندی محصولات</title>
-<meta name="description" content="دسته‌بندی محصولات فروشگاه را مشاهده کنید و محصولات موردنظر خود را به‌سادگی پیدا کنید.">
+<title>فروشگاه | مشاهده دسته‌بندی محصولات</title>
+<meta name="description" content="مشاهده دسته‌بندی محصولات فروشگاه و انتخاب سریع محصولات موردنظر.">
 <meta name="robots" content="index, follow">
+<meta name="theme-color" content="#f5f7f8">
 {% endblock meta1 %}
 
 {% block content %}
 
 <style>
     .shop-page {
+        --shop-bg: #f5f7f8;
+        --shop-card: #ffffff;
         --shop-border: #e9edf0;
-        --shop-muted: #84909a;
-        --shop-text: #25323c;
-        --shop-surface: #ffffff;
-        --shop-soft: #f5f7f8;
-        --shop-accent: #527b94;
+        --shop-text: #273640;
+        --shop-muted: #87949d;
+        --shop-accent: #668ba1;
+        background: var(--shop-bg);
         color: var(--shop-text);
+        min-height: 75vh;
+        padding-bottom: calc(36px + env(safe-area-inset-bottom));
     }
 
     .dark .shop-page {
-        --shop-border: #293640;
-        --shop-muted: #94a3ae;
-        --shop-text: #e5ebef;
-        --shop-surface: #19232b;
-        --shop-soft: #202d37;
-        --shop-accent: #8eafc2;
+        --shop-bg: #131b20;
+        --shop-card: #19232b;
+        --shop-border: #2a3741;
+        --shop-text: #e8eef1;
+        --shop-muted: #94a2ab;
+        --shop-accent: #9bb9ca;
     }
 
-    .shop-page a {
-        text-decoration: none;
+    .shop-page .shop-surface {
+        background: var(--shop-card);
+        border: 1px solid var(--shop-border);
+    }
+
+    .shop-page .shop-muted {
+        color: var(--shop-muted);
+    }
+
+    .shop-page .shop-text {
+        color: var(--shop-text);
+    }
+
+    .shop-page .shop-accent {
+        color: var(--shop-accent);
+    }
+
+    .shop-page .shop-group,
+    .shop-page .shop-child-chip,
+    .shop-page .shop-featured-card {
+        transition: background .18s ease, border-color .18s ease, transform .18s ease;
+    }
+
+    .shop-page .shop-group:hover {
+        border-color: #cbd9e1;
+    }
+
+    .dark .shop-page .shop-group:hover {
+        border-color: #526d7d;
+    }
+
+    .shop-page .shop-child-chip:hover,
+    .shop-page .shop-featured-card:hover {
+        background: rgba(102,139,161,.09);
+        border-color: rgba(102,139,161,.35);
+    }
+
+    .shop-page [hidden] {
+        display: none !important;
     }
 
     .shop-page .shop-search:focus-within {
         border-color: var(--shop-accent);
-        box-shadow: 0 0 0 4px rgba(82,123,148,.09);
+        box-shadow: 0 0 0 3px rgba(102,139,161,.12);
     }
 
-    .shop-page .shop-category-card,
-    .shop-page .shop-group {
-        transition: border-color .2s ease, box-shadow .2s ease, transform .2s ease;
+    .shop-page .shop-back:active {
+        transform: scale(.95);
     }
 
-    .shop-page .shop-category-card:hover {
-        transform: translateY(-3px);
-        box-shadow: 0 12px 30px rgba(20,40,55,.07);
+    .shop-page .shop-child-chip:active {
+        transform: scale(.97);
     }
 
-    .dark .shop-page .shop-category-card:hover {
-        box-shadow: 0 12px 30px rgba(0,0,0,.18);
+    .shop-page .shop-scroll {
+        scrollbar-width: none;
+        -webkit-overflow-scrolling: touch;
     }
 
-    .shop-page .shop-image img {
-        transition: transform .5s cubic-bezier(.2,.7,.2,1);
+    .shop-page .shop-scroll::-webkit-scrollbar {
+        display: none;
     }
 
-    .shop-page .shop-category-card:hover .shop-image img {
-        transform: scale(1.055);
+    @media (min-width: 768px) {
+        .shop-page {
+            border-radius: 20px 20px 0 0;
+        }
     }
 
-    .shop-page .shop-child-chip {
-        transition: background .2s ease, border-color .2s ease, color .2s ease;
-    }
+    @media (max-width: 640px) {
+        .shop-page {
+            margin-left: -1rem;
+            margin-right: -1rem;
+            min-height: calc(100dvh - 70px);
+            padding-bottom: calc(40px + env(safe-area-inset-bottom));
+        }
 
-    .shop-page .shop-group[hidden],
-    .shop-page .shop-featured-card[hidden],
-    .shop-page .shop-child-chip[hidden] {
-        display: none !important;
-    }
+        .shop-page .shop-mobile-inner {
+            padding-left: 16px;
+            padding-right: 16px;
+        }
 
-    .shop-page .shop-empty[hidden] {
-        display: none !important;
+        .shop-page .shop-topbar {
+            position: sticky;
+            top: 0;
+            z-index: 30;
+            padding-top: max(10px, env(safe-area-inset-top));
+            background: var(--shop-card);
+            border-bottom: 1px solid var(--shop-border);
+        }
     }
 
     @media (prefers-reduced-motion: reduce) {
-        .shop-page *,
-        .shop-page *::before,
-        .shop-page *::after {
+        .shop-page * {
             transition-duration: .01ms !important;
-            animation-duration: .01ms !important;
         }
     }
 </style>
 
-<main class="shop-page container mx-auto px-4 pb-16">
+<main class="shop-page">
 
-    <!-- Breadcrumb -->
-    <nav class="pt-6 sm:pt-8" aria-label="مسیر صفحه">
-        <ol class="flex items-center gap-2 text-xs">
-            <li>
-                <a href="/" class="text-gray-400 hover:text-[#527b94] transition-colors">
-                    خانه
-                </a>
-            </li>
-            <li class="text-gray-300 dark:text-gray-600">/</li>
-            <li class="font-DanaMedium text-gray-700 dark:text-gray-200" aria-current="page">
+    <!-- App Header -->
+    <header class="shop-topbar">
+        <div class="shop-mobile-inner max-w-5xl mx-auto px-4 h-[64px] flex items-center justify-between">
+
+            <h1 class="shop-text text-lg sm:text-xl font-DanaDemiBold">
                 فروشگاه
-            </li>
-        </ol>
-    </nav>
-
-    <!-- Shop Heading -->
-    <section class="mt-9 sm:mt-12">
-        <div class="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-6">
-
-            <div class="max-w-2xl">
-                <span class="text-xs font-DanaMedium tracking-wide text-[#668ba1] dark:text-[#a1bdce]">
-                    فروشگاه اینترنتی
-                </span>
-
-                <h1 class="mt-3 text-2xl sm:text-3xl lg:text-[38px] leading-relaxed font-DanaDemiBold text-gray-900 dark:text-white">
-                    از کجا شروع کنیم؟
-                </h1>
-
-                <p class="mt-2 text-sm sm:text-base leading-8 text-gray-500 dark:text-gray-400">
-                    دسته‌بندی موردنظر خود را انتخاب کنید و محصولات فروشگاه را ببینید.
-                </p>
-            </div>
-
-            <div class="flex items-center gap-6 sm:gap-9 border-t lg:border-t-0 lg:border-r border-gray-100 dark:border-gray-700 pt-5 lg:pt-0 lg:pr-8">
-
-                <div>
-                    <div class="text-xl sm:text-2xl font-DanaDemiBold text-gray-800 dark:text-white tabular-nums">
-                        {{ total_categories|intcomma }}
-                    </div>
-                    <div class="mt-1 text-xs text-gray-400">
-                        دسته‌بندی فعال
-                    </div>
-                </div>
-
-                <div class="w-px h-9 bg-gray-200 dark:bg-gray-700"></div>
-
-                <div>
-                    <div class="text-xl sm:text-2xl font-DanaDemiBold text-gray-800 dark:text-white tabular-nums">
-                        {{ total_products|intcomma }}
-                    </div>
-                    <div class="mt-1 text-xs text-gray-400">
-                        محصول موجود
-                    </div>
-                </div>
-
-            </div>
-
-        </div>
-    </section>
-
-    <!-- Search -->
-    <section class="mt-8 sm:mt-10">
-        <div class="shop-search flex items-center gap-3 h-14 sm:h-16 px-4 sm:px-5 rounded-2xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-[#19232b] transition-all">
-
-            <svg class="w-5 h-5 shrink-0 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                <circle cx="11" cy="11" r="7" stroke-width="1.7"/>
-                <path stroke-linecap="round" stroke-width="1.7" d="m16 16 4 4"/>
-            </svg>
-
-            <input
-                id="shop-category-search"
-                type="search"
-                autocomplete="off"
-                aria-label="جست‌وجوی دسته‌بندی"
-                placeholder="نام دسته‌بندی یا محصول را جست‌وجو کنید..."
-                class="flex-1 min-w-0 h-full bg-transparent outline-none border-0 text-sm text-gray-800 dark:text-gray-100 placeholder:text-gray-400"
-            >
+            </h1>
 
             <button
-                id="shop-search-clear"
                 type="button"
-                aria-label="پاک کردن جست‌وجو"
-                hidden
-                class="w-9 h-9 shrink-0 rounded-xl items-center justify-center text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
+                id="shop-back"
+                class="shop-back flex items-center justify-center gap-2 h-10 px-3.5 rounded-xl border border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 transition-all"
+                aria-label="بازگشت به صفحه قبل"
             >
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-width="2" d="m6 6 12 12M18 6 6 18"/>
+                    <path d="M15 18l-6-6 6-6" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
                 </svg>
+                <span class="text-xs font-DanaMedium">بازگشت</span>
             </button>
-        </div>
 
-        <div class="flex items-center justify-between mt-3 gap-3">
-            <p id="shop-search-result" class="text-xs text-gray-400 dark:text-gray-500" aria-live="polite">
-                برای پیدا کردن سریع‌تر محصولات، جست‌وجو کنید.
+        </div>
+    </header>
+
+    <div class="shop-mobile-inner max-w-5xl mx-auto px-4">
+
+        <!-- Intro -->
+        <section class="pt-7 sm:pt-10">
+
+            <h2 class="shop-text text-base sm:text-lg font-DanaDemiBold">
+                چه چیزی نیاز دارید؟
+            </h2>
+
+            <p class="shop-muted mt-2 text-xs sm:text-sm leading-7">
+                دسته‌بندی موردنظر خود را انتخاب کنید.
             </p>
-            <span class="hidden sm:block text-[11px] text-gray-400">
-                جست‌وجوی سریع
-            </span>
-        </div>
-    </section>
 
-    <!-- Featured Categories -->
-    {% if top_categories %}
-    <section id="shop-featured" class="mt-12 sm:mt-14">
+        </section>
 
-        <div class="flex items-end justify-between gap-3 mb-5">
-            <div>
-                <span class="text-[11px] text-[#668ba1] dark:text-[#a1bdce] font-DanaMedium">
-                    پیشنهاد فروشگاه
-                </span>
-                <h2 class="mt-1.5 text-lg sm:text-xl font-DanaDemiBold text-gray-900 dark:text-white">
-                    دسته‌بندی‌های پرطرفدار
-                </h2>
+        <!-- Search -->
+        <section class="mt-5">
+
+            <div class="shop-search shop-surface flex items-center gap-3 h-[52px] px-4 rounded-2xl transition-all">
+
+                <svg class="w-5 h-5 shrink-0 shop-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <circle cx="11" cy="11" r="7" stroke-width="1.7"/>
+                    <path d="m16 16 4 4" stroke-width="1.7" stroke-linecap="round"/>
+                </svg>
+
+                <input
+                    id="shop-category-search"
+                    type="search"
+                    autocomplete="off"
+                    placeholder="جست‌وجوی دسته‌بندی..."
+                    class="flex-1 min-w-0 h-full bg-transparent border-0 outline-none text-sm shop-text placeholder:text-gray-400"
+                >
+
+                <button
+                    id="shop-search-clear"
+                    type="button"
+                    aria-label="پاک کردن جست‌وجو"
+                    hidden
+                    class="w-8 h-8 rounded-lg items-center justify-center text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700"
+                >
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path d="m6 6 12 12M18 6 6 18" stroke-width="2" stroke-linecap="round"/>
+                    </svg>
+                </button>
+
             </div>
-            <span class="text-[11px] text-gray-400">
-                محبوب‌ترین گروه‌ها
-            </span>
-        </div>
 
-        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-3 sm:gap-4">
+            <p id="shop-search-result" class="shop-muted text-[11px] mt-3" aria-live="polite">
+                {{ total_categories|intcomma }} دسته‌بندی در فروشگاه
+            </p>
 
-            {% for cat in top_categories %}
+        </section>
 
-            <a
-                href="{% url 'product:show_by_filter' slug=cat.slug %}"
-                class="shop-featured-card shop-category-card group min-w-0 overflow-hidden rounded-2xl border border-gray-100 dark:border-gray-700 bg-white dark:bg-[#19232b]"
-                data-cat-title="{{ cat.title }}"
-            >
+        <!-- Featured Categories -->
+        {% if top_categories %}
+        <section id="shop-featured" class="mt-8">
 
-                <div class="shop-image relative aspect-[5/4] overflow-hidden bg-gray-50 dark:bg-[#202d37]">
+            <div class="flex items-center justify-between mb-4">
+                <h2 class="shop-text text-sm font-DanaDemiBold">
+                    دسته‌بندی‌های محبوب
+                </h2>
 
-                    {% if cat.image %}
-                    <img
-                        src="{{ cat.image.url }}"
-                        alt="{{ cat.title }}"
-                        loading="lazy"
-                        decoding="async"
-                        class="w-full h-full object-cover"
-                    >
-                    {% else %}
-                    <div class="w-full h-full flex items-center justify-center">
-                        <span class="text-4xl font-DanaDemiBold text-gray-300 dark:text-gray-600">
-                            {{ cat.title|slice:":1" }}
-                        </span>
+                <span class="shop-muted text-[10px]">
+                    منتخب فروشگاه
+                </span>
+            </div>
+
+            <div class="shop-scroll flex gap-2.5 overflow-x-auto pb-2">
+
+                {% for cat in top_categories %}
+
+                <a
+                    href="{% url 'product:show_by_filter' slug=cat.slug %}"
+                    data-cat-title="{{ cat.title }}"
+                    class="shop-featured-card shop-surface flex items-center gap-3 shrink-0 min-w-[145px] max-w-[210px] p-3 rounded-xl"
+                >
+
+                    <div class="w-9 h-9 shrink-0 rounded-xl flex items-center justify-center bg-[#edf3f6] dark:bg-[#293d4b] text-[#668ba1] dark:text-[#a1bdce] font-DanaDemiBold">
+                        {{ cat.title|slice:":1" }}
                     </div>
-                    {% endif %}
 
-                </div>
-
-                <div class="p-3 sm:p-3.5">
-                    <h3 class="text-sm font-DanaMedium text-gray-800 dark:text-gray-100 truncate group-hover:text-[#668ba1] transition-colors">
-                        {{ cat.title }}
-                    </h3>
-
-                    <div class="flex items-center justify-between gap-2 mt-2">
-                        <span class="text-[11px] text-gray-400 dark:text-gray-500">
+                    <div class="min-w-0">
+                        <h3 class="shop-text text-xs font-DanaMedium truncate">
+                            {{ cat.title }}
+                        </h3>
+                        <p class="shop-muted text-[10px] mt-1">
                             {{ cat.active_product_count|intcomma }} محصول
-                        </span>
-
-                        <svg class="w-4 h-4 text-gray-300 group-hover:text-[#668ba1] group-hover:-translate-x-1 transition-all" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" d="M5 12h14m-6-6 6 6-6 6"/>
-                        </svg>
+                        </p>
                     </div>
-                </div>
 
-            </a>
+                </a>
 
-            {% endfor %}
+                {% endfor %}
 
-        </div>
-    </section>
-    {% endif %}
-
-    <!-- All Categories -->
-    <section class="mt-14 sm:mt-16">
-
-        <div class="flex items-end justify-between gap-3 mb-5 sm:mb-6">
-            <div>
-                <span class="text-[11px] text-[#668ba1] dark:text-[#a1bdce] font-DanaMedium">
-                    همه محصولات در یک نگاه
-                </span>
-                <h2 class="mt-1.5 text-lg sm:text-xl font-DanaDemiBold text-gray-900 dark:text-white">
-                    دسته‌بندی محصولات
-                </h2>
             </div>
 
-            <span class="text-xs text-gray-400 tabular-nums">
-                {{ total_categories|intcomma }} دسته
-            </span>
-        </div>
+        </section>
+        {% endif %}
 
-        <div id="shop-groups" class="space-y-3">
+        <!-- All Categories -->
+        <section class="mt-9 sm:mt-11">
 
-            {% for root in roots %}
+            <div class="flex items-center justify-between mb-4">
 
-            <article
-                class="shop-group overflow-hidden rounded-2xl border border-gray-100 dark:border-gray-700 bg-white dark:bg-[#19232b]"
-                data-group-title="{{ root.title }}"
-            >
+                <h2 class="shop-text text-sm font-DanaDemiBold">
+                    همه دسته‌بندی‌ها
+                </h2>
 
-                <div class="flex items-center justify-between gap-3 p-4 sm:px-5 sm:py-5">
+                <span class="shop-muted text-[11px]">
+                    {{ total_categories|intcomma }} دسته
+                </span>
 
-                    <a
-                        href="{% url 'product:show_by_filter' slug=root.slug %}"
-                        class="flex items-center gap-3 sm:gap-4 min-w-0 group"
-                    >
+            </div>
 
-                        <div class="w-12 h-12 sm:w-14 sm:h-14 shrink-0 rounded-xl overflow-hidden bg-gray-50 dark:bg-[#202d37] flex items-center justify-center">
+            <div id="shop-groups" class="space-y-3">
 
-                            {% if root.image %}
-                            <img
-                                src="{{ root.image.url }}"
-                                alt="{{ root.title }}"
-                                loading="lazy"
-                                decoding="async"
-                                class="w-full h-full object-cover"
-                            >
-                            {% else %}
-                            <span class="text-xl font-DanaDemiBold text-gray-300 dark:text-gray-600">
-                                {{ root.title|slice:":1" }}
-                            </span>
-                            {% endif %}
+                {% for root in roots %}
 
-                        </div>
+                <article
+                    class="shop-group shop-surface rounded-2xl overflow-hidden"
+                    data-group-title="{{ root.title }}"
+                >
 
-                        <div class="min-w-0">
-                            <h3 class="font-DanaDemiBold text-sm sm:text-base text-gray-800 dark:text-gray-100 truncate group-hover:text-[#668ba1] transition-colors">
-                                {{ root.title }}
-                            </h3>
-
-                            <p class="mt-1.5 text-[11px] text-gray-400 dark:text-gray-500">
-                                {{ root.active_product_count|intcomma }} محصول
-                                {% if root.shop_children %}
-                                <span class="mx-1">·</span>
-                                {{ root.shop_children|length }} زیر دسته
-                                {% endif %}
-                            </p>
-                        </div>
-
-                    </a>
-
-                    <a
-                        href="{% url 'product:show_by_filter' slug=root.slug %}"
-                        class="shrink-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-gray-50 dark:bg-[#202d37] text-xs text-gray-600 dark:text-gray-300 hover:bg-[#edf3f6] dark:hover:bg-[#293d4b] transition-colors"
-                    >
-                        مشاهده
-                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" d="M5 12h14m-6-6 6 6-6 6"/>
-                        </svg>
-                    </a>
-
-                </div>
-
-                {% if root.shop_children %}
-                <div class="border-t border-gray-100 dark:border-gray-700/80 px-4 sm:px-5 py-3.5 sm:py-4">
-
-                    <div class="flex flex-wrap gap-2">
-
-                        {% for child in root.shop_children %}
+                    <div class="flex items-center justify-between gap-3 p-4">
 
                         <a
-                            href="{% url 'product:show_by_filter' slug=child.slug %}"
-                            class="shop-child-chip inline-flex items-center gap-2 max-w-full px-3 py-2 rounded-lg border border-gray-100 dark:border-gray-700 bg-gray-50/70 dark:bg-[#202d37] hover:border-[#a6bfce] dark:hover:border-[#58768a] hover:bg-[#edf3f6] dark:hover:bg-[#293d4b] transition-all group"
-                            data-cat-title="{{ child.title }}"
+                            href="{% url 'product:show_by_filter' slug=root.slug %}"
+                            class="flex items-center gap-3 min-w-0 flex-1"
                         >
 
-                            <span class="text-xs text-gray-600 dark:text-gray-300 group-hover:text-[#527b94] dark:group-hover:text-[#b4cfdf] truncate">
-                                {{ child.title }}
-                            </span>
+                            <div class="w-10 h-10 shrink-0 rounded-xl bg-[#edf3f6] dark:bg-[#293d4b] flex items-center justify-center text-[#668ba1] dark:text-[#a1bdce] font-DanaDemiBold text-base">
+                                {{ root.title|slice:":1" }}
+                            </div>
 
-                            <span class="shrink-0 text-[10px] text-gray-400 tabular-nums">
-                                {{ child.active_product_count|intcomma }}
-                            </span>
+                            <div class="min-w-0">
+                                <h3 class="shop-text text-sm font-DanaDemiBold truncate">
+                                    {{ root.title }}
+                                </h3>
+
+                                <p class="shop-muted text-[10px] mt-1.5">
+                                    {{ root.active_product_count|intcomma }} محصول
+                                    {% if root.shop_children %}
+                                    <span class="mx-1">·</span>
+                                    {{ root.shop_children|length }} زیر دسته
+                                    {% endif %}
+                                </p>
+                            </div>
 
                         </a>
 
-                        {% endfor %}
+                        <a
+                            href="{% url 'product:show_by_filter' slug=root.slug %}"
+                            aria-label="مشاهده {{ root.title }}"
+                            class="w-9 h-9 shrink-0 rounded-xl flex items-center justify-center text-gray-400 hover:text-[#668ba1] hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
+                        >
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path d="m15 18-6-6 6-6" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                            </svg>
+                        </a>
 
                     </div>
 
-                </div>
-                {% endif %}
+                    {% if root.shop_children %}
 
-            </article>
+                    <div class="px-4 pb-4">
 
-            {% endfor %}
+                        <div class="border-t border-gray-100 dark:border-gray-700 pt-3 flex flex-wrap gap-2">
 
-            <!-- Orphan Groups -->
-            {% for grp in orphan_groups %}
+                            {% for child in root.shop_children %}
 
-            <article
-                class="shop-group overflow-hidden rounded-2xl border border-gray-100 dark:border-gray-700 bg-white dark:bg-[#19232b]"
-                data-group-title="{{ grp.title }}"
-            >
-
-                <div class="flex items-center justify-between gap-3 p-4 sm:px-5 sm:py-5">
-
-                    <div class="flex items-center gap-3 sm:gap-4 min-w-0">
-
-                        <div class="w-12 h-12 sm:w-14 sm:h-14 shrink-0 rounded-xl overflow-hidden bg-gray-50 dark:bg-[#202d37] flex items-center justify-center">
-
-                            {% if grp.image %}
-                            <img
-                                src="{{ grp.image.url }}"
-                                alt="{{ grp.title }}"
-                                loading="lazy"
-                                decoding="async"
-                                class="w-full h-full object-cover"
-                            >
-                            {% else %}
-                            <span class="text-xl font-DanaDemiBold text-gray-300 dark:text-gray-600">
-                                {{ grp.title|slice:":1" }}
-                            </span>
-                            {% endif %}
-
-                        </div>
-
-                        <div class="min-w-0">
-
-                            {% if grp.slug %}
                             <a
-                                href="{% url 'product:show_by_filter' slug=grp.slug %}"
-                                class="font-DanaDemiBold text-sm sm:text-base text-gray-800 dark:text-gray-100 hover:text-[#668ba1] truncate block transition-colors"
+                                href="{% url 'product:show_by_filter' slug=child.slug %}"
+                                class="shop-child-chip flex items-center gap-2 max-w-full px-3 py-2 rounded-lg bg-gray-50 dark:bg-[#202d37] border border-transparent"
+                                data-cat-title="{{ child.title }}"
                             >
-                                {{ grp.title }}
-                            </a>
-                            {% else %}
-                            <h3 class="font-DanaDemiBold text-sm sm:text-base text-gray-800 dark:text-gray-100 truncate">
-                                {{ grp.title }}
-                            </h3>
-                            {% endif %}
 
-                            <p class="mt-1.5 text-[11px] text-gray-400 dark:text-gray-500">
-                                {{ grp.total|intcomma }} محصول در زیر دسته‌ها
-                                <span class="mx-1">·</span>
-                                {{ grp.children|length }} دسته
-                            </p>
+                                <span class="shop-text text-xs truncate">
+                                    {{ child.title }}
+                                </span>
+
+                                <span class="shop-muted shrink-0 text-[10px] tabular-nums">
+                                    {{ child.active_product_count|intcomma }}
+                                </span>
+
+                            </a>
+
+                            {% endfor %}
 
                         </div>
 
                     </div>
 
-                    {% if grp.slug %}
-                    <a
-                        href="{% url 'product:show_by_filter' slug=grp.slug %}"
-                        class="shrink-0 text-xs text-[#668ba1] dark:text-[#a1bdce] hover:underline"
-                    >
-                        مشاهده
-                    </a>
                     {% endif %}
 
-                </div>
+                </article>
 
-                <div class="border-t border-gray-100 dark:border-gray-700/80 px-4 sm:px-5 py-3.5 sm:py-4">
-                    <div class="flex flex-wrap gap-2">
+                {% endfor %}
 
-                        {% for child in grp.children %}
+                <!-- Orphan Groups -->
+                {% for grp in orphan_groups %}
 
+                <article
+                    class="shop-group shop-surface rounded-2xl overflow-hidden"
+                    data-group-title="{{ grp.title }}"
+                >
+
+                    <div class="flex items-center justify-between gap-3 p-4">
+
+                        <div class="flex items-center gap-3 min-w-0 flex-1">
+
+                            <div class="w-10 h-10 shrink-0 rounded-xl bg-[#edf3f6] dark:bg-[#293d4b] flex items-center justify-center text-[#668ba1] dark:text-[#a1bdce] font-DanaDemiBold text-base">
+                                {{ grp.title|slice:":1" }}
+                            </div>
+
+                            <div class="min-w-0">
+
+                                {% if grp.slug %}
+                                <a
+                                    href="{% url 'product:show_by_filter' slug=grp.slug %}"
+                                    class="shop-text text-sm font-DanaDemiBold truncate block"
+                                >
+                                    {{ grp.title }}
+                                </a>
+                                {% else %}
+                                <h3 class="shop-text text-sm font-DanaDemiBold truncate">
+                                    {{ grp.title }}
+                                </h3>
+                                {% endif %}
+
+                                <p class="shop-muted text-[10px] mt-1.5">
+                                    {{ grp.total|intcomma }} محصول
+                                    <span class="mx-1">·</span>
+                                    {{ grp.children|length }} دسته
+                                </p>
+
+                            </div>
+
+                        </div>
+
+                        {% if grp.slug %}
                         <a
-                            href="{% url 'product:show_by_filter' slug=child.slug %}"
-                            class="shop-child-chip inline-flex items-center gap-2 max-w-full px-3 py-2 rounded-lg border border-gray-100 dark:border-gray-700 bg-gray-50/70 dark:bg-[#202d37] hover:border-[#a6bfce] dark:hover:border-[#58768a] hover:bg-[#edf3f6] dark:hover:bg-[#293d4b] transition-all group"
-                            data-cat-title="{{ child.title }}"
+                            href="{% url 'product:show_by_filter' slug=grp.slug %}"
+                            aria-label="مشاهده {{ grp.title }}"
+                            class="w-9 h-9 shrink-0 rounded-xl flex items-center justify-center text-gray-400 hover:text-[#668ba1] hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
                         >
-
-                            <span class="text-xs text-gray-600 dark:text-gray-300 group-hover:text-[#527b94] dark:group-hover:text-[#b4cfdf] truncate">
-                                {{ child.title }}
-                            </span>
-
-                            <span class="shrink-0 text-[10px] text-gray-400 tabular-nums">
-                                {{ child.active_product_count|intcomma }}
-                            </span>
-
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path d="m15 18-6-6 6-6" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                            </svg>
                         </a>
-
-                        {% endfor %}
+                        {% endif %}
 
                     </div>
-                </div>
 
-            </article>
+                    <div class="px-4 pb-4">
 
-            {% endfor %}
+                        <div class="border-t border-gray-100 dark:border-gray-700 pt-3 flex flex-wrap gap-2">
 
-        </div>
+                            {% for child in grp.children %}
 
-        <!-- Empty State -->
-        <div
-            id="shop-no-result"
-            class="shop-empty mt-8 py-16 px-5 text-center rounded-2xl border border-dashed border-gray-200 dark:border-gray-700"
-            hidden
-        >
+                            <a
+                                href="{% url 'product:show_by_filter' slug=child.slug %}"
+                                class="shop-child-chip flex items-center gap-2 max-w-full px-3 py-2 rounded-lg bg-gray-50 dark:bg-[#202d37] border border-transparent"
+                                data-cat-title="{{ child.title }}"
+                            >
 
-            <div class="mx-auto w-14 h-14 rounded-2xl bg-gray-100 dark:bg-gray-800 flex items-center justify-center text-gray-400">
-                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <circle cx="11" cy="11" r="7" stroke-width="1.5"/>
-                    <path stroke-linecap="round" stroke-width="1.5" d="m16 16 4 4"/>
-                </svg>
+                                <span class="shop-text text-xs truncate">
+                                    {{ child.title }}
+                                </span>
+
+                                <span class="shop-muted shrink-0 text-[10px] tabular-nums">
+                                    {{ child.active_product_count|intcomma }}
+                                </span>
+
+                            </a>
+
+                            {% endfor %}
+
+                        </div>
+
+                    </div>
+
+                </article>
+
+                {% endfor %}
+
             </div>
 
-            <h3 class="mt-4 text-base font-DanaDemiBold text-gray-800 dark:text-gray-200">
-                نتیجه‌ای پیدا نشد
-            </h3>
-
-            <p class="mt-2 text-sm text-gray-400">
-                دسته‌بندی دیگری را جست‌وجو کنید.
-            </p>
-
-            <button
-                id="shop-empty-clear"
-                type="button"
-                class="mt-5 px-5 py-2.5 rounded-xl bg-[#527b94] hover:bg-[#42677e] text-white text-xs transition-colors"
+            <!-- Empty State -->
+            <div
+                id="shop-no-result"
+                class="shop-surface mt-5 rounded-2xl p-8 text-center"
+                hidden
             >
-                نمایش همه دسته‌بندی‌ها
-            </button>
 
-        </div>
+                <div class="w-12 h-12 mx-auto rounded-2xl bg-gray-100 dark:bg-gray-800 flex items-center justify-center text-gray-400">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <circle cx="11" cy="11" r="7" stroke-width="1.5"/>
+                        <path d="m16 16 4 4" stroke-width="1.5" stroke-linecap="round"/>
+                    </svg>
+                </div>
 
-    </section>
+                <h3 class="shop-text mt-4 text-sm font-DanaDemiBold">
+                    دسته‌بندی پیدا نشد
+                </h3>
+
+                <p class="shop-muted mt-2 text-xs">
+                    عبارت دیگری را جست‌وجو کنید.
+                </p>
+
+                <button
+                    type="button"
+                    id="shop-empty-clear"
+                    class="mt-5 text-xs font-DanaMedium shop-accent"
+                >
+                    نمایش همه دسته‌بندی‌ها
+                </button>
+
+            </div>
+
+        </section>
+
+    </div>
 
 </main>
 
@@ -518,6 +493,17 @@
     var noResult = document.getElementById('shop-no-result');
     var resultText = document.getElementById('shop-search-result');
     var featuredSection = document.getElementById('shop-featured');
+    var backButton = document.getElementById('shop-back');
+
+    if (backButton) {
+        backButton.addEventListener('click', function () {
+            if (window.history.length > 1) {
+                window.history.back();
+            } else {
+                window.location.href = '/';
+            }
+        });
+    }
 
     if (!input) return;
 
@@ -537,7 +523,7 @@
             .replace(/[يى]/g, 'ی')
             .replace(/ك/g, 'ک')
             .replace(/[ۀة]/g, 'ه')
-            .replace(/أ|إ|ٱ/g, 'ا')
+            .replace(/[أإٱ]/g, 'ا')
             .replace(/ؤ/g, 'و')
             .replace(/ئ/g, 'ی')
             .replace(/[\u200c\u200f\u200e\u0640]/g, ' ')
@@ -548,7 +534,6 @@
         var query = normalize(input.value);
         var visibleCards = 0;
         var visibleGroups = 0;
-        var matchedChildren = 0;
 
         featuredCards.forEach(function (card) {
             var title = normalize(card.getAttribute('data-cat-title'));
@@ -560,10 +545,7 @@
         });
 
         groups.forEach(function (group) {
-            var groupTitle = normalize(
-                group.getAttribute('data-group-title')
-            );
-
+            var groupTitle = normalize(group.getAttribute('data-group-title'));
             var groupMatch = !query || groupTitle.includes(query);
 
             var chips = Array.from(
@@ -574,14 +556,12 @@
 
             chips.forEach(function (chip) {
                 var title = normalize(chip.getAttribute('data-cat-title'));
-
                 var match = !query || groupMatch || title.includes(query);
 
                 chip.hidden = !match;
 
                 if (match && query && !groupMatch) {
                     childMatch = true;
-                    matchedChildren++;
                 }
             });
 
@@ -601,14 +581,9 @@
         noResult.hidden = !query || hasResult;
 
         if (resultText) {
-            if (!query) {
-                resultText.textContent =
-                    'برای پیدا کردن سریع‌تر محصولات، جست‌وجو کنید.';
-            } else {
-                resultText.textContent =
-                    (visibleCards + visibleGroups) +
-                    ' بخش مرتبط با جست‌وجوی شما پیدا شد.';
-            }
+            resultText.textContent = query
+                ? (visibleCards + visibleGroups) + ' بخش مرتبط پیدا شد.'
+                : '{{ total_categories|intcomma }} دسته‌بندی در فروشگاه';
         }
 
         if (clearButton) {
