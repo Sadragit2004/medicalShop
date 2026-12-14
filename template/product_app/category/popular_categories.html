@@ -1,30 +1,50 @@
 <!-- product/category/popular_categories.html -->
-<div class="flex items-center justify-evenly flex-wrap mt-12 child:mb-8 gap-x-8 child:items-center child:flex-col child:duration-300 child:cursor-pointer child:text-gray-800 child:dark:text-gray-300 child:relative">
+<style>
+.cat-grid { display:flex; flex-wrap:wrap; justify-content:center; gap:16px 12px; margin-top:3rem; margin-bottom:2rem; }
+.cat-card { display:block; width:clamp(145px, 43vw, 180px); --cat-line:#cbd5e1; color:#1f2937; }
+.dark .cat-card { --cat-line:#475569; color:#d1d5db; }
+@media (min-width:1024px) { .cat-card { width:200px; } }
+
+/* بالای قاب و دو طرف آن */
+.cat-card__media { position:relative; aspect-ratio:1/1; padding:7px 7px 0; border:1.5px solid var(--cat-line); border-bottom:0; border-radius:16px 16px 0 0; transition:border-color .3s; }
+.cat-card__img { display:flex; align-items:center; justify-content:center; width:100%; height:100%; object-fit:cover; border-radius:10px; transition:filter .3s, opacity .3s; }
+
+/* خط پایین قاب که عنوان وسط آن قرار می‌گیرد */
+.cat-card__title { display:flex; direction:rtl; align-items:flex-start; height:22px; }
+.cat-card__title::before,
+.cat-card__title::after { content:""; flex:1 1 0; min-width:14px; height:12px; border-bottom:1.5px solid var(--cat-line); transition:border-color .3s; }
+.cat-card__title::before { border-right:1.5px solid var(--cat-line); border-bottom-right-radius:16px; }
+.cat-card__title::after  { border-left:1.5px solid var(--cat-line);  border-bottom-left-radius:16px; }
+.cat-card__name { flex:0 1 auto; min-width:0; padding:0 8px; font-size:15px; font-weight:700; line-height:22px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+@media (min-width:1024px) { .cat-card__name { font-size:17px; } }
+
+/* تعداد محصول روی عکس، بدون اضافه کردن ارتفاع */
+.cat-card__count { position:absolute; top:12px; right:12px; padding:1px 8px; border-radius:999px; background:rgba(255,255,255,.9); color:#475569; font-size:11px; line-height:18px; }
+
+.cat-card:hover { color:#2563eb; --cat-line:#2563eb; }
+.cat-card:hover .cat-card__img { filter:grayscale(1); opacity:.9; }
+</style>
+
+<div class="cat-grid">
     {% for category in categories %}
-        <!-- تغییر href به آدرس category/<slug:slug>/ -->
-        <a href="{% url 'product:show_by_filter' slug=category.slug %}" class="group flex" title="{{ category.title }}">
-            {% if category.image %}
-                <img style='box-shadow: 0px 0px 8px 0px;' loading="lazy" src="{{ category.image.url }}"
-                     class="w-[100px] h-[100px] lg:w-[120px] lg:h-[120px] object-cover group-hover:grayscale group-hover:opacity-90 duration-300 rounded-lg shadow-sm hover:shadow-md"
-                     alt="{{ category.title }}"
-                     loading="lazy"
-                     onerror="this.src='{{ STATIC_URL }}images/default-category.png'" />
-            {% else %}
-                <div class="w-[100px] h-[100px] lg:w-[120px] lg:h-[120px] bg-gradient-to-br from-blue-50 to-indigo-100 dark:from-gray-800 dark:to-gray-900 flex items-center justify-center rounded-lg group-hover:opacity-90 duration-300 shadow-sm hover:shadow-md">
-                    <svg class="w-12 h-12 text-blue-400 dark:text-blue-500" fill="currentColor" viewBox="0 0 20 20">
-                        <path fill-rule="evenodd" d="M10 2a4 4 0 00-4 4v1H5a1 1 0 00-.994.89l-1 9A1 1 0 004 18h12a1 1 0 00.994-1.11l-1-9A1 1 0 0015 7h-1V6a4 4 0 00-4-4zm2 5V6a2 2 0 10-4 0v1h4zm-6 3a1 1 0 112 0 1 1 0 01-2 0zm7-1a1 1 0 100 2 1 1 0 000-2z" clip-rule="evenodd"></path>
-                    </svg>
-                </div>
-            {% endif %}
-            <div class="pt-2 text-center">
-                <p class="text-sm lg:text-lg line-clamp-1 font-medium group-hover:text-blue-600 dark:group-hover:text-blue-400 duration-300">
-                    {{ category.title }}
-                </p>
-                {% if category.products_count or category.product_count %}
-                    <span class="text-xs text-gray-500 dark:text-gray-400 mt-1 block">
-                        {{ category.products_count|default:category.product_count }} محصول
-                    </span>
+        <a href="{% url 'product:show_by_filter' slug=category.slug %}" class="cat-card" title="{{ category.title }}">
+            <div class="cat-card__media">
+                {% if category.image %}
+                    <img class="cat-card__img" loading="lazy" src="{{ category.image.url }}" alt="{{ category.title }}"
+                         onerror="this.onerror=null;this.src='{{ STATIC_URL }}images/default-category.png'">
+                {% else %}
+                    <div class="cat-card__img bg-gradient-to-br from-blue-50 to-indigo-100 dark:from-gray-800 dark:to-gray-900">
+                        <svg class="w-14 h-14 text-blue-400 dark:text-blue-500" fill="currentColor" viewBox="0 0 20 20">
+                            <path fill-rule="evenodd" d="M10 2a4 4 0 00-4 4v1H5a1 1 0 00-.994.89l-1 9A1 1 0 004 18h12a1 1 0 00.994-1.11l-1-9A1 1 0 0015 7h-1V6a4 4 0 00-4-4zm2 5V6a2 2 0 10-4 0v1h4zm-6 3a1 1 0 112 0 1 1 0 01-2 0zm7-1a1 1 0 100 2 1 1 0 000-2z" clip-rule="evenodd"></path>
+                        </svg>
+                    </div>
                 {% endif %}
+                {% if category.products_count or category.product_count %}
+                    <span class="cat-card__count">{{ category.products_count|default:category.product_count }} محصول</span>
+                {% endif %}
+            </div>
+            <div class="cat-card__title">
+                <span class="cat-card__name">{{ category.title }}</span>
             </div>
         </a>
     {% empty %}
