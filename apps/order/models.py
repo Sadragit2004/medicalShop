@@ -1,10 +1,14 @@
+from decimal import Decimal, ROUND_HALF_UP
+from math import asin, cos, radians, sin, sqrt
+import uuid
+
+import jdatetime
+import utils
 from django.db import models
 from django.utils import timezone
-import uuid
-import jdatetime
+
 from apps.product.models import Product, Brand
 from apps.user.models.user import CustomUser
-import utils
 
 
 class State(models.Model):
@@ -12,7 +16,12 @@ class State(models.Model):
     center = models.CharField(max_length=100, verbose_name="مرکز استان", blank=True, null=True)
     lat = models.DecimalField(max_digits=9, decimal_places=6, verbose_name="عرض جغرافیایی", blank=True, null=True)
     lng = models.DecimalField(max_digits=9, decimal_places=6, verbose_name="طول جغرافیایی", blank=True, null=True)
-    externalId = models.UUIDField(unique=True, default=uuid.uuid4, verbose_name="آیدی API", help_text="شناسه استان در API خارجی")
+    externalId = models.UUIDField(
+        unique=True,
+        default=uuid.uuid4,
+        verbose_name="آیدی API",
+        help_text="شناسه استان در API خارجی",
+    )
 
     class Meta:
         verbose_name = "استان"
@@ -28,7 +37,12 @@ class City(models.Model):
     name = models.CharField(max_length=100, verbose_name="نام شهر")
     lat = models.DecimalField(max_digits=9, decimal_places=6, verbose_name="عرض جغرافیایی", blank=True, null=True)
     lng = models.DecimalField(max_digits=9, decimal_places=6, verbose_name="طول جغرافیایی", blank=True, null=True)
-    externalId = models.UUIDField(unique=True, default=uuid.uuid4, verbose_name="آیدی API", help_text="شناسه استان در API خارجی")
+    externalId = models.UUIDField(
+        unique=True,
+        default=uuid.uuid4,
+        verbose_name="آیدی API",
+        help_text="شناسه شهر در API خارجی",
+    )
 
     class Meta:
         verbose_name = "شهر"
@@ -62,15 +76,90 @@ class UserAddress(models.Model):
         return f"{self.state.name}، {self.city.name}، {self.addressDetail}"
 
     def coordinates(self):
-        return (
-            self.lat or self.city.lat,
-            self.lng or self.city.lng,
+        return self.lat or self.city.lat, self.lng or self.city.lng
+
+
+class Logistics(models.Model):
+    """A shipping company/carrier such as Chapar, Tipax or Post."""
+
+    name = models.CharField(max_length=150, verbose_name="شرکت حمل‌ونقل")
+    description = models.TextField(blank=True, null=True, verbose_name="توضیحات")
+
+    # Each carrier independently declares which customer-facing methods it supports.
+    supports_free = models.BooleanField(default=False, verbose_name="پشتیبانی از ارسال رایگان")
+    supports_cod = models.BooleanField(default=False, verbose_name="پشتیبانی از پس‌کرایه")
+    supports_calculated = models.BooleanField(default=False, verbose_name="پشتیبانی از محاسبه هزینه ارسال")
+
+    # These amounts are in Toman and are used only for the calculated method.
+    base_price = models.PositiveBigIntegerField(default=0, verbose_name="قیمت پایه (تومان)")
+    price_per_km = models.PositiveBigIntegerField(default=0, verbose_name="هزینه هر کیلومتر (تومان)")
+
+    origin_lat = models.DecimalField(max_digits=9, decimal_places=6, verbose_name="عرض جغرافیایی مبدأ", null=True, blank=True)
+    origin_lng = models.DecimalField(max_digits=9, decimal_places=6, verbose_name="طول جغرافیایی مبدأ", null=True, blank=True)
+
+    is_active = models.BooleanField(default=True, verbose_name="فعال")
+    created_at = models.DateTimeField(auto_now_add=True, verbose_name="تاریخ ایجاد")
+    updated_at = models.DateTimeField(auto_now=True, verbose_name="تاریخ بروزرسانی")
+
+    class Meta:
+        verbose_name = "شرکت حمل‌ونقل"
+        verbose_name_plural = "شرکت‌های حمل‌ونقل"
+        ordering = ["name"]
+
+    def __str__(self):
+        return self.name
+
+    def supports_mode(self, mode):
+        return {
+            "free": self.supports_free,
+            "cod": self.supports_cod,
+            "calculated": self.supports_calculated,
+        }.get(mode, False)
+
+    def calculate_distance(self, destination_lat, destination_lng):
+        if self.origin_lat is None or self.origin_lng is None:
+            raise ValueError("مختصات مبدأ این شرکت حمل‌ونقل ثبت نشده است.")
+        if destination_lat is None or destination_lng is None:
+            raise ValueError("مختصات شهر مقصد ثبت نشده است.")
+
+        lat1 = radians(float(self.origin_lat))
+        lng1 = radians(float(self.origin_lng))
+        lat2 = radians(float(destination_lat))
+        lng2 = radians(float(destination_lng))
+        lat_diff = lat2 - lat1
+        lng_diff = lng2 - lng1
+
+        a = (
+            sin(lat_diff / 2) ** 2
+            + cos(lat1) * cos(lat2) * sin(lng_diff / 2) ** 2
         )
+        a = max(0.0, min(1.0, a))
+        distance = 6371 * 2 * asin(sqrt(a))
+
+        return Decimal(str(distance)).quantize(
+            Decimal("0.01"),
+            rounding=ROUND_HALF_UP,
+        )
+
+    def calculate_cost(self, destination_lat, destination_lng):
+        if not self.supports_calculated:
+            raise ValueError("این شرکت امکان محاسبه آنلاین هزینه ارسال را ندارد.")
+
+        distance = self.calculate_distance(destination_lat, destination_lng)
+        cost = Decimal(self.base_price) + distance * Decimal(self.price_per_km)
+        cost = cost.quantize(Decimal("1"), rounding=ROUND_HALF_UP)
+
+        return {
+            "distance": distance,
+            "base_price": self.base_price,
+            "price_per_km": self.price_per_km,
+            "shipping_cost": int(cost),
+        }
 
 
 class Order(models.Model):
     STATUS_CHOICES = (
-        ("pending", "در حال بررسی"),
+        ("pending", "در انتظار پرداخت"),
         ("processing", "در حال پردازش"),
         ("paid", "پرداخت شده"),
         ("shipped", "ارسال شده"),
@@ -78,69 +167,63 @@ class Order(models.Model):
         ("canceled", "لغو شده"),
     )
 
+    # This field is the selected payment/delivery mode offered by the carrier.
+    LOGISTICS_TYPE_CHOICES = (
+        ("free", "ارسال رایگان"),
+        ("cod", "پس‌کرایه"),
+        ("calculated", "پرداخت هزینه محاسبه‌شده هنگام سفارش"),
+    )
+
     customer = models.ForeignKey(
         CustomUser,
         on_delete=models.CASCADE,
         related_name="orders",
-        verbose_name="مشتری"
+        verbose_name="مشتری",
     )
-
     address = models.ForeignKey(
         UserAddress,
         on_delete=models.PROTECT,
         null=True,
         blank=True,
         related_name="orders",
-        verbose_name="آدرس سفارش"
+        verbose_name="آدرس سفارش",
     )
 
-    orderCode = models.UUIDField(
-        unique=True,
-        default=uuid.uuid4,
-        editable=False,
-        verbose_name="کد سفارش"
-    )
+    recipient_first_name = models.CharField(max_length=100, blank=True, verbose_name="نام گیرنده")
+    recipient_last_name = models.CharField(max_length=100, blank=True, verbose_name="نام خانوادگی گیرنده")
+    recipient_phone = models.CharField(max_length=30, blank=True, verbose_name="شماره تماس گیرنده")
 
-    registerDate = models.DateTimeField(
-        default=timezone.now,
-        verbose_name="تاریخ ثبت"
-    )
+    orderCode = models.UUIDField(unique=True, default=uuid.uuid4, editable=False, verbose_name="کد سفارش")
+    registerDate = models.DateTimeField(default=timezone.now, verbose_name="تاریخ ثبت")
+    updateDate = models.DateTimeField(auto_now=True, verbose_name="تاریخ ویرایش")
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="pending", verbose_name="وضعیت سفارش")
+    description = models.TextField(null=True, blank=True, verbose_name="توضیحات")
+    discount = models.PositiveIntegerField(default=0, verbose_name="تخفیف (%)")
+    smscode = models.CharField(max_length=100, null=True, blank=True, verbose_name="کد پیامک")
+    isFinally = models.BooleanField(default=False, verbose_name="پرداخت نهایی شده")
 
-    updateDate = models.DateTimeField(
-        auto_now=True,
-        verbose_name="تاریخ ویرایش"
-    )
-
-    status = models.CharField(
+    logistics_type = models.CharField(
         max_length=20,
-        choices=STATUS_CHOICES,
-        default="pending",
-        verbose_name="وضعیت سفارش"
+        choices=LOGISTICS_TYPE_CHOICES,
+        default="free",
+        verbose_name="روش پرداخت هزینه ارسال",
     )
-
-    description = models.TextField(
+    logistics = models.ForeignKey(
+        Logistics,
+        on_delete=models.SET_NULL,
         null=True,
         blank=True,
-        verbose_name="توضیحات"
+        related_name="orders",
+        verbose_name="شرکت حمل‌ونقل انتخاب‌شده",
     )
 
-    discount = models.PositiveIntegerField(
-        default=0,
-        verbose_name="تخفیف (%)"
-    )
-
-
-    smscode = models.CharField(
-    max_length=100,
-    null=True,
-    blank=True,
-    verbose_name="کد پیامک"
-)
-
-    isFinally = models.BooleanField(
-        default=False,
-        verbose_name="نهایی شده"
-    )
+    shipping_cost = models.PositiveBigIntegerField(default=0, verbose_name="هزینه ارسال آنلاین (تومان)")
+    logistics_base_price = models.PositiveBigIntegerField(default=0, verbose_name="قیمت پایه لجستیک (تومان)")
+    logistics_distance_km = models.DecimalField(max_digits=10, decimal_places=2, default=0, verbose_name="مسافت ارسال (کیلومتر)")
+    logistics_origin_lat = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True, verbose_name="عرض مبدأ سفارش")
+    logistics_origin_lng = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True, verbose_name="طول مبدأ سفارش")
+    logistics_destination_lat = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True, verbose_name="عرض مقصد سفارش")
+    logistics_destination_lng = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True, verbose_name="طول مقصد سفارش")
 
     _original_status = None
 
@@ -157,113 +240,137 @@ class Order(models.Model):
         return total
 
     def get_order_total_price(self):
+        """Return product amount in Rial, preserving the project's tax calculation."""
         total = self.getTotalPrice()
         final_price, tax = utils.price_by_delivery_tax(total, self.discount)
-        return int(final_price * 10)
+        return int(Decimal(str(final_price * 10)).quantize(Decimal("1"), rounding=ROUND_HALF_UP))
 
-    # ======================== توابع تبدیل تاریخ به شمسی با jdatetime (اصلاح شده) ========================
+    def get_payment_amount_rial(self):
+        product_amount_rial = self.get_order_total_price()
+        online_shipping_toman = self.shipping_cost if self.logistics_type == "calculated" else 0
+        return int(product_amount_rial + (online_shipping_toman * 10))
+
+    def calculateShippingCost(self, save=True):
+        if not self.logistics:
+            raise ValueError("ابتدا شرکت حمل‌ونقل را انتخاب کنید.")
+        if not self.logistics.is_active:
+            raise ValueError("شرکت حمل‌ونقل انتخاب‌شده غیرفعال است.")
+        if not self.logistics.supports_mode(self.logistics_type):
+            raise ValueError("این شرکت حمل‌ونقل روش انتخاب‌شده را ارائه نمی‌دهد.")
+
+        if self.logistics_type in ("free", "cod"):
+            # COD freight is collected by the carrier at delivery, not by the payment gateway.
+            self.shipping_cost = 0
+            self.logistics_base_price = 0
+            self.logistics_distance_km = 0
+            self.logistics_origin_lat = None
+            self.logistics_origin_lng = None
+            self.logistics_destination_lat = None
+            self.logistics_destination_lng = None
+
+        elif self.logistics_type == "calculated":
+            if not self.address_id:
+                raise ValueError("آدرس مقصد سفارش ثبت نشده است.")
+
+            destination_lat, destination_lng = self.address.coordinates()
+            result = self.logistics.calculate_cost(destination_lat, destination_lng)
+
+            self.shipping_cost = result["shipping_cost"]
+            self.logistics_base_price = result["base_price"]
+            self.logistics_distance_km = result["distance"]
+            self.logistics_origin_lat = self.logistics.origin_lat
+            self.logistics_origin_lng = self.logistics.origin_lng
+            self.logistics_destination_lat = destination_lat
+            self.logistics_destination_lng = destination_lng
+
+        else:
+            raise ValueError("روش ارسال سفارش معتبر نیست.")
+
+        if save and self.pk:
+            self.save(update_fields=[
+                "shipping_cost",
+                "logistics_base_price",
+                "logistics_distance_km",
+                "logistics_origin_lat",
+                "logistics_origin_lng",
+                "logistics_destination_lat",
+                "logistics_destination_lng",
+                "updateDate",
+            ])
+
+        return self.shipping_cost
+
+    def getPayablePrice(self):
+        return self.getFinalPrice() + self.shipping_cost
+
+    def getShippingPaymentType(self):
+        if self.logistics_type == "free":
+            return "ارسال رایگان"
+        if self.logistics_type == "cod":
+            return "هزینه ارسال هنگام تحویل از طریق شرکت حمل‌ونقل دریافت می‌شود"
+        return "هزینه ارسال همراه مبلغ سفارش پرداخت می‌شود"
 
     def _to_naive_datetime(self, dt):
-        """تبدیل timezone-aware به timezone-naive"""
         if dt is None:
             return None
-        if hasattr(dt, 'tzinfo') and dt.tzinfo is not None:
+        if getattr(dt, "tzinfo", None) is not None:
             return dt.astimezone(timezone.get_current_timezone()).replace(tzinfo=None)
         return dt
 
     def get_jalali_register_date(self):
-        """تاریخ ثبت به شمسی - فقط تاریخ"""
         if not self.registerDate:
             return "-"
         dt = self._to_naive_datetime(self.registerDate)
-        jalali = jdatetime.datetime.fromgregorian(datetime=dt)
-        return jalali.strftime("%Y/%m/%d")
+        return jdatetime.datetime.fromgregorian(datetime=dt).strftime("%Y/%m/%d")
 
     def get_jalali_register_time(self):
-        """ساعت ثبت به شمسی - فقط ساعت"""
         if not self.registerDate:
             return "-"
-        dt = self._to_naive_datetime(self.registerDate)
-        return dt.strftime("%H:%M")
+        return self._to_naive_datetime(self.registerDate).strftime("%H:%M")
 
     def get_jalali_register_datetime(self):
-        """تاریخ و ساعت ثبت به شمسی"""
         if not self.registerDate:
             return "-"
         dt = self._to_naive_datetime(self.registerDate)
-        jalali = jdatetime.datetime.fromgregorian(datetime=dt)
-        return jalali.strftime("%Y/%m/%d %H:%M")
+        return jdatetime.datetime.fromgregorian(datetime=dt).strftime("%Y/%m/%d %H:%M")
 
     def get_jalali_register_with_month_name(self):
-        """تاریخ ثبت با نام ماه"""
         if not self.registerDate:
             return "-"
         dt = self._to_naive_datetime(self.registerDate)
         jalali = jdatetime.datetime.fromgregorian(datetime=dt)
-        month_names = ['فروردین', 'اردیبهشت', 'خرداد', 'تیر', 'مرداد', 'شهریور',
-                       'مهر', 'آبان', 'آذر', 'دی', 'بهمن', 'اسفند']
+        month_names = [
+            "فروردین", "اردیبهشت", "خرداد", "تیر",
+            "مرداد", "شهریور", "مهر", "آبان",
+            "آذر", "دی", "بهمن", "اسفند",
+        ]
         return f"{jalali.strftime('%Y/%m/%d')} {month_names[jalali.month - 1]} {jalali.strftime('%H:%M')}"
 
     def get_jalali_update_date(self):
-        """تاریخ بروزرسانی به شمسی"""
         if not self.updateDate:
             return "-"
         dt = self._to_naive_datetime(self.updateDate)
-        jalali = jdatetime.datetime.fromgregorian(datetime=dt)
-        return jalali.strftime("%Y/%m/%d")
+        return jdatetime.datetime.fromgregorian(datetime=dt).strftime("%Y/%m/%d")
 
     def get_jalali_update_datetime(self):
-        """تاریخ و ساعت بروزرسانی به شمسی"""
         if not self.updateDate:
             return "-"
         dt = self._to_naive_datetime(self.updateDate)
-        jalali = jdatetime.datetime.fromgregorian(datetime=dt)
-        return jalali.strftime("%Y/%m/%d %H:%M")
+        return jdatetime.datetime.fromgregorian(datetime=dt).strftime("%Y/%m/%d %H:%M")
 
     class Meta:
         verbose_name = "سفارش"
         verbose_name_plural = "سفارش‌ها"
-        ordering = ['-registerDate']
+        ordering = ["-registerDate"]
 
 
 class OrderDetail(models.Model):
-    order = models.ForeignKey(
-        Order,
-        on_delete=models.CASCADE,
-        related_name="details",
-        verbose_name="سفارش"
-    )
-
-    product = models.ForeignKey(
-        "product.Product",
-        on_delete=models.CASCADE,
-        related_name="orderItems",
-        verbose_name="محصول"
-    )
-
-    brand = models.ForeignKey(
-        "product.Brand",
-        on_delete=models.SET_NULL,
-        null=True,
-        blank=True,
-        verbose_name="برند"
-    )
-
-    qty = models.PositiveIntegerField(
-        default=1,
-        verbose_name="تعداد"
-    )
-
-    price = models.PositiveIntegerField(
-        verbose_name="قیمت واحد"
-    )
-
-    selectedOptions = models.CharField(
-        max_length=255,
-        null=True,
-        blank=True,
-        verbose_name="ویژگی‌های انتخابی"
-    )
+    order = models.ForeignKey(Order, on_delete=models.CASCADE, related_name="details", verbose_name="سفارش")
+    product = models.ForeignKey("product.Product", on_delete=models.CASCADE, related_name="orderItems", verbose_name="محصول")
+    brand = models.ForeignKey("product.Brand", on_delete=models.SET_NULL, null=True, blank=True, verbose_name="برند")
+    qty = models.PositiveIntegerField(default=1, verbose_name="تعداد")
+    price = models.PositiveIntegerField(verbose_name="قیمت واحد")
+    selectedOptions = models.CharField(max_length=255, null=True, blank=True, verbose_name="ویژگی‌های انتخابی")
 
     def __str__(self):
         return f"{self.order.orderCode} | {self.product} × {self.qty}"

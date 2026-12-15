@@ -1,756 +1,1715 @@
-from django.http import JsonResponse
-from django.views.decorators.http import require_POST, require_GET
-from django.views.decorators.csrf import csrf_exempt
-from django.utils import timezone
+
 import json
-from apps.product.models import Product
-from django.shortcuts import get_object_or_404, redirect, render
-from .shop_cart import ShopCart
-from .models import Order, OrderDetail, State, City
-from django.contrib.auth.mixins import LoginRequiredMixin
-from django.views import View
-from django.contrib import messages
-from django.contrib.auth.decorators import login_required
-from .models import UserAddress
 import logging
+from decimal import Decimal, ROUND_HALF_UP
+
+import utils
+
+from django.contrib import messages
+from django.contrib.auth.views import redirect_to_login
+from django.db import transaction
+from django.http import JsonResponse
+from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
+from django.views import View
+from django.views.decorators.http import require_GET, require_POST
+from django.views.decorators.csrf import csrf_exempt
+
+from apps.product.models import Product
+from .models import City, Logistics, Order, OrderDetail, State, UserAddress
+from .shop_cart import ShopCart
+
 
 logger = logging.getLogger(__name__)
 
+PENDING_GUEST_CHECKOUT_SESSION_KEY = "pending_guest_checkout"
+PENDING_CHECKOUT_ORDER_SESSION_KEY = "pending_checkout_order_id"
 
-# ==================== Helper Functions ====================
 
-def render_checkout_page(request, order, checkout_data=None):
-    """
-    Helper function to render checkout page with all necessary context
-    """
+# ============================================================
+# Helpers
+# ============================================================
+
+def _normalize_digits(value):
+    value = str(value or "")
+
+    persian_digits = "۰۱۲۳۴۵۶۷۸۹"
+    arabic_digits = "٠١٢٣٤٥٦٧٨٩"
+
+    for index, digit in enumerate(persian_digits):
+        value = value.replace(digit, str(index))
+
+    for index, digit in enumerate(arabic_digits):
+        value = value.replace(digit, str(index))
+
+    return value
+
+
+def _cart_products_total_toman(cart_total):
+    final_price, _tax = utils.price_by_delivery_tax(
+        int(cart_total), 0
+    )
+
+    return int(
+        Decimal(str(final_price)).quantize(
+            Decimal("1"),
+            rounding=ROUND_HALF_UP,
+        )
+    )
+
+
+def _get_provider_mode(provider):
+    modes = [
+        mode
+        for mode, enabled in (
+            ("free", provider.supports_free),
+            ("cod", provider.supports_cod),
+            ("calculated", provider.supports_calculated),
+        )
+        if enabled
+    ]
+
+    if len(modes) != 1:
+        raise ValueError(
+            f"تنظیمات روش ارسال شرکت «{provider.name}» صحیح نیست. "
+            "مدیر باید دقیقاً یک روش ارسال را فعال کند."
+        )
+
+    return modes[0]
+
+
+def _login_for_checkout(request):
+    continue_url = reverse("order:continue_checkout")
+
+    return redirect_to_login(
+        continue_url,
+        login_url=reverse("user:send_mobile"),
+    )
+
+
+def _parse_checkout_payload(post_data):
+    return {
+        "first_name": (
+            post_data.get("first_name") or ""
+        ).strip(),
+
+        "last_name": (
+            post_data.get("last_name") or ""
+        ).strip(),
+
+        "phone": _normalize_digits(
+            post_data.get("phone")
+        ).strip(),
+
+        "description": (
+            post_data.get("description") or ""
+        ).strip(),
+
+        "address_mode": (
+            post_data.get("address_mode") or "new"
+        ).strip(),
+
+        "selected_address": (
+            post_data.get("selected_address") or ""
+        ).strip(),
+
+        "state_id": (
+            post_data.get("state") or ""
+        ).strip(),
+
+        "city_id": (
+            post_data.get("city") or ""
+        ).strip(),
+
+        "address_detail": (
+            post_data.get("address_detail") or ""
+        ).strip(),
+
+        "postal_code": _normalize_digits(
+            post_data.get("postal_code")
+        ).strip(),
+
+        "logistics_id": (
+            post_data.get("logistics_id") or ""
+        ).strip(),
+    }
+
+
+# ============================================================
+# Checkout Validation
+# ============================================================
+
+def _validate_checkout_payload(payload, user):
+    errors = []
+
+    if not payload["first_name"]:
+        errors.append("نام گیرنده")
+
+    if not payload["last_name"]:
+        errors.append("نام خانوادگی گیرنده")
+
+    phone = payload["phone"]
+
+    if not phone:
+        errors.append("شماره تماس گیرنده")
+
+    elif not phone.isdigit() or not 10 <= len(phone) <= 13:
+        raise ValueError(
+            "شماره تماس باید بین ۱۰ تا ۱۳ رقم باشد."
+        )
+
+    postal_code = payload["postal_code"]
+
+    if postal_code and (
+        not postal_code.isdigit()
+        or len(postal_code) != 10
+    ):
+        raise ValueError(
+            "کد پستی باید دقیقاً ۱۰ رقم باشد."
+        )
+
+    if (
+        payload["address_mode"] == "saved"
+        and user.is_authenticated
+    ):
+        if not payload["selected_address"]:
+            errors.append("آدرس")
+
+    else:
+        if not payload["state_id"]:
+            errors.append("استان")
+
+        if not payload["city_id"]:
+            errors.append("شهر")
+
+        if not payload["address_detail"]:
+            errors.append("آدرس دقیق")
+
+    if not payload["logistics_id"]:
+        errors.append("شرکت حمل‌ونقل")
+
+    if errors:
+        raise ValueError(
+            "لطفاً این موارد را تکمیل کنید: "
+            + "، ".join(errors)
+        )
+
     try:
-        # Ensure checkout_data is always a dictionary
-        if checkout_data is None:
-            checkout_data = {}
+        provider_id = int(payload["logistics_id"])
 
-        # Get user addresses
-        user_addresses = UserAddress.objects.filter(user=request.user)
+    except (TypeError, ValueError):
+        raise ValueError(
+            "شرکت حمل‌ونقل انتخاب‌شده معتبر نیست."
+        )
 
-        # Calculate order totals
-        order_items = order.details.all()
-        total_items = order_items.count()
-        total_qty = sum(item.qty for item in order_items)
+    provider = Logistics.objects.filter(
+        id=provider_id,
+        is_active=True,
+    ).first()
 
-        # Calculate subtotal (sum of all items without discount)
-        subtotal = sum(item.price * item.qty for item in order_items)
+    if not provider:
+        raise ValueError(
+            "شرکت حمل‌ونقل انتخاب‌شده فعال یا معتبر نیست."
+        )
 
-        # Calculate discount amount (applied to subtotal)
-        discount_amount = (subtotal * order.discount) // 100 if order.discount else 0
+    mode = _get_provider_mode(provider)
 
-        # Calculate final total
-        final_total = subtotal - discount_amount
+    if (
+        payload["address_mode"] == "saved"
+        and user.is_authenticated
+    ):
+        address = UserAddress.objects.filter(
+            id=payload["selected_address"],
+            user=user,
+        ).first()
 
-        # Prepare context
-        context = {
-            'order': order,
-            'order_items': order_items,
-            'user_addresses': user_addresses,
-            'checkout_data': checkout_data,
+        if not address:
+            raise ValueError(
+                "آدرس انتخاب‌شده معتبر نیست."
+            )
 
-            # Order summary
-            'total_items': total_items,
-            'total_qty': total_qty,
-            'subtotal': subtotal,
-            'discount_percent': order.discount,
-            'discount_amount': discount_amount,
-            'final_total': final_total,
+    else:
+        try:
+            state_id = int(payload["state_id"])
+            city_id = int(payload["city_id"])
 
-            # For template
-            'now': timezone.now(),
-            'states': State.objects.all().order_by('name'),
-        }
+        except (TypeError, ValueError):
+            raise ValueError(
+                "استان یا شهر انتخاب‌شده معتبر نیست."
+            )
 
-        return render(request, 'order_app/checkout.html', context)
+        state = State.objects.filter(
+            id=state_id
+        ).first()
 
-    except Exception as e:
-        logger.error(f"Error in render_checkout_page: {str(e)}", exc_info=True)
-        messages.error(request, "خطا در نمایش صفحه تسویه حساب")
-        return redirect('order:cart_page')
+        city = City.objects.filter(
+            id=city_id,
+            state_id=state_id,
+        ).first()
+
+        if not state or not city:
+            raise ValueError(
+                "استان یا شهر انتخاب‌شده معتبر نیست."
+            )
+
+    if mode == "calculated":
+
+        if (
+            payload["address_mode"] == "saved"
+            and user.is_authenticated
+        ):
+            destination_lat, destination_lng = (
+                address.coordinates()
+            )
+
+        else:
+            destination_lat = city.lat
+            destination_lng = city.lng
+
+        if (
+            destination_lat is None
+            or destination_lng is None
+        ):
+            raise ValueError(
+                "مختصات مقصد برای محاسبه هزینه ارسال ثبت نشده است."
+            )
+
+        if (
+            provider.origin_lat is None
+            or provider.origin_lng is None
+        ):
+            raise ValueError(
+                "مختصات مبدأ این شرکت حمل‌ونقل ثبت نشده است."
+            )
+
+    return provider, mode
 
 
-# ==================== Cart Views ====================
+# ============================================================
+# Resolve Order Address
+# ============================================================
+
+def _resolve_order_address(user, payload):
+
+    if payload["address_mode"] == "saved":
+
+        if not user.is_authenticated:
+            raise ValueError(
+                "برای استفاده از آدرس ذخیره‌شده باید وارد حساب کاربری شوید."
+            )
+
+        address = UserAddress.objects.filter(
+            id=payload["selected_address"],
+            user=user,
+        ).select_related(
+            "state",
+            "city",
+        ).first()
+
+        if not address:
+            raise ValueError(
+                "آدرس انتخاب‌شده دیگر در دسترس نیست."
+            )
+
+        return address
+
+    state = get_object_or_404(
+        State,
+        id=int(payload["state_id"]),
+    )
+
+    city = get_object_or_404(
+        City,
+        id=int(payload["city_id"]),
+        state=state,
+    )
+
+    address_detail = payload["address_detail"].strip()
+    postal_code = payload["postal_code"].strip() or None
+
+    address = UserAddress.objects.filter(
+        user=user,
+        state=state,
+        city=city,
+        addressDetail=address_detail,
+        postalCode=postal_code,
+    ).first()
+
+    if address:
+        return address
+
+    return UserAddress.objects.create(
+        user=user,
+        state=state,
+        city=city,
+        addressDetail=address_detail,
+        postalCode=postal_code,
+    )
+
+
+def _normalise_selected_options(value):
+    if value is None:
+        return ""
+
+    if isinstance(value, str):
+        return value[:255]
+
+    return json.dumps(
+        value,
+        ensure_ascii=False,
+    )[:255]
+
+
+# ============================================================
+# Create Order From Cart
+# ============================================================
+
+def _create_or_update_order_from_cart(request, payload):
+    user = request.user
+
+    cart = ShopCart(request)
+    cart_items = cart.get_cart_items()
+
+    if not cart_items:
+        raise ValueError(
+            "سبد خرید شما خالی است."
+        )
+
+    provider, mode = _validate_checkout_payload(
+        payload,
+        user,
+    )
+
+    with transaction.atomic():
+
+        address = _resolve_order_address(
+            user,
+            payload,
+        )
+
+        order = Order(customer=user)
+
+        order.address = address
+        order.recipient_first_name = payload["first_name"]
+        order.recipient_last_name = payload["last_name"]
+        order.recipient_phone = payload["phone"]
+        order.description = payload["description"]
+
+        order.status = "pending"
+        order.isFinally = False
+
+        order.logistics = provider
+        order.logistics_type = mode
+        order.shipping_cost = 0
+
+        order.save()
+
+        created_details = 0
+
+        for item in cart_items:
+
+            product = Product.objects.select_related(
+                "brand"
+            ).filter(
+                id=item["id"]
+            ).first()
+
+            if not product:
+                raise ValueError(
+                    f"محصول «{item.get('title', item['id'])}» دیگر موجود نیست."
+                )
+
+            quantity = int(item["quantity"])
+
+            if quantity <= 0:
+                raise ValueError(
+                    f"تعداد محصول «{product.title}» معتبر نیست."
+                )
+
+            stock = getattr(
+                product,
+                "stock",
+                None,
+            )
+
+            if stock is not None and quantity > stock:
+                raise ValueError(
+                    f"موجودی محصول «{product.title}» کافی نیست. "
+                    f"موجودی فعلی: {stock}"
+                )
+
+            unit_price = int(
+                Decimal(str(item["price"])).quantize(
+                    Decimal("1"),
+                    rounding=ROUND_HALF_UP,
+                )
+            )
+
+            OrderDetail.objects.create(
+                order=order,
+                product=product,
+                brand=product.brand,
+                qty=quantity,
+                price=unit_price,
+                selectedOptions=_normalise_selected_options(
+                    item.get("detail")
+                ),
+            )
+
+            created_details += 1
+
+        if not created_details:
+            raise ValueError(
+                "هیچ محصول معتبری برای ثبت سفارش وجود ندارد."
+            )
+
+        order.calculateShippingCost(save=False)
+
+        order.save(
+            update_fields=[
+                "address",
+                "recipient_first_name",
+                "recipient_last_name",
+                "recipient_phone",
+                "description",
+                "status",
+                "isFinally",
+                "logistics",
+                "logistics_type",
+                "shipping_cost",
+                "logistics_base_price",
+                "logistics_distance_km",
+                "logistics_origin_lat",
+                "logistics_origin_lng",
+                "logistics_destination_lat",
+                "logistics_destination_lng",
+                "updateDate",
+            ]
+        )
+
+    if payload["first_name"] and hasattr(user, "name"):
+        user.name = payload["first_name"]
+
+    if payload["last_name"] and hasattr(user, "family"):
+        user.family = payload["last_name"]
+
+    user.save()
+
+    request.session[PENDING_CHECKOUT_ORDER_SESSION_KEY] = order.id
+
+    request.session.pop(
+        PENDING_GUEST_CHECKOUT_SESSION_KEY,
+        None,
+    )
+
+    request.session.modified = True
+
+    return order
+
+
+# ============================================================
+# Cart Summary
+# ============================================================
 
 @require_GET
 def cart_summary(request):
-    """نمایش خلاصه سبد خرید"""
     try:
         cart = ShopCart(request)
 
         return JsonResponse({
-            'success': True,
-            'cart_count': cart.count,
-            'total_price': cart.calc_total_price(),
-            'items': cart.get_cart_items()
-        })
-    except Exception as e:
-        logger.error(f"Error in cart_summary: {str(e)}")
-        return JsonResponse({
-            'success': False,
-            'error': str(e)
+            "success": True,
+            "cart_count": cart.count,
+            "total_price": cart.calc_total_price(),
+            "items": cart.get_cart_items(),
         })
 
+    except Exception:
+        logger.exception("Error in cart_summary")
+
+        return JsonResponse({
+            "success": False,
+            "error": "خطا در خواندن سبد خرید.",
+        }, status=500)
+
+
+# ============================================================
+# Cart Page / Checkout
+# ============================================================
 
 def cart_page(request):
-    """صفحه نمایش سبد خرید"""
     try:
-        shop_cart = ShopCart(request)
-        cart_items = shop_cart.get_cart_items()
-        total_price = shop_cart.calc_total_price()
+        cart = ShopCart(request)
 
-        context = {
-            'cart_items': cart_items,
-            'total_price': total_price,
-            'cart_count': shop_cart.count
+        if request.method == "POST":
+
+            payload = _parse_checkout_payload(
+                request.POST
+            )
+
+            if not request.user.is_authenticated:
+                payload["address_mode"] = "new"
+
+            try:
+                _validate_checkout_payload(
+                    payload,
+                    request.user,
+                )
+
+            except ValueError as exc:
+
+                messages.error(
+                    request,
+                    str(exc),
+                )
+
+                request.session["cart_checkout_draft"] = payload
+                request.session.modified = True
+
+                return redirect("order:cart_page")
+
+            request.session["cart_checkout_draft"] = payload
+            request.session.modified = True
+
+            if not request.user.is_authenticated:
+
+                request.session[
+                    PENDING_GUEST_CHECKOUT_SESSION_KEY
+                ] = payload
+
+                request.session.set_expiry(
+                    60 * 60 * 24
+                )
+
+                request.session.modified = True
+
+                return _login_for_checkout(request)
+
+            try:
+                order = _create_or_update_order_from_cart(
+                    request,
+                    payload,
+                )
+
+                request.session.pop(
+                    "cart_checkout_draft",
+                    None,
+                )
+
+                messages.success(
+                    request,
+                    "اطلاعات سفارش ثبت شد. در حال انتقال به درگاه پرداخت هستید.",
+                )
+
+                return redirect(
+                    "peyment:request",
+                    order_id=order.id,
+                )
+
+            except ValueError as exc:
+
+                messages.error(
+                    request,
+                    str(exc),
+                )
+
+                return redirect("order:cart_page")
+
+            except Exception:
+
+                logger.exception(
+                    "Error creating order from cart"
+                )
+
+                messages.error(
+                    request,
+                    "ثبت سفارش ناموفق بود. سبد خرید شما حفظ شده است.",
+                )
+
+                return redirect("order:cart_page")
+
+        # ----------------------------------------------------
+        # GET
+        # ----------------------------------------------------
+
+        cart_items = cart.get_cart_items()
+        total_price = cart.calc_total_price()
+
+        checkout_data = dict(
+            request.session.get(
+                "cart_checkout_draft",
+                {},
+            ) or {}
+        )
+
+        if request.user.is_authenticated:
+
+            addresses = list(
+                UserAddress.objects.filter(
+                    user=request.user
+                )
+                .select_related(
+                    "state",
+                    "city",
+                )
+                .order_by("-createdAt")
+            )
+
+        else:
+            addresses = []
+
+        logistics_options = list(
+            Logistics.objects.filter(
+                is_active=True
+            ).order_by("name")
+        )
+
+        # Address selection
+
+        saved_address_ids = {
+            str(address.id)
+            for address in addresses
         }
 
-        return render(request, 'order_app/cart_page.html', context)
+        requested_address_id = str(
+            checkout_data.get("selected_address") or ""
+        )
 
-    except Exception as e:
-        logger.error(f"Error in cart_page: {str(e)}")
-        messages.error(request, "خطا در نمایش سبد خرید")
-        return redirect('main:index')
+        selected_address_id = (
+            requested_address_id
+            if requested_address_id in saved_address_ids
+            else (
+                str(addresses[0].id)
+                if addresses
+                else ""
+            )
+        )
 
+        address_mode = (
+            "saved"
+            if request.user.is_authenticated
+            else "new"
+        )
 
-@require_POST
-@csrf_exempt
-def add_to_cart(request):
-    """افزودن محصول به سبد خرید"""
-    try:
-        data = json.loads(request.body)
-        product_id = data.get('product_id')
-        quantity = int(data.get('quantity', 1))
-        sale_type_id = data.get('sale_type', 1)
-        detail = data.get('detail', '')
+        # Logistics validation
 
-        product = get_object_or_404(Product, id=product_id)
-        cart = ShopCart(request)
-        cart.add_to_shop_cart(product, quantity, detail, sale_type_id)
+        for provider in logistics_options:
 
-        return JsonResponse({
-            'success': True,
-            'cart_count': cart.count,
-            'total_price': cart.calc_total_price(),
-            'items': cart.get_cart_items(),
-            'message': 'محصول به سبد خرید اضافه شد'
-        })
-
-    except Product.DoesNotExist:
-        return JsonResponse({
-            'success': False,
-            'error': 'محصول یافت نشد'
-        })
-    except Exception as e:
-        logger.error(f"Error in add_to_cart: {str(e)}")
-        return JsonResponse({
-            'success': False,
-            'error': str(e)
-        })
-
-
-@require_POST
-@csrf_exempt
-def remove_from_cart(request):
-    """حذف محصول از سبد خرید"""
-    try:
-        data = json.loads(request.body)
-        product_id = data.get('product_id')
-        detail = data.get('detail', '')
-        sale_type_id = data.get('sale_type')
-
-        # Convert sale_type_id to int if it's not None
-        if sale_type_id is not None:
             try:
-                sale_type_id = int(sale_type_id)
-            except (ValueError, TypeError):
-                sale_type_id = 1
+                provider.checkout_mode = _get_provider_mode(
+                    provider
+                )
 
-        product = get_object_or_404(Product, id=product_id)
-        cart = ShopCart(request)
-        cart.delete_from_shop_cart(product, detail, sale_type_id)
+                provider.checkout_mode_valid = True
+                provider.checkout_mode_error = ""
 
-        return JsonResponse({
-            'success': True,
-            'cart_count': cart.count,
-            'total_price': cart.calc_total_price(),
-            'items': cart.get_cart_items(),
-            'message': 'محصول از سبد خرید حذف شد'
-        })
+            except ValueError as exc:
 
-    except Exception as e:
-        logger.error(f"Error in remove_from_cart: {str(e)}")
-        return JsonResponse({
-            'success': False,
-            'error': str(e)
-        })
+                provider.checkout_mode = ""
+                provider.checkout_mode_valid = False
+                provider.checkout_mode_error = str(exc)
+
+        valid_logistics_ids = [
+            str(provider.id)
+            for provider in logistics_options
+            if provider.checkout_mode_valid
+        ]
+
+        requested_logistics_id = str(
+            checkout_data.get("logistics_id") or ""
+        )
+
+        selected_logistics_id = (
+            requested_logistics_id
+            if requested_logistics_id in valid_logistics_ids
+            else (
+                valid_logistics_ids[0]
+                if valid_logistics_ids
+                else ""
+            )
+        )
+
+        checkout_data["address_mode"] = address_mode
+        checkout_data["selected_address"] = selected_address_id
+        checkout_data["logistics_id"] = selected_logistics_id
+
+        context = {
+            "cart_items": cart_items,
+            "total_price": total_price,
+            "cart_count": cart.count,
+
+            "products_total_toman": _cart_products_total_toman(
+                total_price
+            ),
+
+            "user_addresses": addresses,
+            "selected_address_id": selected_address_id,
+            "address_mode": address_mode,
+
+            "states": State.objects.all().order_by("name"),
+
+            "logistics_options": logistics_options,
+            "selected_logistics_id": selected_logistics_id,
+
+            "checkout_data": checkout_data,
+
+            "is_authenticated": request.user.is_authenticated,
+
+            "profile_first_name": (
+                getattr(request.user, "name", "")
+                if request.user.is_authenticated
+                else ""
+            ),
+
+            "profile_last_name": (
+                getattr(request.user, "family", "")
+                if request.user.is_authenticated
+                else ""
+            ),
+
+            "profile_phone": (
+                getattr(request.user, "mobileNumber", "")
+                if request.user.is_authenticated
+                else ""
+            ),
+        }
+
+        return render(
+            request,
+            "order_app/cart_page.html",
+            context,
+        )
+
+    except Exception:
+
+        logger.exception("Error in cart_page")
+
+        messages.error(
+            request,
+            "خطا در نمایش سبد خرید",
+        )
+
+        return redirect("main:index")
+
+
+# ============================================================
+# Cart Shipping Preview
+# ============================================================
+
+def _get_cart_preview_destination(data, user):
+    address_mode = (
+        data.get("address_mode") or "new"
+    ).strip()
+
+    if (
+        address_mode == "saved"
+        and user.is_authenticated
+    ):
+        address_id = data.get("address_id")
+
+        if not address_id:
+            return None
+
+        address = UserAddress.objects.filter(
+            id=address_id,
+            user=user,
+        ).select_related(
+            "city"
+        ).first()
+
+        return (
+            address.coordinates()
+            if address
+            else None
+        )
+
+    state_id = data.get("state_id")
+    city_id = data.get("city_id")
+
+    if not state_id or not city_id:
+        return None
+
+    try:
+        city = City.objects.filter(
+            id=int(city_id),
+            state_id=int(state_id),
+        ).first()
+
+    except (TypeError, ValueError):
+        return None
+
+    return (
+        (city.lat, city.lng)
+        if city
+        else None
+    )
+
+
+def _build_cart_logistics_option(
+    provider,
+    products_total,
+    destination,
+):
+    base = {
+        "logistics_id": str(provider.id),
+        "name": provider.name,
+        "available": True,
+        "mode": "",
+        "display": "",
+        "shipping_cost_toman": None,
+        "payable_total_toman": None,
+        "message": "",
+    }
+
+    try:
+        mode = _get_provider_mode(provider)
+
+    except ValueError as exc:
+
+        return {
+            **base,
+            "available": False,
+            "display": "در دسترس نیست",
+            "message": str(exc),
+        }
+
+    base["mode"] = mode
+
+    if mode == "free":
+
+        return {
+            **base,
+            "display": "رایگان",
+            "shipping_cost_toman": 0,
+            "payable_total_toman": products_total,
+            "message": (
+                f"ارسال سفارش از طریق {provider.name} رایگان است."
+            ),
+        }
+
+    if mode == "cod":
+
+        return {
+            **base,
+            "display": "پس‌کرایه",
+            "shipping_cost_toman": 0,
+            "payable_total_toman": products_total,
+            "message": (
+                f"هزینه ارسال {provider.name} هنگام تحویل دریافت می‌شود "
+                "و در مبلغ پرداخت آنلاین نیست."
+            ),
+        }
+
+    if (
+        not destination
+        or destination[0] is None
+        or destination[1] is None
+    ):
+
+        return {
+            **base,
+            "display": "پس از انتخاب آدرس",
+            "message": (
+                "برای محاسبه هزینه ارسال، آدرس و شهر مقصد را انتخاب کنید."
+            ),
+        }
+
+    try:
+        result = provider.calculate_cost(
+            destination[0],
+            destination[1],
+        )
+
+        shipping_cost = int(
+            result["shipping_cost"]
+        )
+
+    except (TypeError, ValueError, KeyError) as exc:
+
+        return {
+            **base,
+            "available": False,
+            "display": "قابل محاسبه نیست",
+            "message": (
+                str(exc)
+                or "هزینه ارسال این شرکت قابل محاسبه نیست."
+            ),
+        }
+
+    return {
+        **base,
+        "display": f"{shipping_cost:,} تومان",
+        "shipping_cost_toman": shipping_cost,
+        "payable_total_toman": products_total + shipping_cost,
+        "message": (
+            f"هزینه ارسال {provider.name} بر اساس آدرس مقصد محاسبه شد."
+        ),
+    }
 
 
 @require_POST
-@csrf_exempt
-def update_cart_quantity(request):
-    """به‌روزرسانی تعداد محصول در سبد خرید"""
+def cart_shipping_preview(request):
     try:
-        data = json.loads(request.body)
-        product_id = data.get('product_id')
-        quantity = int(data.get('quantity', 1))
-        detail = data.get('detail', '')
-        sale_type_id = data.get('sale_type')
+        data = json.loads(
+            request.body or "{}"
+        )
 
-        # Convert sale_type_id to int if it's not None
-        if sale_type_id is not None:
-            try:
-                sale_type_id = int(sale_type_id)
-            except (ValueError, TypeError):
-                sale_type_id = 1
-
-        product = get_object_or_404(Product, id=product_id)
         cart = ShopCart(request)
+        cart_total = cart.calc_total_price()
 
-        # پیدا کردن کلید محصول در سبد خرید (با احتساب نوع فروش)
-        actual_sale_type = sale_type_id or 1
-        key = cart._get_key(product_id, detail, actual_sale_type)
-
-        if key in cart.shop_cart:
-            if quantity <= 0:
-                cart.delete_from_shop_cart(product, detail, actual_sale_type)
-            else:
-                cart.shop_cart[key]['qty'] = quantity
-                cart.session.modified = True
-
+        if cart_total <= 0:
             return JsonResponse({
-                'success': True,
-                'cart_count': cart.count,
-                'total_price': cart.calc_total_price(),
-                'items': cart.get_cart_items(),
-                'message': 'تعداد محصول به‌روزرسانی شد'
-            })
+                "success": False,
+                "error": "سبد خرید شما خالی است.",
+            }, status=400)
+
+        products_total = _cart_products_total_toman(
+            cart_total
+        )
+
+        destination = _get_cart_preview_destination(
+            data,
+            request.user,
+        )
+
+        providers = list(
+            Logistics.objects.filter(
+                is_active=True
+            ).order_by("name")
+        )
+
+        options = [
+            _build_cart_logistics_option(
+                provider,
+                products_total,
+                destination,
+            )
+            for provider in providers
+        ]
+
+        selected_id = str(
+            data.get("logistics_id") or ""
+        )
+
+        selected_option = None
+
+        if selected_id:
+
+            selected_option = next(
+                (
+                    option
+                    for option in options
+                    if option["logistics_id"] == selected_id
+                ),
+                None,
+            )
+
+            if selected_option is None:
+                return JsonResponse({
+                    "success": False,
+                    "error": (
+                        "شرکت حمل‌ونقل انتخاب‌شده معتبر یا فعال نیست."
+                    ),
+                }, status=400)
+
+        if selected_option:
+
+            mode = selected_option["mode"] or None
+
+            shipping_cost = selected_option[
+                "shipping_cost_toman"
+            ]
+
+            payable_total = selected_option[
+                "payable_total_toman"
+            ]
+
+            message = selected_option["message"]
+            provider_name = selected_option["name"]
+
         else:
-            return JsonResponse({
-                'success': False,
-                'error': 'محصول در سبد خرید یافت نشد'
-            })
 
-    except Exception as e:
-        logger.error(f"Error in update_cart_quantity: {str(e)}")
+            mode = None
+            shipping_cost = None
+            payable_total = None
+
+            message = "شرکت حمل‌ونقل را انتخاب کنید."
+            provider_name = ""
+
         return JsonResponse({
-            'success': False,
-            'error': str(e)
+            "success": True,
+            "provider_name": provider_name,
+            "mode": mode,
+            "products_total_toman": products_total,
+            "shipping_cost_toman": shipping_cost,
+            "payable_total_toman": payable_total,
+
+            "gateway_amount_rial": (
+                payable_total * 10
+                if payable_total is not None
+                else None
+            ),
+
+            "message": message,
+            "options": options,
+            "selected_option": selected_option,
         })
 
+    except json.JSONDecodeError:
 
-@require_POST
+        return JsonResponse({
+            "success": False,
+            "error": "اطلاعات ارسالی معتبر نیست.",
+        }, status=400)
+
+    except ValueError as exc:
+
+        return JsonResponse({
+            "success": False,
+            "error": str(exc),
+        }, status=400)
+
+    except Exception:
+
+        logger.exception(
+            "Error in cart_shipping_preview"
+        )
+
+        return JsonResponse({
+            "success": False,
+            "error": "محاسبه هزینه ارسال انجام نشد.",
+        }, status=500)
+
+
+# ============================================================
+# Cart Operations
+# ============================================================
+
 @csrf_exempt
-def clear_cart(request):
-    """پاک کردن کامل سبد خرید"""
+@require_POST
+def add_to_cart(request):
     try:
+        data = json.loads(request.body)
+
+        product_id = data.get("product_id")
+        quantity = int(data.get("quantity", 1))
+        sale_type_id = data.get("sale_type", 1)
+        detail = data.get("detail", "")
+
+        product = get_object_or_404(
+            Product,
+            id=product_id,
+        )
+
         cart = ShopCart(request)
-        cart.delete_all_list()
+
+        cart.add_to_shop_cart(
+            product,
+            quantity,
+            detail,
+            sale_type_id,
+        )
 
         return JsonResponse({
-            'success': True,
-            'cart_count': 0,
-            'total_price': 0,
-            'items': [],
-            'message': 'سبد خرید پاک شد'
+            "success": True,
+            "cart_count": cart.count,
+            "total_price": cart.calc_total_price(),
+            "items": cart.get_cart_items(),
+            "message": "محصول به سبد خرید اضافه شد.",
         })
 
-    except Exception as e:
-        logger.error(f"Error in clear_cart: {str(e)}")
+    except Exception as exc:
+
+        logger.exception("Error in add_to_cart")
+
         return JsonResponse({
-            'success': False,
-            'error': str(e)
+            "success": False,
+            "error": str(exc),
+        }, status=400)
+
+
+@csrf_exempt
+@require_POST
+def remove_from_cart(request):
+    try:
+        data = json.loads(request.body)
+
+        product_id = data.get("product_id")
+        detail = data.get("detail", "")
+        sale_type_id = data.get("sale_type")
+
+        if sale_type_id is not None:
+            sale_type_id = int(sale_type_id)
+
+        product = get_object_or_404(
+            Product,
+            id=product_id,
+        )
+
+        cart = ShopCart(request)
+
+        cart.delete_from_shop_cart(
+            product,
+            detail,
+            sale_type_id,
+        )
+
+        return JsonResponse({
+            "success": True,
+            "cart_count": cart.count,
+            "total_price": cart.calc_total_price(),
+            "items": cart.get_cart_items(),
         })
+
+    except Exception as exc:
+
+        logger.exception("Error in remove_from_cart")
+
+        return JsonResponse({
+            "success": False,
+            "error": str(exc),
+        }, status=400)
+
+
+@csrf_exempt
+@require_POST
+def update_cart_quantity(request):
+    try:
+        data = json.loads(request.body)
+
+        product_id = int(data.get("product_id"))
+        quantity = int(data.get("quantity", 1))
+        detail = data.get("detail", "")
+        sale_type_id = int(data.get("sale_type") or 1)
+
+        cart = ShopCart(request)
+
+        if quantity <= 0:
+
+            product = get_object_or_404(
+                Product,
+                id=product_id,
+            )
+
+            cart.delete_from_shop_cart(
+                product,
+                detail,
+                sale_type_id,
+            )
+
+        else:
+
+            cart.update_quantity(
+                product_id,
+                quantity,
+                detail,
+                sale_type_id,
+            )
+
+        return JsonResponse({
+            "success": True,
+            "cart_count": cart.count,
+            "total_price": cart.calc_total_price(),
+            "items": cart.get_cart_items(),
+        })
+
+    except Exception as exc:
+
+        logger.exception(
+            "Error in update_cart_quantity"
+        )
+
+        return JsonResponse({
+            "success": False,
+            "error": str(exc),
+        }, status=400)
+
+
+@csrf_exempt
+@require_POST
+def clear_cart(request):
+    try:
+        ShopCart(request).delete_all_list()
+
+        request.session.pop(
+            PENDING_CHECKOUT_ORDER_SESSION_KEY,
+            None,
+        )
+
+        request.session.pop(
+            PENDING_GUEST_CHECKOUT_SESSION_KEY,
+            None,
+        )
+
+        request.session.modified = True
+
+        return JsonResponse({
+            "success": True,
+            "cart_count": 0,
+            "total_price": 0,
+            "items": [],
+            "message": "سبد خرید پاک شد.",
+        })
+
+    except Exception:
+
+        logger.exception("Error in clear_cart")
+
+        return JsonResponse({
+            "success": False,
+            "error": "پاک کردن سبد خرید انجام نشد.",
+        }, status=500)
 
 
 @require_GET
 def get_cart_count(request):
-    """دریافت تعداد محصولات در سبد خرید"""
     try:
         cart = ShopCart(request)
+
         return JsonResponse({
-            'success': True,
-            'cart_count': cart.count,
-            'total_price': cart.calc_total_price()
-        })
-    except Exception as e:
-        logger.error(f"Error in get_cart_count: {str(e)}")
-        return JsonResponse({
-            'success': False,
-            'error': str(e)
+            "success": True,
+            "cart_count": cart.count,
+            "total_price": cart.calc_total_price(),
         })
 
+    except Exception:
 
-# ==================== Order Views ====================
+        logger.exception("Error in get_cart_count")
 
-class CreateOrderView(LoginRequiredMixin, View):
-    def get(self, request, *args, **kwargs):
-        try:
-            shop_cart = ShopCart(request)
+        return JsonResponse({
+            "success": False,
+            "error": "خطا در خواندن تعداد سبد خرید.",
+        }, status=500)
 
-            # بررسی اینکه سبد خرید خالی نباشد
-            if shop_cart.count == 0:
-                messages.error(request, "سبد خرید شما خالی است.", "danger")
-                return redirect("main:index")
 
-            order = Order.objects.create(
+# ============================================================
+# Continue Guest Checkout
+# ============================================================
+
+def continue_checkout(request):
+
+    if not request.user.is_authenticated:
+        return _login_for_checkout(request)
+
+    payload = request.session.get(
+        PENDING_GUEST_CHECKOUT_SESSION_KEY
+    )
+
+    if not payload:
+
+        existing_order_id = request.session.get(
+            PENDING_CHECKOUT_ORDER_SESSION_KEY
+        )
+
+        if existing_order_id:
+
+            order = Order.objects.filter(
+                id=existing_order_id,
                 customer=request.user,
-                status="pending",
-            )
+                isFinally=False,
+            ).first()
 
-            for item in shop_cart.get_cart_items():
-                try:
-                    product = Product.objects.get(id=item['id'])
+            if order:
+                return redirect(
+                    "peyment:request",
+                    order_id=order.id,
+                )
 
-                    OrderDetail.objects.create(
-                        order=order,
-                        product=product,
-                        brand=product.brand,
-                        qty=item['quantity'],
-                        price=item['price'],
-                        selectedOptions=item.get('detail', '')
-                    )
+        messages.info(
+            request,
+            "اطلاعات خرید مهمان پیدا نشد. لطفاً سبد خرید را تکمیل کنید.",
+        )
 
-                except Product.DoesNotExist:
-                    messages.warning(request, f"محصول با شناسه {item['id']} یافت نشد و از سفارش حذف شد.")
-                    continue
+        return redirect("order:cart_page")
 
-            # پاک کردن سبد خرید پس از ایجاد سفارش موفق
-            shop_cart.delete_all_list()
+    try:
+        order = _create_or_update_order_from_cart(
+            request,
+            payload,
+        )
 
-            messages.success(
-                request,
-                f"سفارش شما با کد {order.orderCode} با موفقیت ایجاد شد و در انتظار پرداخت است."
-            )
-            return redirect('order:checkout', order.id)
+        request.session.pop(
+            "cart_checkout_draft",
+            None,
+        )
 
-        except Exception as e:
-            logger.error(f"Error in CreateOrderView: {str(e)}", exc_info=True)
-            messages.error(
-                request,
-                f"خطا در ایجاد سفارش: {str(e)}",
-                "danger"
-            )
-            return redirect("main:index")
+        messages.success(
+            request,
+            "ورود موفق بود. در حال انتقال سفارش به درگاه پرداخت هستید.",
+        )
+
+        return redirect(
+            "peyment:request",
+            order_id=order.id,
+        )
+
+    except ValueError as exc:
+
+        messages.error(
+            request,
+            str(exc),
+        )
+
+        return redirect("order:cart_page")
+
+    except Exception:
+
+        logger.exception(
+            "Error continuing guest checkout after login"
+        )
+
+        messages.error(
+            request,
+            "ادامه ثبت سفارش انجام نشد. اطلاعات سبد خرید حفظ شده است.",
+        )
+
+        return redirect("order:cart_page")
 
 
-@login_required
+# ============================================================
+# Legacy Create Order View
+# ============================================================
+
+class CreateOrderView(View):
+
+    def get(self, request, *args, **kwargs):
+        return redirect("order:cart_page")
+
+    def post(self, request, *args, **kwargs):
+        return redirect("order:cart_page")
+
+
+# ============================================================
+# Order Invoice
+# ============================================================
+
 def order_invoice(request, order_id):
-    """View for displaying order invoice"""
-    try:
-        order = get_object_or_404(Order, id=order_id, customer=request.user)
 
-        # Calculate order totals (same logic as checkout)
-        order_items = order.details.all()
-        total_items = order_items.count()
-        total_qty = sum(item.qty for item in order_items)
+    if not request.user.is_authenticated:
+        return _login_for_checkout(request)
 
-        # Calculate subtotal (sum of all items without discount)
-        subtotal = sum(item.price * item.qty for item in order_items)
+    order = get_object_or_404(
+        Order,
+        id=order_id,
+        customer=request.user,
+    )
 
-        # Calculate discount amount (applied to subtotal)
-        discount_amount = (subtotal * order.discount) // 100 if order.discount else 0
+    order_items = order.details.select_related(
+        "product",
+        "brand",
+    )
 
-        # Calculate final total
-        final_total = subtotal - discount_amount
+    subtotal = order.getTotalPrice()
 
-        context = {
-            'order': order,
-            'order_items': order_items,
-            'total_items': total_items,
-            'total_qty': total_qty,
-            'subtotal': subtotal,
-            'discount_percent': order.discount,
-            'discount_amount': discount_amount,
-            'final_total': final_total,
-        }
+    discount_amount = (
+        (subtotal * order.discount) // 100
+        if order.discount
+        else 0
+    )
 
-        return render(request, 'order_app/invoice.html', context)
+    return render(
+        request,
+        "order_app/invoice.html",
+        {
+            "order": order,
+            "order_items": order_items,
+            "total_items": order_items.count(),
+            "total_qty": sum(
+                item.qty
+                for item in order_items
+            ),
+            "subtotal": subtotal,
+            "discount_percent": order.discount,
+            "discount_amount": discount_amount,
+            "final_total": order.getFinalPrice(),
+        },
+    )
 
-    except Exception as e:
-        logger.error(f"Error in order_invoice: {str(e)}", exc_info=True)
-        messages.error(request, "خطا در نمایش فاکتور")
-        return redirect('order:cart_page')
 
-
-from django.urls import reverse
-@login_required
 def checkout(request, order_id):
-    """Checkout page for order confirmation"""
-    try:
-        order = get_object_or_404(Order, id=order_id, customer=request.user, isFinally=False)
+    return redirect("order:cart_page")
 
-        if request.method == 'POST':
-            action = request.POST.get('action')
-            is_payment = request.POST.get('is_payment')
-            is_ajax = request.headers.get('X-Requested-With') == 'XMLHttpRequest'
 
-            # دریافت و تریم فیلدها
-            first_name = request.POST.get('first_name', '').strip()
-            last_name = request.POST.get('last_name', '').strip()
-            phone = request.POST.get('phone', '').strip()
-            description = request.POST.get('description', '').strip()
-            selected_address_id = request.POST.get('selected_address')
-
-            checkout_data = {
-                'first_name': first_name,
-                'last_name': last_name,
-                'phone': phone,
-                'selected_address_id': selected_address_id,
-                'description': description,
-            }
-
-            # اعتبارسنجی فیلدهای ضروری
-            validation_errors = []
-
-            if not first_name:
-                validation_errors.append('نام')
-            if not last_name:
-                validation_errors.append('نام‌خانوادگی')
-            if not phone:
-                validation_errors.append('تلفن')
-            if not selected_address_id:
-                validation_errors.append('آدرس')
-
-            if validation_errors:
-                if is_ajax:
-                    return JsonResponse({
-                        'success': False,
-                        'error': f"لطفاً موارد زیر را کامل کنید: {', '.join(validation_errors)}"
-                    })
-                messages.error(request, f"لطفاً موارد زیر را کامل کنید: {', '.join(validation_errors)}")
-                return render_checkout_page(request, order, checkout_data)
-
-            # بررسی وجود آدرس انتخاب شده
-            try:
-                selected_address = UserAddress.objects.get(id=selected_address_id, user=request.user)
-            except UserAddress.DoesNotExist:
-                if is_ajax:
-                    return JsonResponse({'success': False, 'error': 'آدرس انتخاب شده نامعتبر است.'})
-                messages.error(request, "آدرس انتخاب شده نامعتبر است.")
-                return render_checkout_page(request, order, checkout_data)
-
-            # ذخیره نام و نام‌خانوادگی در پروفایل کاربر
-            if first_name:
-                request.user.name = first_name
-            if last_name:
-                request.user.family = last_name
-            request.user.save()
-
-            # ذخیره اطلاعات در سفارش
-            order.address = selected_address
-            order.description = description
-            order.save()
-
-            # ذخیره در session
-            request.session['checkout_data'] = checkout_data
-
-            # اگر درخواست پرداخت مستقیم است
-            if is_payment == 'true' or action == 'pay':
-                order.isFinally = True
-                order.save()
-
-                if is_ajax:
-                    return JsonResponse({
-                        'success': True,
-                        'redirect_url': reverse('peyment:request', args=[order.id])
-                    })
-                return redirect('peyment:request', order_id=order.id)
-
-            # اگر فقط ذخیره اطلاعات بوده
-            if is_ajax:
-                return JsonResponse({'success': True, 'message': 'اطلاعات با موفقیت ذخیره شد'})
-
-            messages.success(request, "اطلاعات سفارش با موفقیت ذخیره شد.")
-            return redirect('order:checkout', order_id=order.id)
-
-        # GET Request - نمایش صفحه
-        checkout_data = request.session.get('checkout_data', {})
-        return render_checkout_page(request, order, checkout_data)
-
-    except Exception as e:
-        logger.error(f"Error in checkout view: {str(e)}", exc_info=True)
-        if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
-            return JsonResponse({'success': False, 'error': str(e)})
-        messages.error(request, "خطا در صفحه تسویه حساب")
-        return redirect('order:cart_page')
-
-# ==================== Address API Views ====================
+# ============================================================
+# Cities By State
+# ============================================================
 
 @require_GET
-@login_required
 def get_cities_by_state(request, state_id):
-    """دریافت شهرهای یک استان"""
     try:
-        cities = City.objects.filter(state_id=state_id).order_by('name')
-        cities_data = [{'id': city.id, 'name': city.name} for city in cities]
+        cities = City.objects.filter(
+            state_id=state_id
+        ).order_by("name")
 
         return JsonResponse({
-            'success': True,
-            'cities': cities_data
-        })
-    except Exception as e:
-        logger.error(f"Error in get_cities_by_state: {str(e)}")
-        return JsonResponse({
-            'success': False,
-            'error': str(e)
+            "success": True,
+            "cities": [
+                {
+                    "id": city.id,
+                    "name": city.name,
+                }
+                for city in cities
+            ],
         })
 
+    except Exception:
+
+        logger.exception(
+            "Error in get_cities_by_state"
+        )
+
+        return JsonResponse({
+            "success": False,
+            "error": "دریافت شهرها انجام نشد.",
+        }, status=500)
+
+
+# ============================================================
+# Create User Address - AJAX
+# ============================================================
 
 @require_POST
-@login_required
-@csrf_exempt
 def create_user_address(request):
+
+    if not request.user.is_authenticated:
+        return JsonResponse({
+            "success": False,
+            "error": "برای ذخیره آدرس در حساب کاربری ابتدا وارد شوید.",
+        }, status=401)
+
     try:
-        # چاپ برای دیباگ
-        print("POST data:", request.POST)
+        state_id = int(
+            request.POST.get("state")
+        )
 
-        state_id = request.POST.get('state')
-        city_id = request.POST.get('city')
-        address_detail = request.POST.get('address_detail', '').strip()
-        postal_code = request.POST.get('postal_code', '').strip()
+        city_id = int(
+            request.POST.get("city")
+        )
 
-        # Validation
-        if not all([state_id, city_id, address_detail]):
-            return JsonResponse({
-                'success': False,
-                'error': 'لطفاً تمام فیلدهای ضروری را پر کنید'
-            })
+        address_detail = (
+            request.POST.get("address_detail") or ""
+        ).strip()
 
-        # تبدیل به int
-        try:
-            state_id = int(state_id)
-            city_id = int(city_id)
-        except ValueError:
-            return JsonResponse({
-                'success': False,
-                'error': 'شناسه استان یا شهر نامعتبر است'
-            })
+        postal_code = _normalize_digits(
+            request.POST.get("postal_code")
+        ).strip()
 
-        # Verify state and city
-        try:
-            state = State.objects.get(id=state_id)
-            city = City.objects.get(id=city_id, state=state)
-        except State.DoesNotExist:
-            return JsonResponse({
-                'success': False,
-                'error': 'استان انتخاب شده نامعتبر است'
-            })
-        except City.DoesNotExist:
-            return JsonResponse({
-                'success': False,
-                'error': 'شهر انتخاب شده نامعتبر است'
-            })
+        if not address_detail:
+            raise ValueError(
+                "آدرس دقیق را وارد کنید."
+            )
 
-        # Create address
-        address = UserAddress.objects.create(
+        if postal_code and (
+            not postal_code.isdigit()
+            or len(postal_code) != 10
+        ):
+            raise ValueError(
+                "کد پستی باید دقیقاً ۱۰ رقم باشد."
+            )
+
+        state = State.objects.filter(
+            id=state_id
+        ).first()
+
+        if not state:
+            raise ValueError(
+                "استان انتخاب‌شده معتبر نیست."
+            )
+
+        city = City.objects.filter(
+            id=city_id,
+            state=state,
+        ).first()
+
+        if not city:
+            raise ValueError(
+                "شهر انتخاب‌شده معتبر نیست."
+            )
+
+        address = UserAddress.objects.filter(
             user=request.user,
             state=state,
             city=city,
             addressDetail=address_detail,
-            postalCode=postal_code if postal_code else None
+            postalCode=postal_code or None,
+        ).first() or UserAddress.objects.create(
+            user=request.user,
+            state=state,
+            city=city,
+            addressDetail=address_detail,
+            postalCode=postal_code or None,
         )
 
         return JsonResponse({
-            'success': True,
-            'address_id': address.id,  # مهم: این اسم باید با جاوااسکریپت هماهنگ باشه
-            'state_name': state.name,
-            'city_name': city.name,
-            'address_detail': address_detail,
-            'postal_code': postal_code,
-            'message': 'آدرس با موفقیت اضافه شد'
+            "success": True,
+            "address_id": address.id,
+            "state_name": state.name,
+            "city_name": city.name,
+            "address_detail": address_detail,
+            "postal_code": postal_code,
         })
 
-    except Exception as e:
-        print(f"Error in create_user_address: {str(e)}")
+    except (TypeError, ValueError):
+
         return JsonResponse({
-            'success': False,
-            'error': str(e)
-        })
+            "success": False,
+            "error": "اطلاعات آدرس معتبر نیست.",
+        }, status=400)
+
+    except Exception:
+
+        logger.exception(
+            "Error in create_user_address"
+        )
+
+        return JsonResponse({
+            "success": False,
+            "error": "ثبت آدرس انجام نشد.",
+        }, status=500)
 
 
-@login_required
+# ============================================================
+# Check Order Address
+# ============================================================
+
+@csrf_exempt
 @require_POST
-@csrf_exempt
 def api_check_order_address(request, order_id):
-    """بررسی وجود آدرس سفارش قبل از رفتن به مرحله بعد"""
-    try:
-        order = get_object_or_404(Order, id=order_id, customer=request.user)
 
-        # اگر آدرس انتخاب‌شده در فرم ارسال شده باشد، ابتدا آن را روی سفارش ثبت می‌کنیم
-        selected_address_id = (request.POST.get('selected_address') or '').strip()
-        if selected_address_id.isdigit():
-            address = UserAddress.objects.filter(id=selected_address_id, user=request.user).first()
-            if address:
-                order.address = address
-                order.save(update_fields=['address'])
-
-        if not order.address_id:
-            return JsonResponse({
-                'success': False,
-                'has_address': False,
-                'error': 'لطفاً آدرس جدید خود را وارد کنید.'
-            })
-
+    if not request.user.is_authenticated:
         return JsonResponse({
-            'success': True,
-            'has_address': True,
-            'address_id': order.address_id,
-        })
+            "success": False,
+            "has_address": False,
+            "error": "ابتدا وارد حساب کاربری شوید.",
+        }, status=401)
 
-    except Exception as e:
-        logger.error(f"Error in api_check_order_address: {str(e)}")
-        return JsonResponse({
-            'success': False,
-            'has_address': False,
-            'error': 'لطفاً آدرس جدید خود را وارد کنید.'
-        })
+    order = get_object_or_404(
+        Order,
+        id=order_id,
+        customer=request.user,
+    )
+
+    selected_address_id = (
+        request.POST.get("selected_address") or ""
+    ).strip()
+
+    if selected_address_id:
+
+        address = UserAddress.objects.filter(
+            id=selected_address_id,
+            user=request.user,
+        ).first()
+
+        if address:
+            order.address = address
+
+            order.save(
+                update_fields=[
+                    "address",
+                    "updateDate",
+                ]
+            )
+
+    return JsonResponse({
+        "success": bool(order.address_id),
+        "has_address": bool(order.address_id),
+        "address_id": order.address_id,
+
+        "error": (
+            "لطفاً آدرس تحویل را انتخاب کنید."
+            if not order.address_id
+            else ""
+        ),
+    })
 
 
+# ============================================================
+# Save Checkout Field
+# ============================================================
 
-
-# اضافه کردن این API ها به فایل views.py در اپ order
-@login_required
 @csrf_exempt
+@require_POST
 def ajax_save_checkout_info(request):
-    """ذخیره خودکار اطلاعات هنگام خروج از فیلدها"""
-    if request.method != 'POST':
-        return JsonResponse({'success': False, 'error': 'روش غیرمجاز'})
-
     try:
-        data = json.loads(request.body)
-        order_id = data.get('order_id')
-        field_name = data.get('field_name')
-        field_value = str(data.get('field_value', '')).strip()
+        data = json.loads(
+            request.body or "{}"
+        )
 
-        order = get_object_or_404(Order, id=order_id, customer=request.user)
+        draft = request.session.get(
+            "cart_checkout_draft",
+            {},
+        )
 
-        # ذخیره در session
-        checkout_data = request.session.get('checkout_data', {})
+        allowed_fields = {
+            "first_name",
+            "last_name",
+            "phone",
+            "description",
+            "selected_address",
+            "state_id",
+            "city_id",
+            "address_detail",
+            "postal_code",
+            "logistics_id",
+            "address_mode",
+        }
 
-        if field_name == 'first_name':
-            checkout_data['first_name'] = field_value
-            request.user.name = field_value
-            request.user.save()
+        field_name = data.get("field_name")
 
-        elif field_name == 'last_name':
-            checkout_data['last_name'] = field_value
-            request.user.family = field_value
-            request.user.save()
+        if field_name not in allowed_fields:
+            return JsonResponse({
+                "success": False,
+                "error": "فیلد قابل ذخیره نیست.",
+            }, status=400)
 
-        elif field_name == 'phone':
-            checkout_data['phone'] = field_value
+        draft[field_name] = str(
+            data.get("field_value", "")
+        ).strip()
 
-        elif field_name == 'description':
-            checkout_data['description'] = field_value
+        request.session[
+            "cart_checkout_draft"
+        ] = draft
 
-        elif field_name == 'selected_address':
-            # ** مهم: اگر مقدار خالی بود، ذخیره نکن **
-            if field_value and field_value != '':
-                checkout_data['selected_address_id'] = field_value
-                try:
-                    address = UserAddress.objects.get(id=int(field_value), user=request.user)
-                    order.address = address
-                    order.save()
-                except (UserAddress.DoesNotExist, ValueError):
-                    pass  # اگر آدرس وجود نداشت، هیچ کاری نکن
-
-        request.session['checkout_data'] = checkout_data
+        request.session.modified = True
 
         return JsonResponse({
-            'success': True,
-            'message': 'اطلاعات با موفقیت ذخیره شد'
+            "success": True,
+            "message": "ذخیره شد.",
         })
 
     except json.JSONDecodeError:
+
         return JsonResponse({
-            'success': False,
-            'error': 'فرمت داده نامعتبر است'
-        })
-    except Order.DoesNotExist:
-        return JsonResponse({
-            'success': False,
-            'error': 'سفارش یافت نشد'
-        })
-    except Exception as e:
-        logger.error(f"Error in ajax_save_checkout_info: {str(e)}")
-        return JsonResponse({
-            'success': False,
-            'error': str(e)
-        })
+            "success": False,
+            "error": "فرمت داده نامعتبر است.",
+        }, status=400)
 
 
-@login_required
-@require_POST
+# ============================================================
+# Save All Checkout Info
+# ============================================================
+
 @csrf_exempt
+@require_POST
 def ajax_save_all_info(request):
-    """ذخیره تمام اطلاعات یکجا (قبل از پرداخت)"""
     try:
-        data = json.loads(request.body)
-        order_id = data.get('order_id')
-        first_name = data.get('first_name', '').strip()
-        last_name = data.get('last_name', '').strip()
-        phone = data.get('phone', '').strip()
-        description = data.get('description', '').strip()
-        selected_address_id = data.get('selected_address_id', '').strip()
+        data = json.loads(
+            request.body or "{}"
+        )
 
-        order = get_object_or_404(Order, id=order_id, customer=request.user, isFinally=False)
+        request.session[
+            "cart_checkout_draft"
+        ] = data
 
-        # اعتبارسنجی
-        errors = []
-        if not first_name:
-            errors.append('نام')
-        if not last_name:
-            errors.append('نام خانوادگی')
-        if not phone:
-            errors.append('تلفن')
-        if not selected_address_id:
-            errors.append('آدرس')
-
-        if errors:
-            return JsonResponse({
-                'success': False,
-                'error': f'لطفاً موارد زیر را کامل کنید: {", ".join(errors)}'
-            })
-
-        # ذخیره در پروفایل کاربر
-        request.user.name = first_name
-        request.user.family = last_name
-        request.user.save()
-
-        # ذخیره در session
-        checkout_data = {
-            'first_name': first_name,
-            'last_name': last_name,
-            'phone': phone,
-            'description': description,
-            'selected_address_id': selected_address_id
-        }
-        request.session['checkout_data'] = checkout_data
-
-        # ذخیره آدرس در سفارش
-        try:
-            address = UserAddress.objects.get(id=selected_address_id, user=request.user)
-            order.address = address
-            order.save()
-        except UserAddress.DoesNotExist:
-            pass
-
-        # نهایی کردن سفارش
-        order.isFinally = True
-        order.save()
+        request.session.modified = True
 
         return JsonResponse({
-            'success': True,
-            'redirect_url': reverse('peyment:request', args=[order.id])
+            "success": True,
+            "message": "اطلاعات موقت سفارش ذخیره شد.",
         })
 
-    except Exception as e:
-        logger.error(f"Error in ajax_save_all_info: {str(e)}")
+    except json.JSONDecodeError:
+
         return JsonResponse({
-            'success': False,
-            'error': str(e)
-        })
+            "success": False,
+            "error": "فرمت داده نامعتبر است.",
+        }, status=400)

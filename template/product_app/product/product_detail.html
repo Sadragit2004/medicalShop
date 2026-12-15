@@ -807,7 +807,7 @@ input[type="number"]::-webkit-outer-spin-button {
 .home-btn {
 
     color: white;
-    
+
     border-radius: 14px;
     padding: 12px 14px;
     display: flex;
@@ -2673,25 +2673,25 @@ function addToCart(productId, quantity, detail) {
         return;
     }
 
-    showToast('محصول به سبد خرید اضافه شد', 'success');
     console.log(`افزودن به سبد: محصول ${productId}، تعداد ${quantity}، جزئیات: ${detail}`);
 
-    const formData = new FormData();
-    formData.append('product_id', productId);
-    formData.append('quantity', quantity);
-    if (detail) {
-        formData.append('detail', detail);
-    }
-    formData.append('csrfmiddlewaretoken', document.querySelector('[name=csrfmiddlewaretoken]').value);
-
-    fetch('/cart/add/', {
+    fetch('/order/cart/add/', {
         method: 'POST',
-        body: formData
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+        },
+        body: JSON.stringify({
+            product_id: productId,
+            quantity: quantity,
+            detail: detail
+        })
     })
     .then(response => response.json())
     .then(data => {
         if (data.success) {
-            showToast('محصول با موفقیت به سبد خرید اضافه شد', 'success');
+            // بدون نمایش توست/مودال، مستقیم به صفحه سبد خرید و تسویه برو
+            window.location.href = "{% url 'order:cart_page' %}";
         } else {
             showToast('خطا در افزودن به سبد خرید', 'error');
         }

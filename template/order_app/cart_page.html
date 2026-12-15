@@ -2,488 +2,880 @@
 {% load static %}
 {% load humanize %}
 
-{% block title %}سبد خرید - سایا شاپ{% endblock %}
+{% block title %}سبد خرید - سایا مدیکال{% endblock %}
 
 {% block content %}
-<main class="container">
-    <div class="relative flex items-center justify-center mt-6 mb-2">
-        <h1 class="font-DanaDemiBold text-xl md:text-2xl text-gray-800 dark:text-gray-100">??? ????</h1>
-        <a href="javascript:history.back()" class="absolute right-0 inline-flex items-center gap-2 text-gray-600 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400" aria-label="??????">
-            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path>
-            </svg>
+{% url 'order:create_user_address' as create_address_url %}
+<main class="ct" dir="rtl">
+    <header class="ct-head">
+        <a href="javascript:history.back()" class="ct-back" aria-label="بازگشت">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
         </a>
-    </div>
-    <!-- Breadcrumb -->
-    <nav class="flex mt-8" aria-label="Breadcrumb">
-        <ol class="inline-flex items-center space-x-1 md:space-x-2 rtl:space-x-reverse">
-            <li class="inline-flex items-center">
-                <a href="{% url 'main:index' %}"
-                    class="inline-flex items-center text-sm gap-x-1 text-gray-700 hover:text-blue-600 dark:text-gray-400 dark:hover:text-white">
-                    <svg class="size-4 mb-0.5">
-                        <use href="#home" />
-                    </svg>
-                    صفحه اصلی
-                </a>
-            </li>
-            <li aria-current="page">
-                <div class="flex items-center">
-                    <svg class="rtl:rotate-180 w-3 h-3 text-gray-400 mx-1" aria-hidden="true"
-                        xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 6 10">
-                        <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                            d="m1 9 4-4-4-4" />
-                    </svg>
-                    <span class="ms-1 text-sm text-gray-500 md:ms-2 dark:text-gray-400">سبد خرید</span>
-                </div>
-            </li>
-        </ol>
-    </nav>
+        <h1>سبد خرید</h1>
+        {% if cart_items %}<span class="ct-chip" id="cart-items-count">{{ cart_count }} کالا</span>{% endif %}
+    </header>
+
+    {% if messages %}
+        <div class="ct-msgs" aria-live="polite">
+            {% for message in messages %}<div class="ct-msg ct-msg--{{ message.tags|default:'info' }}">{{ message }}</div>{% endfor %}
+        </div>
+    {% endif %}
 
     {% if cart_items %}
-    <section class="flex flex-col lg:flex-row justify-between items-start gap-4 child:rounded-lg child:bg-white child:dark:bg-gray-800 child:shadow child:p-4 mt-5">
-        <div class="w-full lg:w-3/4 flex flex-col gap-y-8">
-            <div class="flex items-center justify-between">
-                <span class="flex items-center gap-x-2">
-                    <h2 class="font-DanaMedium text-xl">سبد خرید</h2>
-                    <p class="text-gray-400" id="cart-items-count">({{ cart_count }} کالا)</p>
-                </span>
-                {% if cart_items %}
-                <span class="flex items-center gap-x-1 text-red-600 dark:text-white cursor-pointer" onclick="clearCart()">
-                    <p class="mt-1 font-DanaMedium">حذف همه</p>
-                    <svg class="w-5 h-5">
-                        <use href="#trash"></use>
-                    </svg>
-                </span>
-                {% endif %}
-            </div>
+    <form method="post" action="{% url 'order:cart_page' %}" id="cart-checkout-form" class="ct-form" novalidate>
+        {% csrf_token %}
+        <input type="hidden" id="address-mode" name="address_mode" value="{{ address_mode }}">
 
-            <div class="w-full flex flex-col gap-y-4 child:p-2 lg:child:p-4">
-                {% for item in cart_items %}
-                <div class="w-full flex justify-between relative {% if not forloop.last %}border-b-2 border-gray-200 dark:border-white/20{% endif %}" id="cart-item-{{ item.id }}-{{ item.detail }}">
-                    <div class="flex flex-col sm:flex-row items-center gap-6">
-                        <div class="flex w-fit flex-col">
-                            <img loading="lazy" src="{{ item.image }}" class="w-36" alt="{{ item.title }}">
-                            <div class="flex items-center justify-between gap-x-1 rounded-lg border border-gray-200 dark:border-white/20 py-1 px-2 mt-2"
-                                 data-product-id="{{ item.id }}"
-                                 data-detail="{{ item.detail }}"
-                                 data-sale-type="{{ item.sale_type }}"
-                                 data-min-quantity="{{ item.min_quantity }}"
-                                 data-limited-sale="{{ item.limited_sale|default:item.min_quantity }}"
-                                 data-member-carton="{{ item.member_carton|default:1 }}"
-                                 data-current-quantity="{{ item.quantity }}"
-                                 data-max-stock="{{ item.max_stock|default:999 }}"
-                                 data-product-title="{{ item.title }}">
-                                <button onclick="changeQuantity(this, -1)" class="w-4 h-4 decrement text-red-500">
-                                    <svg class="w-4 h-4">
-                                        <use href="#minus"></use>
-                                    </svg>
-                                </button>
-                                <input type="number" value="{{ item.quantity }}" readonly
-                                    step="{% if item.sale_type == 2 %}{{ item.member_carton|default:1 }}{% elif item.sale_type == 3 %}{{ item.limited_sale|default:1 }}{% else %}1{% endif %}"
-                                    class="quantity-input custom-input text-center text-sm bg-transparent w-12">
-                                <button onclick="changeQuantity(this, 1)" class="w-4 h-4 increment text-green-600">
-                                    <svg class="w-4 h-4">
-                                        <use href="#plus"></use>
-                                    </svg>
+        {% if not is_authenticated %}
+        <input type="hidden" id="g-state" name="state" value="{{ checkout_data.state_id|default:'' }}">
+        <input type="hidden" id="g-city" name="city" value="{{ checkout_data.city_id|default:'' }}">
+        <input type="hidden" id="g-detail" name="address_detail" value="{{ checkout_data.address_detail|default:'' }}">
+        <input type="hidden" id="g-postal" name="postal_code" value="{{ checkout_data.postal_code|default:'' }}">
+        {% endif %}
+
+        <div class="ct-main">
+            <!-- ۱. محصولات -->
+            <section class="ct-card">
+                <div class="ct-title">
+                    <h2>محصولات سفارش</h2>
+                    <button type="button" class="ct-link ct-bad" onclick="clearCart()">حذف همه</button>
+                </div>
+                <div id="cart-products-list">
+                    {% for item in cart_items %}
+                    <article class="ct-item" data-cart-item data-product-id="{{ item.id }}" data-detail="{{ item.detail|default:'' }}" data-sale-type="{{ item.sale_type|default:1 }}">
+                        <div class="ct-img">
+                            {% if item.image %}<img src="{{ item.image }}" alt="{{ item.title }}" loading="lazy">{% endif %}
+                        </div>
+                        <div class="ct-info">
+                            <div class="ct-top">
+                                <h3>{{ item.title }}</h3>
+                                <button type="button" class="ct-del" onclick="removeFromCart(this)" aria-label="حذف محصول">
+                                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6m4-6v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>
                                 </button>
                             </div>
-                            {% if item.sale_type == 2 or item.sale_type == 3 %}
-                            <p class="text-xs text-amber-600 dark:text-amber-400 mt-1">
-                                {% if item.sale_type == 2 %}
-                                هر کارتن {{ item.member_carton }} عدد - حداقل {{ item.min_quantity }} کارتن
-                                {% else %}
-                                حداقل خرید: {{ item.min_quantity }} عدد
-                                {% endif %}
+                            <p class="ct-meta">
+                                {% if item.sale_type == 2 %}<span>فروش کارتنی</span>{% elif item.sale_type == 3 %}<span>فروش محدود</span>{% endif %}
+                                {% if item.detail %}<span>{{ item.detail }}</span>{% endif %}
+                                <span>هر واحد {{ item.price|floatformat:0|intcomma }} تومان</span>
                             </p>
-                            {% endif %}
-                            {% if item.max_stock %}
-                            <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">
-                                موجودی: {{ item.max_stock }} عدد
-                            </p>
-                            {% endif %}
-                        </div>
-
-                        <div class="flex flex-col gap-y-4">
-                            <div class="flex items-center gap-2">
-                                <h2 class="font-DanaMedium line-clamp-1">{{ item.title }}</h2>
-                                {% if item.sale_type == 1 %}
-                                <span class="px-2 py-1 bg-green-100 text-green-800 text-xs rounded-full font-DanaMedium">فروش تک</span>
-                                {% elif item.sale_type == 2 %}
-                                <span class="px-2 py-1 bg-blue-100 text-blue-800 text-xs rounded-full font-DanaMedium">فروش کارتن</span>
-                                {% elif item.sale_type == 3 %}
-                                <span class="px-2 py-1 bg-amber-100 text-amber-800 text-xs rounded-full font-DanaMedium">فروش محدود</span>
-                                {% endif %}
+                            <div class="ct-bot">
+                                <div class="ct-qty" data-quantity-control
+                                     data-product-id="{{ item.id }}"
+                                     data-detail="{{ item.detail|default:'' }}"
+                                     data-sale-type="{{ item.sale_type|default:1 }}"
+                                     data-min-quantity="{{ item.min_quantity|default:1 }}"
+                                     data-limited-sale="{{ item.limited_sale|default:item.min_quantity|default:1 }}"
+                                     data-member-carton="{{ item.member_carton|default:1 }}"
+                                     data-max-stock="{{ item.max_stock|default:999 }}">
+                                    <button type="button" class="increment" onclick="changeQuantity(this, 1)" aria-label="افزایش تعداد">+</button>
+                                    <input type="number" value="{{ item.quantity }}" readonly class="quantity-input" aria-label="تعداد">
+                                    <button type="button" class="decrement" onclick="changeQuantity(this, -1)" aria-label="کاهش تعداد">−</button>
+                                </div>
+                                <strong class="ct-line item-line-total">{{ item.total_price|floatformat:0|intcomma }} تومان</strong>
                             </div>
-                            <ul class="space-y-3 child:text-sm text-gray-400 child:flex child:items-center child:gap-x-1.5">
-                                {% if item.color %}
-                                <li>
-                                    <span class="size-5 bg-{{ item.color|lower }}-500 rounded-full"></span>
-                                    <p>{{ item.color }}</p>
-                                </li>
-                                {% endif %}
-                                {% if item.sale_type == 2 %}
-                                <li>
-                                    <svg class="w-5 h-5 text-purple-500">
-                                        <use href="#cube"></use>
-                                    </svg>
-                                    <p class="mt-1">فروش کارتن - هر کارتن {{ item.member_carton }} عدد</p>
-                                </li>
-                                {% elif item.sale_type == 3 %}
-                                <li>
-                                    <svg class="w-5 h-5 text-orange-500">
-                                        <use href="#exclamation-circle"></use>
-                                    </svg>
-                                    <p class="mt-1">فروش محدود - حداقل {{ item.min_quantity }} عدد</p>
-                                </li>
-                                {% endif %}
-                                {% if item.sale_type == 2 %}
-                                <li>
-                                    <svg class="w-5 h-5 text-blue-500">
-                                        <use href="#squares"></use>
-                                    </svg>
-                                    <p class="mt-1">هر کارتن {{ item.member_carton }} عددی</p>
-                                </li>
-                                {% endif %}
-                                {% if item.sale_type == 3 %}
-                                <li>
-                                    <svg class="w-5 h-5 text-amber-500">
-                                        <use href="#exclamation-triangle"></use>
-                                    </svg>
-                                    <p class="mt-1">حداقل خرید {{ item.limited_sale }} عدد</p>
-                                </li>
-                                {% endif %}
-                            </ul>
-                            <span class="flex items-center gap-x-1 text-gray-700 dark:text-gray-300 font-DanaMedium mt-4 item-price">
-                                <p class="font-DanaMedium text-xl item-price-value">{{ item.price|intcomma }}</p>
-                                <p class="text-lg">تومان</p>
-                            </span>
                         </div>
+                    </article>
+                    {% endfor %}
+
+                    <a href="{% url 'main:shop' %}" class="ct-add-product">
+                        <span class="ct-add-product-icon">+</span>
+                        <span>افزودن محصول جدید</span>
+                    </a>
+                </div>
+            </section>
+
+            <!-- ۲. گیرنده و آدرس -->
+            <section class="ct-card">
+                <div class="ct-title"><h2>گیرنده و آدرس تحویل</h2></div>
+
+                <div class="ct-grid">
+                    <div class="ct-f" id="field-first-name">
+                        <label for="first-name">نام <span class="ct-req" aria-hidden="true">*</span></label>
+                        <input id="first-name" name="first_name" maxlength="100" autocomplete="given-name" aria-required="true" placeholder="نام گیرنده" value="{{ checkout_data.first_name|default:profile_first_name }}">
+                        <small class="ct-err" role="alert" hidden></small>
                     </div>
-                    <div class="flex items-start">
-                        <button onclick="removeFromCart('{{ item.id }}', '{{ item.detail }}')" class="w-5 h-5 cursor-pointer text-red-500 hover:text-red-600 ml-2">
-                            <svg class="w-5 h-5">
-                                <use href="#x-mark"></use>
-                            </svg>
-                        </button>
+                    <div class="ct-f" id="field-last-name">
+                        <label for="last-name">نام خانوادگی <span class="ct-req" aria-hidden="true">*</span></label>
+                        <input id="last-name" name="last_name" maxlength="100" autocomplete="family-name" aria-required="true" placeholder="نام خانوادگی" value="{{ checkout_data.last_name|default:profile_last_name }}">
+                        <small class="ct-err" role="alert" hidden></small>
+                    </div>
+                    <div class="ct-f p" id="field-phone">
+                        <label for="recipient-phone">شماره تماس <span class="ct-req" aria-hidden="true">*</span></label>
+                        <input id="recipient-phone" name="phone" maxlength="30" inputmode="tel" autocomplete="tel" aria-required="true" placeholder="09xxxxxxxxx" value="{{ checkout_data.phone|default:profile_phone }}">
+                        <small class="ct-err" role="alert" hidden></small>
                     </div>
                 </div>
-                {% endfor %}
-            </div>
+
+                <h3 class="ct-sub">آدرس تحویل <span class="ct-req" aria-hidden="true">*</span></h3>
+
+                <div class="ct-block" id="block-address">
+                    <div id="saved-address-list" class="ct-list">
+                        {% if is_authenticated %}
+                        {% for address in user_addresses %}
+                        <label class="ct-opt" for="saved-address-{{ address.id }}">
+                            <input type="radio" id="saved-address-{{ address.id }}" name="selected_address" value="{{ address.id }}" {% if selected_address_id|stringformat:'s' == address.id|stringformat:'s' %}checked{% endif %}>
+                            <span class="ct-radio" aria-hidden="true"></span>
+                            <span class="ct-copy">
+                                <strong>{{ address.state.name }}، {{ address.city.name }}</strong>
+                                <small>{{ address.addressDetail }}{% if address.postalCode %} — کد پستی {{ address.postalCode }}{% endif %}</small>
+                            </span>
+                        </label>
+                        {% endfor %}
+                        {% endif %}
+                    </div>
+
+                    {% if not is_authenticated %}
+                    <div class="ct-opt ct-opt--static" id="guest-address" hidden>
+                        <span class="ct-radio" aria-hidden="true"></span>
+                        <span class="ct-copy">
+                            <strong id="ga-title"></strong>
+                            <small id="ga-detail"></small>
+                        </span>
+                    </div>
+                    {% endif %}
+
+                    <div class="ct-empty-addr" id="addr-empty" {% if is_authenticated and user_addresses %}hidden{% endif %}>
+                        {% if is_authenticated %}هنوز آدرسی ذخیره نکرده‌اید.{% else %}هنوز آدرسی وارد نشده است.{% endif %}
+                    </div>
+
+                    <button type="button" class="ct-add" id="open-address-modal">
+                        <svg viewBox="0 0 24 24" aria-hidden="true" width="16" height="16"><path d="M12 5v14M5 12h14"/></svg>
+                        <span id="open-address-label">افزودن</span>
+                    </button>
+                    {% if not is_authenticated %}<p class="ct-hint">آدرس بعد از ورود به حساب شما ذخیره می‌شود.</p>{% endif %}
+                    <small class="ct-err" role="alert" hidden></small>
+                </div>
+            </section>
+
+            <!-- ۳. ارسال -->
+            <section class="ct-card">
+                <div class="ct-title"><h2>روش ارسال</h2></div>
+                <div class="ct-block" id="block-shipping">
+                    <div id="shipping-options" class="ct-list">
+                        {% for provider in logistics_options %}
+                        <label class="ct-opt" data-provider-row="{{ provider.id }}" data-mode="{{ provider.checkout_mode }}" for="logistics-{{ provider.id }}">
+                            <input type="radio" id="logistics-{{ provider.id }}" name="logistics_id" value="{{ provider.id }}" {% if selected_logistics_id == provider.id|stringformat:'s' %}checked{% endif %} {% if not provider.checkout_mode_valid %}disabled{% endif %}>
+                            <span class="ct-radio" aria-hidden="true"></span>
+                            <span class="ct-copy">
+                                <strong>{{ provider.name }}</strong>
+                                <small>{% if provider.description %}{{ provider.description }}{% elif provider.checkout_mode == 'free' %}ارسال رایگان{% elif provider.checkout_mode == 'cod' %}هزینه ارسال هنگام تحویل پرداخت می‌شود{% elif provider.checkout_mode == 'calculated' %}هزینه بر اساس آدرس مقصد محاسبه می‌شود{% else %}{{ provider.checkout_mode_error }}{% endif %}</small>
+                            </span>
+                            <strong class="ct-ship-price" data-provider-price="{{ provider.id }}">{% if provider.checkout_mode == 'free' %}رایگان{% elif provider.checkout_mode == 'cod' %}پس‌کرایه{% elif provider.checkout_mode == 'calculated' %}با انتخاب آدرس{% else %}در دسترس نیست{% endif %}</strong>
+                        </label>
+                        {% empty %}
+                        <p class="ct-bad">در حال حاضر روش ارسالی فعال نیست. لطفاً با پشتیبانی تماس بگیرید.</p>
+                        {% endfor %}
+                    </div>
+                    <small class="ct-err" role="alert" hidden></small>
+                </div>
+                <p id="shipping-message" class="ct-hint" aria-live="polite"></p>
+                <p id="cod-note" class="ct-hint ct-warn" hidden>هزینه ارسال جداگانه و هنگام تحویل به شرکت حمل‌ونقل پرداخت می‌شود و در مبلغ پرداخت آنلاین نیست.</p>
+            </section>
         </div>
 
-        <div class="w-full lg:w-1/4 lg:sticky top-5 flex flex-col gap-y-4">
-            <ul class="child:flex child:items-center child:justify-between space-y-8">
-                <li>
-                    <p>قیمت کالاها (<span id="cart-count-display">{{ cart_count }}</span>)</p>
-                    <p class="flex gap-x-1 text-gray-600 dark:text-gray-300" id="products-price">{{ total_price|intcomma }} <span class="hidden xl:flex">تومان</span></p>
-                </li>
-                <li class="border-t-2 border-dashed border-gray-400 pt-8">
-                    <p>مجموع سبد خرید:</p>
-                    <p class="font-DanaMedium text-xl text-gray-900 dark:text-white" id="total-price">{{ total_price|intcomma }} تومان</p>
-                </li>
-            </ul>
-            {% if cart_items %}
-            <a href="{% url 'order:createOrder' %}"
-                class="w-full mt-4 flex items-center gap-x-1 justify-center bg-blue-500 text-white hover:bg-blue-600 transition-all rounded-lg shadow py-3">
-                تایید و تکمیل سفارش
-                <svg class="w-5 h-5">
-                    <use href="#shopping-bag"></use>
-                </svg>
-            </a>
-            {% endif %}
+        <!-- خلاصه و پرداخت -->
+        <aside class="ct-side">
+            <div class="ct-card ct-sum">
+                <div class="ct-row"><span>مبلغ کالاها</span><strong><span id="products-total">{{ products_total_toman|intcomma }}</span> تومان</strong></div>
+                <div class="ct-row"><span>هزینه ارسال</span><strong id="shipping-total">انتخاب نشده</strong></div>
+                <div class="ct-total"><span>قابل پرداخت</span><strong><span id="payable-total">—</span> تومان</strong></div>
+
+                <details class="ct-note">
+                    <summary>توضیحات سفارش (اختیاری)</summary>
+                    <textarea id="order-description" name="description" rows="2" maxlength="2000" placeholder="مثلاً: قبل از ارسال تماس بگیرید">{{ checkout_data.description|default:'' }}</textarea>
+                </details>
+
+                <p class="ct-trust">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+                    پرداخت از طریق درگاه امن بانکی انجام می‌شود
+                </p>
+                <p class="ct-hint ct-center">
+                    {% if is_authenticated %}بعد از ثبت سفارش به درگاه پرداخت منتقل می‌شوید.{% else %}بعد از تکمیل اطلاعات، برای ورود یا ساخت حساب هدایت می‌شوید و سپس به درگاه پرداخت می‌روید.{% endif %}
+                </p>
+            </div>
+
+            <div class="ct-cta">
+                <button type="submit" id="pay-button" class="ct-pay">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+                    <span id="pay-button-label">پرداخت امن</span>
+                    <span id="pay-amount"></span>
+                </button>
+            </div>
+        </aside>
+    </form>
+
+    <!-- مودال افزودن آدرس (بیرون از فرم تا هیچ‌وقت باعث ارسال فرم پرداخت نشود) -->
+    <div class="ct-modal" id="address-modal" hidden>
+        <div class="ct-modal-backdrop" data-close></div>
+        <div class="ct-sheet" role="dialog" aria-modal="true" aria-labelledby="address-modal-title">
+            <div class="ct-grab" aria-hidden="true"></div>
+            <header class="ct-sheet-head">
+                <h3 id="address-modal-title">افزودن آدرس جدید</h3>
+                <button type="button" class="ct-x" data-close aria-label="بستن">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+                </button>
+            </header>
+            <div class="ct-sheet-body">
+                <div class="ct-grid">
+                    <div class="ct-f h">
+                        <label for="m-state">استان <span class="ct-req" aria-hidden="true">*</span></label>
+                        <select id="m-state" autocomplete="off">
+                            <option value="">انتخاب استان</option>
+                            {% for state in states %}<option value="{{ state.id }}">{{ state.name }}</option>{% endfor %}
+                        </select>
+                        <small class="ct-err" role="alert" hidden></small>
+                    </div>
+                    <div class="ct-f h">
+                        <label for="m-city">شهر <span class="ct-req" aria-hidden="true">*</span></label>
+                        <select id="m-city" disabled>
+                            <option value="">ابتدا استان را انتخاب کنید</option>
+                        </select>
+                        <small class="ct-err" role="alert" hidden></small>
+                    </div>
+                    <div class="ct-f w">
+                        <label for="m-detail">آدرس دقیق <span class="ct-req" aria-hidden="true">*</span></label>
+                        <textarea id="m-detail" rows="3" maxlength="2000" placeholder="خیابان، کوچه، پلاک، واحد"></textarea>
+                        <small class="ct-err" role="alert" hidden></small>
+                    </div>
+                    <div class="ct-f w">
+                        <label for="m-postal">کد پستی (اختیاری)</label>
+                        <input id="m-postal" maxlength="20" inputmode="numeric" placeholder="۱۰ رقمی">
+                        <small class="ct-err" role="alert" hidden></small>
+                    </div>
+                </div>
+            </div>
+            <footer class="ct-sheet-foot">
+                <button type="button" class="ct-btn ct-btn--ghost" data-close>انصراف</button>
+                <button type="button" class="ct-btn" id="address-modal-save">ذخیره آدرس</button>
+            </footer>
         </div>
-    </section>
+    </div>
     {% else %}
-    <section class="flex flex-col items-center justify-center py-16 text-center">
-        <svg class="w-24 h-24 text-gray-300 dark:text-gray-600 mb-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1" d="M3 3h2l.4 2M7 13h10l4-8H5.4m0 0L7 13m0 0l-2.5 5M7 13l2.5 5M7 13l-2.5-2.5M17 13v6a2 2 0 01-2 2H9a2 2 0 01-2-2v-6m10 0V9a2 2 0 00-2-2H9a2 2 0 00-2 2v4.01"></path>
-        </svg>
-        <h2 class="text-2xl font-DanaMedium text-gray-900 dark:text-white mb-2">سبد خرید شما خالی است</h2>
-        <p class="text-gray-500 dark:text-gray-400 mb-6">محصولی در سبد خرید شما وجود ندارد</p>
-        <a href="{% url 'main:index' %}" class="bg-blue-500 hover:bg-blue-600 text-white px-6 py-3 rounded-lg transition-colors">
-            بازگشت به فروشگاه
-        </a>
+    <section class="ct-empty">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.1 11.1a2 2 0 0 0 2 1.6h8.8a2 2 0 0 0 1.9-1.4L22 8H6"/><circle cx="10" cy="20" r="1"/><circle cx="18" cy="20" r="1"/></svg>
+        <h2>سبد خرید خالی است</h2>
+        <p>محصولی انتخاب کنید تا اینجا نمایش داده شود.</p>
+        <a href="{% url 'main:shop' %}">رفتن به فروشگاه</a>
     </section>
     {% endif %}
 </main>
 
 <script>
-let isUpdating = false;
+(() => {
+    const form = document.getElementById('cart-checkout-form');
+    if (!form) return;
+    const $ = id => document.getElementById(id);
+    const isAuth = {{ is_authenticated|yesno:"true,false" }};
+    const previewUrl = "{% url 'order:cart_shipping_preview' %}";
+    const cityUrl = "{% url 'order:get_cities_by_state' 0 %}";
+    const createAddressUrl = "{{ create_address_url }}";
+    const csrf = form.querySelector('[name=csrfmiddlewaretoken]')?.value || '';
 
-function changeQuantity(button, change) {
-    if (isUpdating) return;
+    const mode = $('address-mode');
+    const savedList = $('saved-address-list'), addrEmpty = $('addr-empty'), guestCard = $('guest-address');
+    const gSt = $('g-state'), gCi = $('g-city'), gDet = $('g-detail'), gPost = $('g-postal');
+    const modal = $('address-modal'), mSt = $('m-state'), mCi = $('m-city'), mDet = $('m-detail'), mPost = $('m-postal'), mSave = $('address-modal-save');
+    const shipTotal = $('shipping-total'), payable = $('payable-total'), shipMsg = $('shipping-message'), cod = $('cod-note');
+    const pay = $('pay-button'), payLabel = $('pay-button-label'), payAmt = $('pay-amount');
+    const fFirst = $('field-first-name'), fLast = $('field-last-name'), fPhone = $('field-phone');
+    const bAddr = $('block-address'), bShip = $('block-shipping');
+    let reqNo = 0, pending = false, busy = false, lastFocus = null;
 
-    const container = button.closest('[data-product-id]');
-    const productId = container.getAttribute('data-product-id');
-    const productTitle = container.getAttribute('data-product-title');
-    const detail = container.getAttribute('data-detail');
-    const saleType = parseInt(container.getAttribute('data-sale-type'));
-    const minQuantity = parseInt(container.getAttribute('data-min-quantity')) || 1;
-    const limitedSale = parseInt(container.getAttribute('data-limited-sale')) || minQuantity;
-    const memberCarton = parseInt(container.getAttribute('data-member-carton')) || 1;
-    const maxStock = parseInt(container.getAttribute('data-max-stock')) || 999;
-    const step = saleType === 2 ? memberCarton : (saleType === 3 ? limitedSale : 1);
-    const quantityInput = container.querySelector('.quantity-input');
-    const currentQuantity = parseInt(quantityInput.value) || minQuantity;
+    mode.value = isAuth ? 'saved' : 'new';
 
-    let newQuantity = currentQuantity + (change * step);
+    const money = v => Number(v || 0).toLocaleString('en-US');
+    const normDigits = s => String(s || '')
+        .replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d))
+        .replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+    const prov = () => form.querySelector('input[name="logistics_id"]:checked:not(:disabled)');
+    const addr = () => form.querySelector('input[name="selected_address"]:checked');
+    const hasAddress = () => isAuth ? !!addr() : !!(gSt.value && gCi.value && gDet.value.trim());
+    const setPay = v => { payable.textContent = v; payAmt.textContent = v === '—' ? '' : v + ' تومان'; };
 
-    if (newQuantity > maxStock) {
-        showNotification(`موجودی محصول "${productTitle}" کافی نیست. حداکثر ${maxStock} عدد موجود است`, 'error');
-        return;
+    const toast = (msg, type = 'ok') => {
+        document.querySelectorAll('.ct-toast').forEach(e => e.remove());
+        const n = document.createElement('div');
+        n.className = 'ct-toast'; n.dataset.t = type; n.textContent = msg;
+        document.body.appendChild(n);
+        requestAnimationFrame(() => n.classList.add('on'));
+        setTimeout(() => { n.classList.remove('on'); setTimeout(() => n.remove(), 250); }, 3200);
+    };
+
+    /* ---------- مدیریت خطا: پیام قرمز دقیقاً زیر خود فیلد ---------- */
+    const setErr = (wrap, msg) => {
+        if (!wrap) return;
+        const box = wrap.querySelector(':scope > .ct-err');
+        if (box) { box.textContent = msg || ''; box.hidden = !msg; }
+        wrap.classList.toggle('is-invalid', !!msg);
+        const input = wrap.querySelector('input:not([type=hidden]), select, textarea');
+        if (input) input.setAttribute('aria-invalid', msg ? 'true' : 'false');
+    };
+
+    function validate() {
+        let first = null;
+        const mark = (wrap, msg) => { setErr(wrap, msg); if (msg && !first) first = wrap; };
+
+        mark(fFirst, $('first-name').value.trim() ? '' : 'نام گیرنده را وارد کنید.');
+        mark(fLast, $('last-name').value.trim() ? '' : 'نام خانوادگی گیرنده را وارد کنید.');
+
+        const digits = normDigits($('recipient-phone').value).replace(/\D/g, '');
+        mark(fPhone, !digits ? 'شماره تماس را وارد کنید.'
+            : (digits.length < 10 || digits.length > 13) ? 'شماره تماس معتبر نیست.' : '');
+
+        mark(bAddr, hasAddress() ? '' : (isAuth ? 'یک آدرس تحویل انتخاب یا اضافه کنید.' : 'آدرس تحویل را وارد کنید.'));
+        mark(bShip, prov() ? '' : 'روش ارسال را انتخاب کنید.');
+
+        if (first) {
+            first.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            first.querySelector('input:not([type=hidden]), button')?.focus({ preventScroll: true });
+        }
+        return !first;
     }
 
-    if (saleType === 1) {
-        if (newQuantity < 1) {
-            showNotification('حداقل خرید ۱ عدد است', 'error');
-            return;
-        }
-    } else if (saleType === 2) {
-        if (change < 0 && newQuantity < minQuantity) {
-            showNotification(`حداقل خرید ${minQuantity} کارتن است`, 'error');
-            return;
-        }
-        if (change > 0 && newQuantity < minQuantity) {
-            newQuantity = minQuantity;
-        }
-    } else if (saleType === 3) {
-        if (change < 0 && newQuantity < limitedSale) {
-            showNotification(`حداقل خرید ${limitedSale} عدد است`, 'error');
-            return;
-        }
-        if (change > 0 && newQuantity < limitedSale) {
-            newQuantity = limitedSale;
-        }
-    }
+    form.addEventListener('input', e => {
+        const w = e.target.closest('.ct-f');
+        if (w?.classList.contains('is-invalid')) setErr(w, '');
+    });
 
-    if (newQuantity === currentQuantity) return;
-
-    quantityInput.value = newQuantity;
-    updateButtonStates(container, newQuantity, saleType, minQuantity, limitedSale);
-    updateCartItem(productId, newQuantity, detail, container);
-}
-
-function updateButtonStates(container, quantity, saleType, minQuantity, limitedSale) {
-    const decrementBtn = container.querySelector('.decrement');
-    const incrementBtn = container.querySelector('.increment');
-    const maxStock = parseInt(container.getAttribute('data-max-stock')) || 999;
-
-    if (decrementBtn) {
-        let isDisabled = false;
-        if (saleType === 1) isDisabled = quantity <= 1;
-        else if (saleType === 2) isDisabled = quantity <= minQuantity;
-        else if (saleType === 3) isDisabled = quantity <= limitedSale;
-
-        if (isDisabled) {
-            decrementBtn.classList.add('opacity-50', 'cursor-not-allowed');
-            decrementBtn.disabled = true;
-        } else {
-            decrementBtn.classList.remove('opacity-50', 'cursor-not-allowed');
-            decrementBtn.disabled = false;
-        }
-    }
-
-    if (incrementBtn) {
-        if (quantity >= maxStock) {
-            incrementBtn.classList.add('opacity-50', 'cursor-not-allowed');
-            incrementBtn.disabled = true;
-        } else {
-            incrementBtn.classList.remove('opacity-50', 'cursor-not-allowed');
-            incrementBtn.disabled = false;
-        }
-    }
-}
-
-async function updateCartItem(productId, quantity, detail, container) {
-    if (isUpdating) return;
-    isUpdating = true;
-
-    const quantityInput = container.querySelector('.quantity-input');
-    const previousQuantity = parseInt(quantityInput.value);
-    container.style.opacity = '0.7';
-
-    try {
-        const csrfToken = getCSRFToken();
-        const saleType = container.getAttribute('data-sale-type') || '1';
-
-        const response = await fetch('/order/cart/update/', {
+    /* ---------- درخواست‌ها ---------- */
+    const post = async (url, body) => {
+        const r = await fetch(url, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrfToken },
-            body: JSON.stringify({ product_id: productId, quantity: quantity, detail: detail, sale_type: saleType })
+            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf },
+            body: body ? JSON.stringify(body) : undefined
         });
+        const d = await r.json();
+        if (!r.ok || !d.success) throw new Error(d.error || 'عملیات انجام نشد.');
+        return d;
+    };
 
-        const data = await response.json();
-
-        if (data.success) {
-            updateAllCartData(data);
-            if (data.max_stock !== undefined) container.setAttribute('data-max-stock', data.max_stock);
-            showNotification('سبد خرید بروزرسانی شد', 'success');
-        } else {
-            quantityInput.value = previousQuantity;
-            const saleTypeVal = parseInt(container.getAttribute('data-sale-type'));
-            const minQuantityVal = parseInt(container.getAttribute('data-min-quantity'));
-            const limitedSaleVal = parseInt(container.getAttribute('data-limited-sale'));
-            updateButtonStates(container, previousQuantity, saleTypeVal, minQuantityVal, limitedSaleVal);
-            showNotification(data.error || 'خطا در بروزرسانی سبد خرید', 'error');
-        }
-    } catch (error) {
-        quantityInput.value = previousQuantity;
-        const saleTypeVal = parseInt(container.getAttribute('data-sale-type'));
-        const minQuantityVal = parseInt(container.getAttribute('data-min-quantity'));
-        const limitedSaleVal = parseInt(container.getAttribute('data-limited-sale'));
-        updateButtonStates(container, previousQuantity, saleTypeVal, minQuantityVal, limitedSaleVal);
-        showNotification('خطا در ارتباط با سرور', 'error');
-    } finally {
-        container.style.opacity = '1';
-        isUpdating = false;
-    }
-}
-
-function removeFromCart(productId, detail) {
-    if (!confirm('آیا مطمئن هستید که می‌خواهید این محصول را از سبد خرید حذف کنید؟')) return;
-
-    const csrfToken = getCSRFToken();
-    const itemElement = document.getElementById(`cart-item-${productId}-${detail}`);
-
-    fetch('/order/cart/remove/', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrfToken },
-        body: JSON.stringify({ product_id: productId, detail: detail })
-    })
-    .then(response => response.json())
-    .then(data => {
-        if (data.success) {
-            if (itemElement) itemElement.remove();
-            updateAllCartData(data);
-            const remainingItems = document.querySelectorAll('[id^="cart-item-"]');
-            if (remainingItems.length === 0) location.reload();
-            showNotification('محصول از سبد خرید حذف شد', 'success');
-        } else {
-            showNotification(data.error || 'خطا در حذف محصول', 'error');
-        }
-    })
-    .catch(error => {
-        console.error('خطا در حذف محصول:', error);
-        showNotification('خطا در ارتباط با سرور', 'error');
-    });
-}
-
-function clearCart() {
-    if (!confirm('آیا مطمئن هستید که می‌خواهید همه محصولات را از سبد خرید حذف کنید؟')) return;
-
-    const csrfToken = getCSRFToken();
-    fetch('/order/cart/clear/', {
-        method: 'POST',
-        headers: { 'X-CSRFToken': csrfToken }
-    })
-    .then(response => response.json())
-    .then(data => { if (data.success) location.reload(); })
-    .catch(error => {
-        console.error('خطا در خالی کردن سبد:', error);
-        showNotification('خطا در ارتباط با سرور', 'error');
-    });
-}
-
-function getCSRFToken() {
-    const tokenFromMeta = document.querySelector('meta[name="csrf-token"]');
-    if (tokenFromMeta) return tokenFromMeta.getAttribute('content');
-    const tokenFromCookie = getCookie('csrftoken');
-    if (tokenFromCookie) return tokenFromCookie;
-    return '';
-}
-
-function getCookie(name) {
-    let cookieValue = null;
-    if (document.cookie && document.cookie !== '') {
-        const cookies = document.cookie.split(';');
-        for (let i = 0; i < cookies.length; i++) {
-            const cookie = cookies[i].trim();
-            if (cookie.substring(0, name.length + 1) === (name + '=')) {
-                cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
-                break;
+    function updatePrices(options) {
+        const map = new Map(options.map(o => [String(o.logistics_id), o]));
+        document.querySelectorAll('[data-provider-row]').forEach(row => {
+            const o = map.get(String(row.dataset.providerRow));
+            if (!o) return;
+            const price = row.querySelector('[data-provider-price]'), radio = row.querySelector('input[name="logistics_id"]');
+            if (price) price.textContent = o.display || '—';
+            row.dataset.mode = o.mode || '';
+            if (radio) {
+                radio.disabled = o.available === false;
+                if (radio.disabled && radio.checked) radio.checked = false;
             }
+            row.classList.toggle('is-off', o.available === false);
+        });
+        if (prov()) return false;
+        const first = form.querySelector('input[name="logistics_id"]:not(:disabled)');
+        if (first) first.checked = true;
+        return !!first;
+    }
+
+    async function preview() {
+        const n = ++reqNo;
+        pending = true;
+        shipMsg.textContent = 'در حال محاسبه هزینه ارسال...';
+        try {
+            const d = await post(previewUrl, {
+                logistics_id: prov()?.value || '',
+                address_mode: isAuth ? 'saved' : 'new',
+                address_id: addr()?.value || '',
+                state_id: gSt?.value || '',
+                city_id: gCi?.value || ''
+            });
+            if (n !== reqNo) return;
+            $('products-total').textContent = money(d.products_total_toman);
+            if (updatePrices(d.options || [])) { preview(); return; }
+            const s = d.selected_option;
+            cod.hidden = true;
+            if (!s) { shipTotal.textContent = 'انتخاب نشده'; setPay('—'); shipMsg.textContent = 'روش ارسال را انتخاب کنید.'; return; }
+            if (s.available === false) { shipTotal.textContent = 'قابل محاسبه نیست'; setPay('—'); shipMsg.textContent = s.message || 'این روش ارسال در دسترس نیست.'; return; }
+            shipTotal.textContent = s.display || '—';
+            setPay(s.payable_total_toman == null ? '—' : money(s.payable_total_toman));
+            shipMsg.textContent = s.message || d.message || '';
+            cod.hidden = s.mode !== 'cod';
+        } catch (e) {
+            if (n !== reqNo) return;
+            shipTotal.textContent = 'خطا'; setPay('—'); shipMsg.textContent = e.message;
+        } finally {
+            if (n === reqNo) pending = false;
         }
     }
-    return cookieValue;
-}
 
-function updateAllCartData(data) {
-    const cartItemsCount = document.getElementById('cart-items-count');
-    const cartCountDisplay = document.getElementById('cart-count-display');
-    if (cartItemsCount) cartItemsCount.textContent = `(${data.cart_count} کالا)`;
-    if (cartCountDisplay) cartCountDisplay.textContent = data.cart_count;
-
-    const productsPrice = document.getElementById('products-price');
-    if (productsPrice) productsPrice.innerHTML = `${data.total_price.toLocaleString()} <span class="hidden xl:flex">تومان</span>`;
-
-    const totalPrice = document.getElementById('total-price');
-    if (totalPrice) totalPrice.textContent = `${data.total_price.toLocaleString()} تومان`;
-
-    updateHeaderCartCount(data.cart_count);
-}
-
-function updateHeaderCartCount(count) {
-    const desktopCounter = document.querySelector('.cart-counter span:last-child');
-    if (desktopCounter) {
-        desktopCounter.textContent = count;
-        const counterContainer = desktopCounter.closest('.cart-counter');
-        if (counterContainer) counterContainer.style.display = count > 0 ? 'flex' : 'none';
+    async function loadCities(stEl, ciEl, selected = '') {
+        ciEl.disabled = true;
+        if (!stEl.value) { ciEl.innerHTML = '<option value="">ابتدا استان را انتخاب کنید</option>'; return; }
+        ciEl.innerHTML = '<option value="">در حال دریافت...</option>';
+        try {
+            const r = await fetch(cityUrl.replace(/0\/$/, stEl.value + '/'), { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+            const d = await r.json();
+            if (!r.ok || !d.success) throw new Error(d.error || 'دریافت شهرها ناموفق بود.');
+            ciEl.innerHTML = '<option value="">انتخاب شهر</option>';
+            d.cities.forEach(c => ciEl.add(new Option(c.name, c.id)));
+            ciEl.disabled = false;
+            if (selected) ciEl.value = String(selected);
+        } catch (e) {
+            ciEl.innerHTML = '<option value="">خطا در دریافت شهرها</option>';
+            toast(e.message, 'err');
+        }
     }
 
-    const mobileCounter = document.querySelector('.mobile-cart-counter span:last-child');
-    if (mobileCounter) {
-        mobileCounter.textContent = count;
-        const mobileContainer = mobileCounter.closest('.mobile-cart-counter');
-        if (mobileContainer) mobileContainer.style.display = count > 0 ? 'flex' : 'none';
+    /* ---------- لیست آدرس‌ها ---------- */
+    function addAddressCard(d) {
+        const id = String(d.address_id);
+        let radio = $('saved-address-' + id);
+        if (!radio) {
+            const label = document.createElement('label');
+            label.className = 'ct-opt';
+            label.htmlFor = 'saved-address-' + id;
+            label.innerHTML = '<input type="radio" name="selected_address"><span class="ct-radio" aria-hidden="true"></span><span class="ct-copy"><strong></strong><small></small></span>';
+            radio = label.querySelector('input');
+            radio.id = 'saved-address-' + id;
+            radio.value = id;
+            label.querySelector('strong').textContent = d.state_name + '، ' + d.city_name;
+            label.querySelector('small').textContent = d.address_detail + (d.postal_code ? ' — کد پستی ' + d.postal_code : '');
+            savedList.prepend(label);
+        }
+        radio.checked = true;
+        addrEmpty.hidden = true;
+        setErr(bAddr, '');
+        preview();
     }
-}
 
-function showNotification(message, type = 'success') {
-    const existingNotifications = document.querySelectorAll('.cart-notification');
-    existingNotifications.forEach(notification => notification.remove());
+    function renderGuest(stName, ciName) {
+        $('ga-title').textContent = stName + '، ' + ciName;
+        $('ga-detail').textContent = gDet.value + (gPost.value ? ' — کد پستی ' + gPost.value : '');
+        guestCard.hidden = false;
+        addrEmpty.hidden = true;
+        $('open-address-label').textContent = 'ویرایش آدرس';
+        setErr(bAddr, '');
+    }
 
-    const notification = document.createElement('div');
-    const bgColor = type === 'success' ? '#22c55e' : (type === 'error' ? '#ef4444' : '#eab308');
-    notification.className = 'cart-notification fixed top-4 right-4 z-50 px-6 py-3 rounded-lg shadow-lg font-DanaMedium text-white';
-    notification.style.cssText = `background-color: ${bgColor}; transform: translateX(100%); opacity: 0; transition: all 0.3s ease;`;
-    notification.innerHTML = `<div class="flex items-center gap-3"><span>${type === 'success' ? '✅' : (type === 'error' ? '❌' : '⚠️')}</span><span>${message}</span></div>`;
-    document.body.appendChild(notification);
+    /* ---------- مودال ---------- */
+    function showModal() {
+        modal.hidden = false;
+        document.documentElement.style.overflow = 'hidden';
+        requestAnimationFrame(() => requestAnimationFrame(() => modal.classList.add('on')));
+        setTimeout(() => (mSt.value ? mDet : mSt).focus(), 260);
+    }
+    function closeModal() {
+        modal.classList.remove('on');
+        document.documentElement.style.overflow = '';
+        setTimeout(() => { modal.hidden = true; lastFocus?.focus?.(); }, 220);
+    }
+    async function openModal() {
+        lastFocus = document.activeElement;
+        [mSt, mCi, mDet, mPost].forEach(el => setErr(el.closest('.ct-f'), ''));
+        if (!isAuth && gSt.value) {
+            mSt.value = gSt.value; mDet.value = gDet.value; mPost.value = gPost.value;
+            showModal();
+            await loadCities(mSt, mCi, gCi.value);
+        } else {
+            mSt.value = ''; mDet.value = ''; mPost.value = '';
+            mCi.innerHTML = '<option value="">ابتدا استان را انتخاب کنید</option>'; mCi.disabled = true;
+            showModal();
+        }
+    }
 
-    setTimeout(() => { notification.style.transform = 'translateX(0)'; notification.style.opacity = '1'; }, 10);
-    setTimeout(() => {
-        notification.style.transform = 'translateX(100%)';
-        notification.style.opacity = '0';
-        setTimeout(() => notification.remove(), 300);
-    }, 3000);
-}
+    function validateModal() {
+        let first = null;
+        const mark = (el, msg) => { setErr(el.closest('.ct-f'), msg); if (msg && !first) first = el; };
+        mark(mSt, mSt.value ? '' : 'استان را انتخاب کنید.');
+        mark(mCi, mCi.value ? '' : 'شهر را انتخاب کنید.');
+        mark(mDet, mDet.value.trim().length >= 5 ? '' : 'آدرس دقیق را (خیابان، کوچه، پلاک) وارد کنید.');
+        const pc = normDigits(mPost.value).trim();
+        mark(mPost, !pc || /^\d{10}$/.test(pc) ? '' : 'کد پستی باید ۱۰ رقم باشد.');
+        first?.focus();
+        return !first;
+    }
 
-document.addEventListener('DOMContentLoaded', function() {
-    const containers = document.querySelectorAll('[data-product-id]');
-    containers.forEach(container => {
-        const saleType = parseInt(container.getAttribute('data-sale-type')) || 1;
-        const minQuantity = parseInt(container.getAttribute('data-min-quantity')) || 1;
-        const limitedSale = parseInt(container.getAttribute('data-limited-sale')) || minQuantity;
-        const currentQuantity = parseInt(container.querySelector('.quantity-input').value) || minQuantity;
-        updateButtonStates(container, currentQuantity, saleType, minQuantity, limitedSale);
+    async function saveAddress() {
+        if (!validateModal()) return;
+        const v = { state: mSt.value, city: mCi.value, detail: mDet.value.trim(), postal: normDigits(mPost.value).trim() };
+        const label = mSave.textContent;
+        mSave.disabled = true; mSave.textContent = 'در حال ذخیره...';
+        try {
+            if (isAuth) {
+                if (!createAddressUrl) throw new Error('آدرس سرویس ذخیره آدرس تنظیم نشده است.');
+                const fd = new FormData();
+                fd.append('state', v.state); fd.append('city', v.city);
+                fd.append('address_detail', v.detail); fd.append('postal_code', v.postal);
+                const r = await fetch(createAddressUrl, {
+                    method: 'POST',
+                    headers: { 'X-CSRFToken': csrf, 'X-Requested-With': 'XMLHttpRequest' },
+                    body: fd
+                });
+                let d = {};
+                try { d = await r.json(); } catch (_) {}
+                if (!r.ok || !d.success) throw new Error(d.error || 'ثبت آدرس انجام نشد.');
+                addAddressCard(d);
+                toast('آدرس ذخیره شد.');
+            } else {
+                gSt.value = v.state; gCi.value = v.city; gDet.value = v.detail; gPost.value = v.postal;
+                renderGuest(mSt.selectedOptions[0].text, mCi.selectedOptions[0].text);
+                preview();
+                toast('آدرس انتخاب شد.');
+            }
+            closeModal();
+        } catch (e) {
+            toast(e.message, 'err');
+        } finally {
+            mSave.disabled = false; mSave.textContent = label;
+        }
+    }
+
+    $('open-address-modal').addEventListener('click', openModal);
+    mSave.addEventListener('click', saveAddress);
+    mSt.addEventListener('change', () => loadCities(mSt, mCi));
+    modal.addEventListener('click', e => { if (e.target.closest('[data-close]')) closeModal(); });
+    const clearModalErr = e => { const w = e.target.closest('.ct-f'); if (w?.classList.contains('is-invalid')) setErr(w, ''); };
+    modal.addEventListener('input', clearModalErr);
+    modal.addEventListener('change', clearModalErr);
+    modal.addEventListener('keydown', e => {
+        if (e.key === 'Enter' && e.target.tagName === 'INPUT') { e.preventDefault(); saveAddress(); }
     });
-});
+    document.addEventListener('keydown', e => {
+        if (modal.hidden) return;
+        if (e.key === 'Escape') { closeModal(); return; }
+        if (e.key !== 'Tab') return;
+        const f = [...modal.querySelectorAll('select:not(:disabled), input, textarea, button')].filter(x => x.offsetParent !== null);
+        if (!f.length) return;
+        const a = f[0], z = f[f.length - 1];
+        if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus(); }
+        else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); }
+    });
+
+    /* ---------- تعداد و حذف ---------- */
+    const rules = c => {
+        const t = +c.dataset.saleType || 1, min = +c.dataset.minQuantity || 1, lim = +c.dataset.limitedSale || min,
+              car = +c.dataset.memberCarton || 1, max = +c.dataset.maxStock || 999;
+        return { step: t === 2 ? car : t === 3 ? lim : 1, floor: t === 2 ? Math.max(min, lim * car) : t === 3 ? lim : 1, max };
+    };
+    const btns = (c, q) => {
+        const r = rules(c);
+        c.querySelector('.decrement').disabled = q <= r.floor;
+        c.querySelector('.increment').disabled = q + r.step > r.max;
+    };
+    const totals = d => {
+        const el = $('cart-items-count');
+        if (el) el.textContent = d.cart_count + ' کالا';
+        document.querySelectorAll('.cart-counter span:last-child, .mobile-cart-counter span:last-child').forEach(e => {
+            e.textContent = d.cart_count;
+            const p = e.closest('.cart-counter, .mobile-cart-counter');
+            if (p) p.style.display = d.cart_count > 0 ? 'flex' : 'none';
+        });
+        preview();
+    };
+
+    window.changeQuantity = async (btn, dir) => {
+        if (busy) return;
+        const c = btn.closest('[data-quantity-control]'), inp = c?.querySelector('.quantity-input');
+        if (!inp) return;
+        const r = rules(c), q = (+inp.value || r.floor) + dir * r.step;
+        if (q < r.floor) return toast(`حداقل تعداد سفارش ${r.floor} عدد است.`, 'err');
+        if (q > r.max) return toast('موجودی این محصول کافی نیست.', 'err');
+        busy = true; c.style.opacity = '.5';
+        try {
+            const d = await post("{% url 'order:update_cart_quantity' %}", { product_id: c.dataset.productId, quantity: q, detail: c.dataset.detail, sale_type: c.dataset.saleType });
+            inp.value = q; btns(c, q);
+            const it = (d.items || []).find(x => String(x.id) === c.dataset.productId && String(x.detail || '') === c.dataset.detail && String(x.sale_type || 1) === c.dataset.saleType);
+            const line = c.closest('[data-cart-item]')?.querySelector('.item-line-total');
+            if (line && it) line.textContent = money(it.total_price) + ' تومان';
+            totals(d);
+        } catch (e) { toast(e.message, 'err'); }
+        finally { c.style.opacity = 1; busy = false; }
+    };
+
+    window.removeFromCart = async btn => {
+        const a = btn.closest('[data-cart-item]');
+        if (!a || !confirm('این محصول از سبد خرید حذف شود؟')) return;
+        try {
+            const d = await post("{% url 'order:remove_from_cart' %}", { product_id: a.dataset.productId, detail: a.dataset.detail, sale_type: a.dataset.saleType });
+            a.remove();
+            if (!document.querySelector('[data-cart-item]')) return location.reload();
+            totals(d);
+            toast('محصول حذف شد.');
+        } catch (e) { toast(e.message, 'err'); }
+    };
+
+    window.clearCart = async () => {
+        if (!confirm('همه محصولات سبد خرید حذف شوند؟')) return;
+        try { await post("{% url 'order:clear_cart' %}"); location.reload(); }
+        catch (e) { toast(e.message, 'err'); }
+    };
+
+    /* ---------- رویدادهای فرم ---------- */
+    form.addEventListener('change', e => {
+        if (e.target.name === 'logistics_id') { setErr(bShip, ''); preview(); }
+        else if (e.target.name === 'selected_address') { setErr(bAddr, ''); preview(); }
+    });
+
+    // Enter داخل فیلدها هرگز نباید سفارش را ثبت و کاربر را به درگاه ببرد
+    form.addEventListener('keydown', e => {
+        if (e.key === 'Enter' && e.target.matches('input')) e.preventDefault();
+    });
+
+    form.addEventListener('submit', e => {
+        const stop = msg => { e.preventDefault(); toast(msg, 'err'); };
+        if (!validate()) return stop('لطفاً موارد مشخص‌شده را تکمیل کنید.');
+        if (pending) return stop('هزینه ارسال در حال به‌روزرسانی است؛ چند لحظه بعد دوباره بزنید.');
+        if (payable.textContent.trim() === '—') return stop('مبلغ نهایی هنوز محاسبه نشده است. آدرس و روش ارسال را بررسی کنید.');
+        $('recipient-phone').value = normDigits($('recipient-phone').value).trim();
+        pay.disabled = true; pay.classList.add('is-loading');
+        payLabel.textContent = 'در حال ثبت سفارش...';
+    });
+
+    window.addEventListener('pageshow', () => {
+        pay.disabled = false; pay.classList.remove('is-loading');
+        payLabel.textContent = 'پرداخت امن';
+    });
+
+    /* ---------- مقداردهی اولیه: همیشه یک آدرس و یک روش ارسال انتخاب باشد ---------- */
+    if (isAuth && !addr()) {
+        const firstAddr = form.querySelector('input[name="selected_address"]');
+        if (firstAddr) firstAddr.checked = true;
+    }
+    if (!prov()) {
+        const firstProv = form.querySelector('input[name="logistics_id"]:not(:disabled)');
+        if (firstProv) firstProv.checked = true;
+    }
+    document.querySelectorAll('[data-quantity-control]').forEach(c => btns(c, +c.querySelector('.quantity-input')?.value || 1));
+
+    (async () => {
+        if (!isAuth && gSt?.value && gCi?.value) {
+            mSt.value = gSt.value;
+            await loadCities(mSt, mCi, gCi.value);
+            if (mCi.value) renderGuest(mSt.selectedOptions[0].text, mCi.selectedOptions[0].text);
+        }
+        preview();
+    })();
+})();
 </script>
 
 <style>
-.cart-notification {
-    animation: slideIn 0.3s ease-out;
-    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+.ct {
+    --b: #2bbccd; --bd: #0f7a88; --ink: #12333a; --mute: #68828a;
+    --card: #f1f9fa; --tint: #d9f2f5; --bad: #d1486a;
+    max-width: 1000px; margin: 0 auto; padding: 12px 12px 96px; color: var(--ink); font-family: inherit;
 }
-@keyframes slideIn {
-    from { transform: translateX(100%); opacity: 0; }
-    to { transform: translateX(0); opacity: 1; }
+.ct *, .ct *::before, .ct *::after { box-sizing: border-box; }
+.ct [hidden] { display: none !important; }
+.ct h1, .ct h2, .ct h3, .ct p { margin: 0; }
+:where(.ct) button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+.ct button:disabled { opacity: .4; cursor: not-allowed; }
+.ct svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+.ct-head { display: flex; align-items: center; gap: 10px; padding: 4px 2px 14px; }
+.ct-head h1 { font-size: 1.25rem; font-weight: 800; }
+.ct-back { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 50%; background: var(--card); color: var(--bd); }
+.ct-back svg { width: 20px; height: 20px; }
+.ct-chip { margin-inline-start: auto; padding: 5px 12px; border-radius: 20px; background: var(--tint); color: var(--bd); font-size: .78rem; font-weight: 700; }
+
+.ct-msgs { display: grid; gap: 8px; margin-bottom: 12px; }
+.ct-msg { padding: 10px 14px; border-radius: 14px; background: var(--tint); color: var(--bd); font-size: .85rem; }
+.ct-msg--error { background: #fde8ee; color: #a8324f; }
+.ct-msg--success { background: #e3f6ea; color: #23714a; }
+
+.ct-form { display: grid; gap: 12px; counter-reset: step; }
+.ct-main, .ct-side { display: grid; gap: 12px; min-width: 0; align-content: start; }
+.ct-card { background: var(--card); border-radius: 22px; padding: 16px; }
+.ct-title { display: flex; align-items: center; gap: 9px; margin-bottom: 12px; }
+.ct-title h2 { font-size: .98rem; font-weight: 800; }
+.ct-title h2::before {
+    counter-increment: step; content: counter(step, persian);
+    display: inline-grid; place-items: center; width: 24px; height: 24px; margin-inline-end: 8px;
+    border-radius: 50%; background: var(--b); color: #fff; font-size: .78rem; font-weight: 700; vertical-align: 1px;
 }
-.decrement.opacity-50, .increment.opacity-50 {
-    opacity: 0.5 !important;
-    cursor: not-allowed !important;
+.ct-title .ct-link { margin-inline-start: auto; }
+.ct-link { color: var(--bd); font-size: .82rem; font-weight: 600; text-align: start; }
+.ct-link.ct-bad, .ct-bad { color: var(--bad); }
+
+.ct-item { display: grid; grid-template-columns: 68px minmax(0, 1fr); gap: 12px; padding: 10px; margin-bottom: 8px; background: #fff; border-radius: 16px; }
+.ct-item:last-child { margin-bottom: 0; }
+.ct-img { width: 68px; height: 68px; display: grid; place-items: center; overflow: hidden; border-radius: 12px; background: var(--card); }
+.ct-img img { width: 100%; height: 100%; object-fit: contain; }
+.ct-top { display: flex; align-items: flex-start; gap: 6px; }
+.ct-top h3 { flex: 1; font-size: .88rem; font-weight: 700; line-height: 1.7; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.ct-del { flex: 0 0 28px; height: 28px; display: grid; place-items: center; border-radius: 8px; color: var(--mute); transition: .15s; }
+.ct-del:hover { color: var(--bad); background: #fde8ee; }
+.ct-del svg { width: 17px; height: 17px; }
+.ct-meta { display: flex; flex-wrap: wrap; gap: 2px 12px; margin-top: 1px; color: var(--mute); font-size: .72rem; }
+.ct-bot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; }
+.ct-line { font-size: .9rem; font-weight: 800; white-space: nowrap; }
+.ct-qty { display: flex; align-items: center; height: 34px; border-radius: 12px; background: var(--card); }
+.ct-qty button { width: 32px; height: 34px; font-size: 1.25rem; color: var(--bd); }
+.ct-qty input { width: 34px; border: 0; outline: 0; background: none; text-align: center; font: inherit; font-size: .95rem; font-weight: 800; color: var(--ink); -moz-appearance: textfield; }
+.ct-qty input::-webkit-outer-spin-button, .ct-qty input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+
+/* باکس افزودن محصول */
+.ct-add-product {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 110px;
+    margin-top: 8px;
+    padding: 18px;
+    border: 1.5px dashed var(--b);
+    border-radius: 16px;
+    background: #fff;
+    color: var(--bd);
+    font-size: .95rem;
+    font-weight: 800;
+    text-decoration: none;
+    transition: background .2s, border-color .2s, transform .2s;
 }
-[data-product-id] {
-    transition: opacity 0.3s ease;
+.ct-add-product:hover {
+    background: var(--tint);
+    border-color: var(--bd);
 }
+.ct-add-product:active {
+    transform: scale(.99);
+}
+.ct-add-product-icon {
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    flex: 0 0 38px;
+    border-radius: 50%;
+    background: var(--tint);
+    color: var(--bd);
+    font-size: 1.6rem;
+    font-weight: 500;
+    line-height: 1;
+}
+
+.ct-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; }
+.ct-f { grid-column: span 2; display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.ct-f.h { grid-column: span 3; }
+.ct-f.w { grid-column: 1 / -1; }
+.ct-f label { font-size: .72rem; color: var(--mute); }
+.ct-f input, .ct-f select, .ct-f textarea, .ct-note textarea {
+    width: 100%; min-width: 0; padding: 11px 12px; border: 0; border-radius: 12px; outline: 0; background: #fff; color: var(--ink);
+    font: inherit; font-size: .86rem; box-shadow: 0 1px 2px rgba(18, 51, 58, .07); transition: box-shadow .15s;
+}
+.ct-f input:focus, .ct-f select:focus, .ct-f textarea:focus, .ct-note textarea:focus { box-shadow: 0 0 0 3px rgba(43, 188, 205, .35); }
+.ct-f select:disabled { opacity: .55; }
+.ct-f textarea, .ct-note textarea { resize: vertical; min-height: 64px; }
+
+/* ستاره الزامی و خطای فیلد */
+.ct-req { color: var(--bad); font-weight: 800; margin-inline-start: 2px; }
+.ct-err { display: flex; align-items: center; gap: 5px; color: var(--bad); font-size: .74rem; font-weight: 600; line-height: 1.6; }
+.ct-err::before {
+    content: "!"; flex: 0 0 15px; height: 15px; display: grid; place-items: center;
+    border-radius: 50%; background: var(--bad); color: #fff; font-size: .62rem; font-weight: 800;
+}
+.ct-err[hidden] { display: none; }
+.ct-f.is-invalid input, .ct-f.is-invalid select, .ct-f.is-invalid textarea,
+.ct-f.is-invalid input:focus, .ct-f.is-invalid select:focus, .ct-f.is-invalid textarea:focus { box-shadow: 0 0 0 2px var(--bad); }
+.ct-f.is-invalid label { color: var(--bad); }
+.ct-f.is-invalid, .ct-block.is-invalid { animation: ct-shake .35s; }
+@keyframes ct-shake { 20%, 60% { transform: translateX(-4px); } 40%, 80% { transform: translateX(4px); } }
+.ct-block { display: grid; gap: 8px; }
+.ct-block.is-invalid .ct-add, .ct-block.is-invalid .ct-empty-addr { border-color: var(--bad); color: var(--bad); }
+.ct-block.is-invalid .ct-opt { box-shadow: 0 0 0 1.5px rgba(209, 72, 106, .45); }
+
+.ct .ct-sub { display: flex; align-items: center; gap: 4px; margin: 18px 0 10px; font-size: .86rem; font-weight: 800; }
+.ct-list { display: grid; gap: 8px; }
+.ct-list:empty { display: none; }
+.ct-empty-addr { padding: 14px; text-align: center; border-radius: 14px; border: 1.5px dashed #c5dde1; background: #fff; color: var(--mute); font-size: .8rem; }
+.ct-add { width: 100%; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 12px; border-radius: 14px; border: 1.5px dashed var(--b); color: var(--bd); font-size: .86rem; font-weight: 700; transition: background .15s; }
+.ct-add:hover { background: var(--tint); }
+
+.ct-opt { position: relative; display: flex; align-items: center; gap: 11px; padding: 12px; border-radius: 14px; background: #fff; cursor: pointer; transition: background .15s; }
+.ct-opt:has(input:checked) { background: var(--tint); }
+.ct-opt.is-off { opacity: .5; cursor: not-allowed; }
+.ct-opt input { position: absolute; opacity: 0; pointer-events: none; }
+.ct-radio { position: relative; flex: 0 0 20px; height: 20px; border-radius: 50%; background: #d3e4e8; transition: background .15s; }
+.ct-radio::after { content: ""; position: absolute; inset: 6px; border-radius: 50%; background: #fff; transform: scale(0); transition: transform .15s; }
+.ct-opt input:checked + .ct-radio { background: var(--b); }
+.ct-opt input:checked + .ct-radio::after { transform: scale(1); }
+.ct-opt input:focus-visible + .ct-radio { box-shadow: 0 0 0 3px rgba(43, 188, 205, .4); }
+.ct-opt--static { cursor: default; background: var(--tint); }
+.ct-opt--static .ct-radio { background: var(--b); }
+.ct-opt--static .ct-radio::after { transform: scale(1); }
+.ct-copy { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.ct-copy strong { font-size: .88rem; }
+.ct-copy small { color: var(--mute); font-size: .74rem; line-height: 1.8; overflow-wrap: anywhere; }
+.ct-ship-price { flex: 0 0 auto; color: var(--bd); font-size: .82rem; white-space: nowrap; }
+.ct-hint { margin-top: 10px; color: var(--mute); font-size: .74rem; line-height: 1.9; }
+.ct-warn { color: #9a6a1f; }
+.ct-center { text-align: center; }
+
+.ct-row { display: flex; justify-content: space-between; gap: 10px; padding: 6px 0; color: var(--mute); font-size: .86rem; }
+.ct-row strong { color: var(--ink); font-size: .88rem; white-space: nowrap; }
+.ct-total { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 8px; padding: 13px 14px; border-radius: 15px; background: var(--tint); }
+.ct-total span { font-size: .9rem; font-weight: 700; }
+.ct-total strong { font-size: 1.2rem; font-weight: 800; color: var(--ink); white-space: nowrap; }
+.ct-total strong span { font-size: inherit; font-weight: inherit; }
+.ct-note { margin-top: 12px; color: var(--bd); font-size: .8rem; }
+.ct-note summary { cursor: pointer; font-weight: 600; }
+.ct-note textarea { margin-top: 8px; }
+.ct-trust { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 14px; color: var(--bd); font-size: .74rem; font-weight: 600; }
+.ct-trust svg { width: 15px; height: 15px; }
+
+.ct-cta { position: fixed; inset: auto 0 var(--ct-bottom, 0) 0; z-index: 50; padding: 10px 12px calc(10px + env(safe-area-inset-bottom, 0px)); background: rgba(255, 255, 255, .92); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+.ct-pay {
+    width: 100%; height: 54px; display: flex; align-items: center; justify-content: center; gap: 9px; border-radius: 17px;
+    background: linear-gradient(135deg, #2bbccd, #17a2b4); color: #fff; font-size: 1rem; font-weight: 800;
+    box-shadow: 0 12px 24px -12px rgba(23, 162, 180, .95); transition: transform .15s, filter .15s;
+}
+.ct-pay:hover { filter: brightness(1.04); }
+.ct-pay:active { transform: scale(.98); }
+.ct-pay svg { width: 19px; height: 19px; }
+#pay-amount { padding: 3px 10px; border-radius: 10px; background: rgba(255, 255, 255, .22); font-size: .88rem; }
+#pay-amount:empty, .ct-pay.is-loading #pay-amount { display: none; }
+.ct-pay.is-loading { cursor: wait; }
+
+.ct-empty { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 56px 20px; text-align: center; border-radius: 22px; background: var(--card); }
+.ct-empty svg { width: 52px; height: 52px; color: var(--b); }
+.ct-empty h2 { font-size: 1.1rem; margin-top: 6px; }
+.ct-empty p { color: var(--mute); font-size: .86rem; }
+.ct-empty a { margin-top: 8px; padding: 11px 24px; border-radius: 14px; background: var(--b); color: #fff; font-weight: 700; font-size: .88rem; text-decoration: none; }
+
+/* مودال آدرس */
+.ct-modal { position: fixed; inset: 0; z-index: 10000; display: flex; align-items: flex-end; justify-content: center; }
+.ct-modal-backdrop { position: absolute; inset: 0; background: rgba(18, 51, 58, .5); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); opacity: 0; transition: opacity .22s; }
+.ct-sheet {
+    position: relative; width: 100%; max-width: 520px; max-height: 92vh; display: flex; flex-direction: column;
+    background: #fff; border-radius: 24px 24px 0 0; transform: translateY(100%);
+    transition: transform .26s cubic-bezier(.2, .8, .2, 1), opacity .2s; padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+.ct-modal.on .ct-modal-backdrop { opacity: 1; }
+.ct-modal.on .ct-sheet { transform: none; }
+.ct-grab { width: 40px; height: 4px; margin: 8px auto 0; border-radius: 4px; background: #d3e4e8; }
+.ct-sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 18px 6px; }
+.ct-sheet-head h3 { font-size: 1rem; font-weight: 800; }
+.ct-x { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 50%; background: var(--card); color: var(--mute); }
+.ct-x svg { width: 16px; height: 16px; }
+.ct-sheet-body { padding: 10px 18px 6px; overflow-y: auto; overscroll-behavior: contain; }
+.ct-sheet .ct-f input, .ct-sheet .ct-f select, .ct-sheet .ct-f textarea { background: var(--card); box-shadow: none; }
+.ct-sheet .ct-f input:focus, .ct-sheet .ct-f select:focus, .ct-sheet .ct-f textarea:focus { box-shadow: 0 0 0 3px rgba(43, 188, 205, .35); }
+.ct-sheet .ct-f.is-invalid input, .ct-sheet .ct-f.is-invalid select, .ct-sheet .ct-f.is-invalid textarea { box-shadow: 0 0 0 2px var(--bad); }
+.ct-sheet-foot { display: flex; gap: 10px; padding: 12px 18px 16px; }
+.ct-btn { flex: 1; height: 48px; border-radius: 14px; background: linear-gradient(135deg, #2bbccd, #17a2b4); color: #fff; font-weight: 800; font-size: .92rem; }
+.ct-btn--ghost { flex: 0 0 auto; padding: 0 22px; background: var(--card); color: var(--bd); }
+@media (min-width: 600px) {
+    .ct-modal { align-items: center; }
+    .ct-sheet { border-radius: 24px; transform: translateY(16px) scale(.97); opacity: 0; padding-bottom: 0; }
+    .ct-modal.on .ct-sheet { opacity: 1; transform: none; }
+    .ct-grab { display: none; }
+}
+
+.ct-toast { position: fixed; top: 14px; left: 50%; z-index: 20000; max-width: min(92vw, 26rem); padding: 11px 16px; border-radius: 14px; background: #12333a; color: #fff; font-size: .84rem; box-shadow: 0 10px 28px rgba(0, 0, 0, .18); opacity: 0; transform: translate(-50%, -16px); transition: .25s; }
+.ct-toast[data-t="err"] { background: #b83c57; }
+.ct-toast.on { opacity: 1; transform: translate(-50%, 0); }
+
+@media (max-width: 560px) {
+    .ct-f { grid-column: span 3; }
+    .ct-f.p, .ct-f.w { grid-column: 1 / -1; }
+}
+@media (min-width: 860px) {
+    .ct { padding-bottom: 40px; }
+    .ct-form { grid-template-columns: minmax(0, 1fr) 340px; align-items: start; }
+    .ct-side { position: sticky; top: 14px; }
+    .ct-cta { position: static; padding: 0; background: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+@media (prefers-reduced-motion: reduce) { .ct * { transition: none !important; animation: none !important; } }
 </style>
 {% endblock %}
