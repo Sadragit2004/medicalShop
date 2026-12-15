@@ -877,5 +877,306 @@
     .ct-cta { position: static; padding: 0; background: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
 @media (prefers-reduced-motion: reduce) { .ct * { transition: none !important; animation: none !important; } }
+
+
+
+
+
+/* ================= DARK MODE ================= */
+
+.dark .ct {
+    --b: #36b9c8;
+    --bd: #65cbd5;
+    --ink: #e5edf0;
+    --mute: #9aadb5;
+    --card: #202a30;
+    --tint: #263e45;
+    --bad: #f17b91;
+    color: var(--ink);
+}
+
+.dark .ct-card,
+.dark .ct-item,
+.dark .ct-opt,
+.dark .ct-add-product,
+.dark .ct-empty-addr {
+    background: #202a30;
+}
+
+.dark .ct-item {
+    border: 1px solid #34434b;
+}
+
+.dark .ct-img {
+    background: #29363d;
+}
+
+.dark .ct-qty {
+    background: #29363d;
+}
+
+.dark .ct-qty input {
+    color: #e5edf0;
+}
+
+.dark .ct-f input,
+.dark .ct-f select,
+.dark .ct-f textarea,
+.dark .ct-note textarea {
+    background: #29363d;
+    color: #e5edf0;
+    border: 1px solid #3a4b54;
+}
+
+.dark .ct-f input::placeholder,
+.dark .ct-f textarea::placeholder,
+.dark .ct-note textarea::placeholder {
+    color: #81949d;
+}
+
+.dark .ct-f select option {
+    background: #202a30;
+    color: #e5edf0;
+}
+
+.dark .ct-opt {
+    background: #29363d;
+    border: 1px solid #34464f;
+}
+
+.dark .ct-opt:has(input:checked) {
+    background: #263e45;
+    border-color: #36b9c8;
+}
+
+.dark .ct-opt--static {
+    background: #263e45;
+}
+
+.dark .ct-radio {
+    background: #465963;
+}
+
+.dark .ct-opt input:checked + .ct-radio {
+    background: #36b9c8;
+}
+
+.dark .ct-add-product {
+    background: #202a30;
+    border-color: #36b9c8;
+    color: #65cbd5;
+}
+
+.dark .ct-add-product:hover {
+    background: #263e45;
+}
+
+.dark .ct-add-product-icon {
+    background: #263e45;
+    color: #65cbd5;
+}
+
+.dark .ct-add {
+    color: #65cbd5;
+    border-color: #36b9c8;
+}
+
+.dark .ct-add:hover {
+    background: #263e45;
+}
+
+.dark .ct-back {
+    background: #29363d;
+    color: #65cbd5;
+}
+
+.dark .ct-chip {
+    background: #263e45;
+    color: #65cbd5;
+}
+
+.dark .ct-total {
+    background: #263e45;
+}
+
+.dark .ct-total strong,
+.dark .ct-total span {
+    color: #e5edf0;
+}
+
+.dark .ct-row,
+.dark .ct-row strong {
+    color: #c1cfd4;
+}
+
+.dark .ct-empty {
+    background: #202a30;
+}
+
+.dark .ct-empty svg {
+    color: #36b9c8;
+}
+
+.dark .ct-empty h2 {
+    color: #e5edf0;
+}
+
+.dark .ct-empty p {
+    color: #9aadb5;
+}
+
+.dark .ct-empty a {
+    color: #fff;
+}
+
+.dark .ct-cta {
+    background: rgba(23, 32, 38, .94);
+    border-top: 1px solid #34434b;
+}
+
+.dark .ct-pay {
+    background: linear-gradient(135deg, #279eae, #187c8b);
+    color: #fff;
+}
+
+.dark .ct-modal-backdrop {
+    background: rgba(0, 0, 0, .72);
+}
+
+.dark .ct-sheet {
+    background: #202a30;
+    color: #e5edf0;
+}
+
+.dark .ct-sheet-head h3 {
+    color: #e5edf0;
+}
+
+.dark .ct-x {
+    background: #29363d;
+    color: #c1cfd4;
+}
+
+.dark .ct-sheet .ct-f input,
+.dark .ct-sheet .ct-f select,
+.dark .ct-sheet .ct-f textarea {
+    background: #29363d;
+    color: #e5edf0;
+    border-color: #3a4b54;
+}
+
+.dark .ct-sheet .ct-f select option {
+    background: #29363d;
+    color: #e5edf0;
+}
+
+.dark .ct-grab {
+    background: #53666f;
+}
+
+.dark .ct-btn--ghost {
+    background: #29363d;
+    color: #65cbd5;
+}
+
+.dark .ct-trust {
+    color: #65cbd5;
+}
+
+.dark .ct-hint {
+    color: #9aadb5;
+}
+
+.dark .ct-warn {
+    color: #e8bd76;
+}
+
+.dark .ct-msg {
+    background: #263e45;
+    color: #65cbd5;
+}
+
+.dark .ct-msg--error {
+    background: #482a35;
+    color: #ff9bad;
+}
+
+.dark .ct-msg--success {
+    background: #203e32;
+    color: #83d9a8;
+}
+
+.dark .ct-f.is-invalid input,
+.dark .ct-f.is-invalid select,
+.dark .ct-f.is-invalid textarea {
+    box-shadow: 0 0 0 2px var(--bad);
+}
+
+.dark .ct-block.is-invalid .ct-opt {
+    box-shadow: 0 0 0 1.5px rgba(241, 123, 145, .55);
+}
+
+.dark .ct-link {
+    color: #65cbd5;
+}
+
+.dark .ct-link.ct-bad,
+.dark .ct-bad {
+    color: #f17b91;
+}
+
+.dark .ct-del {
+    color: #9aadb5;
+}
+
+.dark .ct-del:hover {
+    background: #482a35;
+    color: #ff9bad;
+}
+
+.dark .ct-err {
+    color: #ff91a5;
+}
+
+.dark .ct-empty-addr {
+    border-color: #40545e;
+    color: #9aadb5;
+}
+
+.dark .ct-toast {
+    background: #293b43;
+    color: #fff;
+}
+
+.dark .ct-toast[data-t="err"] {
+    background: #a93852;
+}
+
+.dark .ct-pay #pay-amount {
+    background: rgba(255, 255, 255, .18);
+}
+
+.dark .ct-f input:focus,
+.dark .ct-f select:focus,
+.dark .ct-f textarea:focus,
+.dark .ct-note textarea:focus,
+.dark .ct-sheet .ct-f input:focus,
+.dark .ct-sheet .ct-f select:focus,
+.dark .ct-sheet .ct-f textarea:focus {
+    box-shadow: 0 0 0 3px rgba(54, 185, 200, .3);
+}
+
+.dark .ct-opt input:focus-visible + .ct-radio {
+    box-shadow: 0 0 0 3px rgba(54, 185, 200, .35);
+}
+
+.dark .ct-ship-price {
+    color: #65cbd5;
+}
+
+.dark .ct-opt.is-off {
+    opacity: .4;
+}
+
 </style>
 {% endblock %}
