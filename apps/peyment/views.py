@@ -4,7 +4,7 @@ import requests
 from django.contrib import messages
 from django.contrib.auth.views import redirect_to_login
 from django.db import transaction
-from django.shortcuts import get_object_or_404, redirect, render
+from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.views import View
 from django.views.decorators.csrf import csrf_exempt
@@ -18,9 +18,11 @@ from .models import Peyment
 logger = logging.getLogger(__name__)
 
 MERCHANT_ID = "6fe93958-6832-4fbc-be2f-aa85e63233bd"
+
 ZP_API_REQUEST = "https://api.zarinpal.com/pg/v4/payment/request.json"
 ZP_API_VERIFY = "https://api.zarinpal.com/pg/v4/payment/verify.json"
 ZP_API_STARTPAY = "https://www.zarinpal.com/pg/StartPay/{authority}"
+
 CALLBACK_URL = "https://www.sayamedical.com/peyment/verify/"
 
 
@@ -43,7 +45,11 @@ def send_request(request, order_id):
         return _login_redirect(request)
 
     try:
-        order = Order.objects.select_related("customer", "address", "logistics").get(
+        order = Order.objects.select_related(
+            "customer",
+            "address",
+            "logistics",
+        ).get(
             id=order_id,
             customer=request.user,
         )
@@ -54,15 +60,20 @@ def send_request(request, order_id):
         return _payment_error(request, "این سفارش قبلاً پرداخت شده است.")
 
     if not order.address_id or not order.logistics_id:
-        return _payment_error(request, "اطلاعات آدرس یا شرکت حمل‌ونقل سفارش ناقص است.")
+        return _payment_error(
+            request,
+            "اطلاعات آدرس یا شرکت حمل‌ونقل سفارش ناقص است.",
+        )
 
     if not order.details.exists():
         return _payment_error(request, "سفارش فاقد محصول است.")
 
     try:
         amount_in_rial = order.get_payment_amount_rial()
+
         if amount_in_rial <= 0:
             raise ValueError("مبلغ سفارش معتبر نیست.")
+
     except Exception:
         logger.exception("Could not calculate order payment amount")
         return _payment_error(request, "محاسبه مبلغ سفارش انجام نشد.")
@@ -83,7 +94,11 @@ def send_request(request, order_id):
         "description": f"پرداخت سفارش {order.orderCode} - سایا مدیکال",
         "metadata": {
             "email": getattr(request.user, "email", "") or "",
-            "mobile": order.recipient_phone or getattr(request.user, "mobileNumber", "") or "",
+            "mobile": (
+                order.recipient_phone
+                or getattr(request.user, "mobileNumber", "")
+                or ""
+            ),
         },
     }
 
@@ -98,15 +113,24 @@ def send_request(request, order_id):
             timeout=30,
         )
         response_data = response.json()
+
     except requests.RequestException:
         logger.exception("ZarinPal payment request connection error")
+
         payment.statusCode = -3
         payment.save(update_fields=["statusCode", "updateAt"])
-        return _payment_error(request, "ارتباط با درگاه پرداخت برقرار نشد. سبد خرید شما حفظ شده است.")
+
+        return _payment_error(
+            request,
+            "ارتباط با درگاه پرداخت برقرار نشد. سبد خرید شما حفظ شده است.",
+        )
+
     except ValueError:
         logger.exception("ZarinPal returned invalid JSON")
+
         payment.statusCode = -4
         payment.save(update_fields=["statusCode", "updateAt"])
+
         return _payment_error(request, "پاسخ درگاه پرداخت معتبر نبود.")
 
     gateway_data = response_data.get("data") or {}
@@ -114,30 +138,49 @@ def send_request(request, order_id):
     gateway_code = gateway_data.get("code")
 
     if response.status_code != 200 or not authority:
-        payment.statusCode = gateway_code if isinstance(gateway_code, int) else -2
+        payment.statusCode = (
+            gateway_code if isinstance(gateway_code, int) else -2
+        )
         payment.save(update_fields=["statusCode", "updateAt"])
+
         logger.error(
             "ZarinPal payment request failed. HTTP=%s response=%s",
             response.status_code,
             response_data,
         )
-        return _payment_error(request, "در ایجاد درخواست پرداخت خطایی رخ داد. سبد خرید شما حفظ شده است.")
+
+        return _payment_error(
+            request,
+            "در ایجاد درخواست پرداخت خطایی رخ داد. سبد خرید شما حفظ شده است.",
+        )
 
     try:
         payment.authority = authority
         payment.save(update_fields=["authority", "updateAt"])
+
     except Exception:
         logger.exception("Could not persist ZarinPal authority")
+
         payment.statusCode = -5
         payment.save(update_fields=["statusCode", "updateAt"])
-        return _payment_error(request, "ذخیره اطلاعات درگاه انجام نشد. لطفاً دوباره تلاش کنید.")
+
+        return _payment_error(
+            request,
+            "ذخیره اطلاعات درگاه انجام نشد. لطفاً دوباره تلاش کنید.",
+        )
 
     request.session["active_payment_id"] = payment.id
     request.session["active_payment_order_id"] = order.id
     request.session.set_expiry(60 * 60)
     request.session.modified = True
 
-    return redirect(ZP_API_STARTPAY.format(authority=authority))
+    gateway_response = redirect(
+        ZP_API_STARTPAY.format(authority=authority)
+    )
+
+    gateway_response["Referrer-Policy"] = "strict-origin-when-cross-origin"
+
+    return gateway_response
 
 
 def payment_review(request, order_id):
@@ -154,18 +197,32 @@ class Zarin_pal_view_verfiy(View):
         authority = request.GET.get("Authority")
 
         if not status or not authority:
-            return redirect("peyment:show_verfiy_unmessage", message="اطلاعات بازگشتی درگاه ناقص است.")
+            return redirect(
+                "peyment:show_verfiy_unmessage",
+                message="اطلاعات بازگشتی درگاه ناقص است.",
+            )
 
-        payment = Peyment.objects.select_related("order", "customer").filter(
+        payment = Peyment.objects.select_related(
+            "order",
+            "customer",
+        ).filter(
             authority=authority,
         ).first()
 
         if not payment:
-            logger.warning("Unknown ZarinPal authority received: %s", authority)
-            return redirect("peyment:show_verfiy_unmessage", message="تراکنش موردنظر در سیستم پیدا نشد.")
+            logger.warning(
+                "Unknown ZarinPal authority received: %s",
+                authority,
+            )
+
+            return redirect(
+                "peyment:show_verfiy_unmessage",
+                message="تراکنش موردنظر در سیستم پیدا نشد.",
+            )
 
         if payment.isFinaly:
             request.session["payment_success_order_id"] = payment.order_id
+
             return redirect(
                 "peyment:show_sucess",
                 message=f"پرداخت قبلاً تأیید شده است. کد رهگیری: {payment.refId or '-'}",
@@ -174,8 +231,14 @@ class Zarin_pal_view_verfiy(View):
         if status != "OK":
             payment.statusCode = -10
             payment.isFinaly = False
-            payment.save(update_fields=["statusCode", "isFinaly", "updateAt"])
-            return redirect("peyment:show_verfiy_unmessage", message="پرداخت توسط کاربر لغو شد.")
+            payment.save(
+                update_fields=["statusCode", "isFinaly", "updateAt"]
+            )
+
+            return redirect(
+                "peyment:show_verfiy_unmessage",
+                message="پرداخت توسط کاربر لغو شد.",
+            )
 
         return self._verify_payment(request, payment)
 
@@ -197,31 +260,52 @@ class Zarin_pal_view_verfiy(View):
                 timeout=30,
             )
             response_data = response.json()
+
         except requests.RequestException:
             logger.exception("ZarinPal verification connection error")
+
             payment.statusCode = -3
             payment.save(update_fields=["statusCode", "updateAt"])
-            return redirect("peyment:show_verfiy_unmessage", message="ارتباط با درگاه برای تأیید پرداخت برقرار نشد.")
+
+            return redirect(
+                "peyment:show_verfiy_unmessage",
+                message="ارتباط با درگاه برای تأیید پرداخت برقرار نشد.",
+            )
+
         except ValueError:
             logger.exception("ZarinPal verification returned invalid JSON")
+
             payment.statusCode = -4
             payment.save(update_fields=["statusCode", "updateAt"])
-            return redirect("peyment:show_verfiy_unmessage", message="پاسخ تأیید درگاه معتبر نبود.")
+
+            return redirect(
+                "peyment:show_verfiy_unmessage",
+                message="پاسخ تأیید درگاه معتبر نبود.",
+            )
 
         gateway_data = response_data.get("data") or {}
         code = gateway_data.get("code")
 
         if response.status_code == 200 and code in (100, 101):
-            return self._mark_paid(request, payment, gateway_data, code)
+            return self._mark_paid(
+                request,
+                payment,
+                gateway_data,
+                code,
+            )
 
         error_message = (
             gateway_data.get("message")
             or (response_data.get("errors") or {}).get("message")
             or "پرداخت توسط درگاه تأیید نشد."
         )
+
         payment.statusCode = code if isinstance(code, int) else -5
         payment.isFinaly = False
-        payment.save(update_fields=["statusCode", "isFinaly", "updateAt"])
+        payment.save(
+            update_fields=["statusCode", "isFinaly", "updateAt"]
+        )
+
         return redirect(
             "peyment:show_verfiy_unmessage",
             message=f"خطا در پرداخت: {error_message}",
@@ -230,44 +314,91 @@ class Zarin_pal_view_verfiy(View):
     def _mark_paid(self, request, payment, gateway_data, code):
         try:
             with transaction.atomic():
-                locked_payment = Peyment.objects.select_for_update().get(pk=payment.pk)
-                locked_order = Order.objects.select_for_update().get(pk=locked_payment.order_id)
+                locked_payment = Peyment.objects.select_for_update().get(
+                    pk=payment.pk
+                )
+
+                locked_order = Order.objects.select_for_update().get(
+                    pk=locked_payment.order_id
+                )
 
                 ref_id = gateway_data.get("ref_id")
+
                 if ref_id:
                     locked_payment.refId = str(ref_id)
+
                 locked_payment.statusCode = code
                 locked_payment.isFinaly = True
-                locked_payment.save(update_fields=["refId", "statusCode", "isFinaly", "updateAt"])
+
+                locked_payment.save(
+                    update_fields=[
+                        "refId",
+                        "statusCode",
+                        "isFinaly",
+                        "updateAt",
+                    ]
+                )
 
                 locked_order.isFinally = True
                 locked_order.status = "paid"
-                locked_order.save(update_fields=["isFinally", "status", "updateDate"])
+
+                locked_order.save(
+                    update_fields=[
+                        "isFinally",
+                        "status",
+                        "updateDate",
+                    ]
+                )
 
             request.session["payment_success_order_id"] = payment.order_id
-            active_order_id = request.session.get("active_payment_order_id")
-            is_current_browser_checkout = str(active_order_id) == str(payment.order_id)
+
+            active_order_id = request.session.get(
+                "active_payment_order_id"
+            )
+
+            is_current_browser_checkout = (
+                str(active_order_id) == str(payment.order_id)
+            )
 
             request.session.pop("active_payment_id", None)
+
             if is_current_browser_checkout:
-                request.session.pop("active_payment_order_id", None)
-                # Do not clear a newer cart because an older authority returned late.
+                request.session.pop(
+                    "active_payment_order_id",
+                    None,
+                )
+
                 ShopCart(request).delete_all_list()
-                if str(request.session.get("pending_checkout_order_id")) == str(payment.order_id):
-                    request.session.pop("pending_checkout_order_id", None)
+
+                if str(
+                    request.session.get("pending_checkout_order_id")
+                ) == str(payment.order_id):
+                    request.session.pop(
+                        "pending_checkout_order_id",
+                        None,
+                    )
+
                 request.session.pop("pending_guest_checkout", None)
                 request.session.pop("cart_checkout_draft", None)
+
             request.session.modified = True
 
             return redirect(
                 "peyment:show_sucess",
                 message=f"پرداخت با موفقیت انجام شد. کد رهگیری: {locked_payment.refId or '-'}",
             )
+
         except Exception:
-            logger.exception("Could not finalize payment after successful verification")
+            logger.exception(
+                "Could not finalize payment after successful verification"
+            )
+
             return redirect(
                 "peyment:show_verfiy_unmessage",
-                message="درگاه پرداخت را تأیید کرده، اما ثبت نتیجه در فروشگاه با خطا روبه‌رو شده است. لطفاً با پشتیبانی تماس بگیرید.",
+                message=(
+                    "درگاه پرداخت را تأیید کرده، اما ثبت نتیجه در فروشگاه "
+                    "با خطا روبه‌رو شده است. لطفاً با پشتیبانی تماس بگیرید."
+                ),
             )
 
 
@@ -276,28 +407,49 @@ def show_verfiy_message(request, message):
     order_id = request.session.get("payment_success_order_id")
 
     if order_id:
-        order = Order.objects.filter(id=order_id).select_related(
-            "address", "address__state", "address__city", "logistics"
+        order = Order.objects.filter(
+            id=order_id
+        ).select_related(
+            "address",
+            "address__state",
+            "address__city",
+            "logistics",
         ).first()
 
     if not order and request.user.is_authenticated:
         payment = Peyment.objects.filter(
             customer=request.user,
             isFinaly=True,
-        ).select_related("order").order_by("-createAt").first()
+        ).select_related(
+            "order"
+        ).order_by("-createAt").first()
+
         order = payment.order if payment else None
 
     ref_id = ""
+
     if order:
-        payment = Peyment.objects.filter(order=order, isFinaly=True).order_by("-createAt").first()
+        payment = Peyment.objects.filter(
+            order=order,
+            isFinaly=True,
+        ).order_by("-createAt").first()
+
         ref_id = payment.refId if payment and payment.refId else ""
 
-    return render(request, "peyment_app/peyment.html", {
-        "message": message,
-        "order": order,
-        "ref_id": ref_id,
-    })
+    return render(
+        request,
+        "peyment_app/peyment.html",
+        {
+            "message": message,
+            "order": order,
+            "ref_id": ref_id,
+        },
+    )
 
 
 def show_verfiy_unmessage(request, message):
-    return render(request, "peyment_app/unpeyment.html", {"message": message})
+    return render(
+        request,
+        "peyment_app/unpeyment.html",
+        {"message": message},
+    )
