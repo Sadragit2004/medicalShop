@@ -781,15 +781,24 @@
 
 .pd-order-quick-btn:disabled { opacity: .35; cursor: not-allowed; }
 
-.pd-order-hint {
-    margin: 0;
+/* نوع بسته‌بندی (برچسب کوچک زیر قیمت) */
+.pd-pack-type {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin: 6px 0 0;
+    padding: 3px 10px;
+    border: 1px solid var(--pd-teal-line);
+    border-radius: 999px;
+    background: var(--pd-teal-soft);
     color: var(--pd-muted);
     font-size: .75rem;
     line-height: 1.8;
-    text-align: center;
 }
 
-.pd-order-hint:empty { display: none; }
+.pd-pack-type svg { width: 14px; height: 14px; color: var(--pd-teal); flex: 0 0 auto; }
+.pd-pack-type strong { color: var(--pd-teal-dark); font-weight: 700; }
+.dark .pd-pack-type strong { color: #65cbd5; }
 
 .pd-order-limit-message {
     margin: 0;
@@ -1606,8 +1615,11 @@ input[type="number"]::-webkit-outer-spin-button {
         </div>
         {% endif %}
 
-        {% if default_sale_type.typeSale == 2 %}
-
+        {% if product_type_name %}
+        <p class="pd-pack-type">
+            <svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m21 7.5-9-5.25L3 7.5m18 0-9 5.25m9-5.25v9l-9 5.25M3 7.5l9 5.25M3 7.5v9l9 5.25m0-9v9"/></svg>
+            نوع بسته‌بندی: <strong>{{ product_type_name }}</strong>
+        </p>
         {% endif %}
     </div>
 
@@ -1687,7 +1699,6 @@ input[type="number"]::-webkit-outer-spin-button {
         <!-- دکمه‌های انتخاب سریع: توسط جاوااسکریپت و بر اساس پله خرید ساخته می‌شوند -->
         <div class="pd-order-quick" id="pd-order-quick" aria-label="انتخاب سریع تعداد"></div>
 
-        <p class="pd-order-hint" id="pd-order-hint"></p>
 
         <p class="pd-order-limit-message" id="pd-order-limit-message" role="status" aria-live="polite" hidden></p>
     </div>
@@ -2398,7 +2409,6 @@ function initOrderStepper() {
     const decreaseButton = document.getElementById('pd-order-decrease');
     const increaseButton = document.getElementById('pd-order-increase');
     const quickBox = document.getElementById('pd-order-quick');
-    const hintLabel = document.getElementById('pd-order-hint');
     const limitMessage = document.getElementById('pd-order-limit-message');
     const addButton = document.querySelector('.add-to-cart-desktop');
 
@@ -2416,10 +2426,6 @@ function initOrderStepper() {
     let messageTimer = null;
 
     if (unitLabel) unitLabel.textContent = unitName;
-
-    if (hintLabel && step > 1) {
-        hintLabel.textContent = `سفارش به‌صورت ${fa(step)} ${unitName} ${fa(step)} ${unitName} (مضرب ${fa(step)}) ثبت می‌شود`;
-    }
 
     function normalizeDigits(value) {
         return String(value)

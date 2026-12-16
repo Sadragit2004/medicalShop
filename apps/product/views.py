@@ -260,8 +260,7 @@ def latest_products(request):
     )
 
 # views.py
-# views.py
-from django.shortcuts import render, get_object_or_404, redirect
+# views.pyfrom django.shortcuts import render, get_object_or_404, redirect
 from django.http import JsonResponse
 from django.contrib.auth.decorators import login_required
 from django.views.decorators.http import require_POST
@@ -270,11 +269,6 @@ from django.db.models import Count, Q, OuterRef, Subquery, ExpressionWrapper, F,
 from django.db.models.functions import Floor, Coalesce
 from django.utils import timezone
 import re
-from django.shortcuts import get_object_or_404, render
-from django.core.paginator import Paginator
-from django.utils import timezone
-from django.db.models import OuterRef, Subquery, F, Value, ExpressionWrapper, PositiveIntegerField
-from django.db.models.functions import Floor, Coalesce
 
 
 def product_detail(request, slug):
@@ -528,6 +522,7 @@ def product_detail(request, slug):
 
     # 16. نوع بسته‌بندی محصول
     product_type_title = product.typetitle
+    product_type_name = getattr(product_type_title, "title", "") if product_type_title else ""
 
     # 17. اطلاعات ارسالی به تمپلیت
     context = {
@@ -604,6 +599,7 @@ def product_detail(request, slug):
         ),
 
         "product_type_title": product_type_title,
+        "product_type_name": product_type_name,
     }
 
     return render(
@@ -611,8 +607,6 @@ def product_detail(request, slug):
         "product_app/product/product_detail.html",
         context,
     )
-
-
 
 # ========================
 # درج کامنت (برای AJAX)
