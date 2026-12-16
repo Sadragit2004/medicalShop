@@ -109,32 +109,41 @@
                 <h3 class="ct-sub">آدرس تحویل <span class="ct-req" aria-hidden="true">*</span></h3>
 
                 <div class="ct-block" id="block-address">
-                    <div id="saved-address-list" class="ct-list ct-address-list">
-                        {% if is_authenticated %}
-                        {% for address in user_addresses %}
-                        <div class="ct-address-accordion{% if selected_address_id|stringformat:'s' == address.id|stringformat:'s' %} is-open{% endif %}" data-address-accordion>
-                            <div class="ct-address-head">
+                    <div id="saved-address-accordion" class="ct-address-accordion" data-address-accordion {% if not user_addresses %}hidden{% endif %}>
+                        <button type="button" class="ct-address-accordion-toggle" id="saved-address-accordion-toggle" aria-expanded="false" aria-controls="saved-address-panel">
+                            <span class="ct-address-current">
+                                <strong id="saved-address-current-title">
+                                    {% for address in user_addresses %}
+                                        {% if selected_address_id|stringformat:'s' == address.id|stringformat:'s' %}{{ address.state.name }}، {{ address.city.name }}{% endif %}
+                                    {% endfor %}
+                                    {% if not selected_address_id %}انتخاب آدرس تحویل{% endif %}
+                                </strong>
+                                <small id="saved-address-current-detail">
+                                    {% for address in user_addresses %}
+                                        {% if selected_address_id|stringformat:'s' == address.id|stringformat:'s' %}{{ address.addressDetail|truncatechars:85 }}{% endif %}
+                                    {% endfor %}
+                                </small>
+                            </span>
+                            <span class="ct-address-accordion-icon" aria-hidden="true">
+                                <svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
+                            </span>
+                        </button>
+                        <div class="ct-address-panel" id="saved-address-panel" aria-hidden="true">
+                            <div id="saved-address-list" class="ct-list ct-address-list">
+                                {% if is_authenticated %}
+                                {% for address in user_addresses %}
                                 <label class="ct-address-choice" for="saved-address-{{ address.id }}">
                                     <input type="radio" id="saved-address-{{ address.id }}" name="selected_address" value="{{ address.id }}" data-address-radio {% if selected_address_id|stringformat:'s' == address.id|stringformat:'s' %}checked{% endif %}>
                                     <span class="ct-radio" aria-hidden="true"></span>
                                     <span class="ct-copy">
                                         <strong>{{ address.state.name }}، {{ address.city.name }}</strong>
-                                        <small>{{ address.addressDetail|truncatechars:65 }}</small>
+                                        <small>{{ address.addressDetail }}{% if address.postalCode %} — کد پستی {{ address.postalCode }}{% endif %}</small>
                                     </span>
                                 </label>
-                                <button type="button" class="ct-address-toggle" aria-label="نمایش جزئیات آدرس" aria-expanded="{% if selected_address_id|stringformat:'s' == address.id|stringformat:'s' %}true{% else %}false{% endif %}" aria-controls="saved-address-details-{{ address.id }}">
-                                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
-                                </button>
-                            </div>
-                            <div class="ct-address-body" id="saved-address-details-{{ address.id }}" aria-hidden="{% if selected_address_id|stringformat:'s' == address.id|stringformat:'s' %}false{% else %}true{% endif %}">
-                                <div class="ct-address-body-inner">
-                                    <p>{{ address.addressDetail }}</p>
-                                    {% if address.postalCode %}<small>کد پستی: {{ address.postalCode }}</small>{% endif %}
-                                </div>
+                                {% endfor %}
+                                {% endif %}
                             </div>
                         </div>
-                        {% endfor %}
-                        {% endif %}
                     </div>
 
                     {% if not is_authenticated %}
@@ -166,9 +175,9 @@
                 <div class="ct-block" id="block-shipping">
                     <div id="shipping-options" class="ct-list">
                         {% for provider in logistics_options %}
-                        <label class="ct-opt" data-provider-row="{{ provider.id }}" data-mode="{{ provider.checkout_mode }}" for="logistics-{{ provider.id }}">
+                        <label class="ct-opt ct-logistics-option" data-provider-row="{{ provider.id }}" data-mode="{{ provider.checkout_mode }}" for="logistics-{{ provider.id }}">
                             <input type="radio" id="logistics-{{ provider.id }}" name="logistics_id" value="{{ provider.id }}" {% if selected_logistics_id == provider.id|stringformat:'s' %}checked{% endif %} {% if not provider.checkout_mode_valid %}disabled{% endif %}>
-                            <span class="ct-radio" aria-hidden="true"></span>
+                            <span class="ct-checkmark" aria-hidden="true"></span>
                             <span class="ct-copy">
                                 <strong>{{ provider.name }}</strong>
                                 <small>{% if provider.description %}{{ provider.description }}{% elif provider.checkout_mode == 'free' %}ارسال رایگان{% elif provider.checkout_mode == 'cod' %}هزینه ارسال هنگام تحویل پرداخت می‌شود{% elif provider.checkout_mode == 'calculated' %}هزینه بر اساس آدرس مقصد محاسبه می‌شود{% else %}{{ provider.checkout_mode_error }}{% endif %}</small>
@@ -285,7 +294,10 @@
     const csrf = form.querySelector('[name=csrfmiddlewaretoken]')?.value || '';
 
     const mode = $('address-mode');
-    const savedList = $('saved-address-list'), addrEmpty = $('addr-empty'), guestCard = $('guest-address');
+    const savedList = $('saved-address-list'), savedAccordion = $('saved-address-accordion');
+    const savedAccordionToggle = $('saved-address-accordion-toggle'), savedAddressPanel = $('saved-address-panel');
+    const savedAddressTitle = $('saved-address-current-title'), savedAddressDetail = $('saved-address-current-detail');
+    const addrEmpty = $('addr-empty'), guestCard = $('guest-address');
     const gSt = $('g-state'), gCi = $('g-city'), gDet = $('g-detail'), gPost = $('g-postal');
     const modal = $('address-modal'), mSt = $('m-state'), mCi = $('m-city'), mDet = $('m-detail'), mPost = $('m-postal'), mSave = $('address-modal-save');
     const shipTotal = $('shipping-total'), payable = $('payable-total'), shipMsg = $('shipping-message'), cod = $('cod-note');
@@ -431,48 +443,45 @@
         }
     }
 
-    /* ---------- آکاردئون آدرس‌ها ---------- */
-    function setAddressAccordion(card, shouldOpen = true) {
-        if (!savedList || !card) return;
-        savedList.querySelectorAll('[data-address-accordion]').forEach(item => {
-            const open = item === card && shouldOpen;
-            item.classList.toggle('is-open', open);
-            const toggle = item.querySelector('.ct-address-toggle');
-            const body = item.querySelector('.ct-address-body');
-            if (toggle) {
-                toggle.setAttribute('aria-expanded', String(open));
-                toggle.setAttribute('aria-label', open ? 'بستن جزئیات آدرس' : 'نمایش جزئیات آدرس');
-            }
-            if (body) body.setAttribute('aria-hidden', String(!open));
+    /* ---------- آکاردئون یکپارچه فهرست آدرس‌ها ---------- */
+    function setAddressAccordion(shouldOpen = true) {
+        if (!savedAccordion) return;
+        savedAccordion.classList.toggle('is-open', shouldOpen);
+        if (savedAccordionToggle) savedAccordionToggle.setAttribute('aria-expanded', String(shouldOpen));
+        if (savedAddressPanel) savedAddressPanel.setAttribute('aria-hidden', String(!shouldOpen));
+    }
+
+    function updateSelectedAddressSummary() {
+        if (!savedAddressTitle || !savedAddressDetail) return;
+        const selected = addr();
+        if (!selected) {
+            savedAddressTitle.textContent = 'انتخاب آدرس تحویل';
+            savedAddressDetail.textContent = 'برای مشاهده و انتخاب آدرس، این بخش را باز کنید.';
+            return;
+        }
+        const option = selected.closest('.ct-address-choice');
+        const title = option?.querySelector('.ct-copy strong');
+        const detail = option?.querySelector('.ct-copy small');
+        savedAddressTitle.textContent = title?.textContent.trim() || 'آدرس انتخاب‌شده';
+        savedAddressDetail.textContent = detail?.textContent.trim() || '';
+    }
+
+    if (savedAccordionToggle) {
+        savedAccordionToggle.addEventListener('click', () => {
+            setAddressAccordion(!savedAccordion.classList.contains('is-open'));
         });
     }
 
-    if (savedList) {
-        savedList.addEventListener('click', e => {
-            const toggle = e.target.closest('.ct-address-toggle');
-            if (!toggle) return;
-            const card = toggle.closest('[data-address-accordion]');
-            setAddressAccordion(card, !card.classList.contains('is-open'));
-        });
-    }
-
-    /* ---------- لیست آدرس‌ها ---------- */
+    /* ---------- افزودن آدرس جدید به فهرست یکپارچه ---------- */
     function addAddressCard(d) {
         const id = String(d.address_id);
         let radio = $('saved-address-' + id);
-        let card = radio?.closest('[data-address-accordion]');
+        let option = radio?.closest('.ct-address-choice');
 
-        if (!card) {
-            card = document.createElement('div');
-            card.className = 'ct-address-accordion';
-            card.dataset.addressAccordion = '';
-
-            const head = document.createElement('div');
-            head.className = 'ct-address-head';
-
-            const label = document.createElement('label');
-            label.className = 'ct-address-choice';
-            label.htmlFor = 'saved-address-' + id;
+        if (!option) {
+            option = document.createElement('label');
+            option.className = 'ct-address-choice';
+            option.htmlFor = 'saved-address-' + id;
 
             radio = document.createElement('input');
             radio.type = 'radio';
@@ -490,42 +499,17 @@
             const title = document.createElement('strong');
             title.textContent = d.state_name + '، ' + d.city_name;
             const summary = document.createElement('small');
-            summary.textContent = d.address_detail;
+            summary.textContent = d.address_detail + (d.postal_code ? ' — کد پستی ' + d.postal_code : '');
             copy.append(title, summary);
-            label.append(radio, radioMark, copy);
-
-            const toggle = document.createElement('button');
-            toggle.type = 'button';
-            toggle.className = 'ct-address-toggle';
-            toggle.setAttribute('aria-label', 'نمایش جزئیات آدرس');
-            toggle.setAttribute('aria-expanded', 'false');
-            toggle.setAttribute('aria-controls', 'saved-address-details-' + id);
-            toggle.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
-
-            head.append(label, toggle);
-
-            const body = document.createElement('div');
-            body.className = 'ct-address-body';
-            body.id = 'saved-address-details-' + id;
-            body.setAttribute('aria-hidden', 'true');
-            const bodyInner = document.createElement('div');
-            bodyInner.className = 'ct-address-body-inner';
-            const detail = document.createElement('p');
-            detail.textContent = d.address_detail;
-            bodyInner.appendChild(detail);
-            if (d.postal_code) {
-                const postal = document.createElement('small');
-                postal.textContent = 'کد پستی: ' + d.postal_code;
-                bodyInner.appendChild(postal);
-            }
-            body.appendChild(bodyInner);
-            card.append(head, body);
-            savedList.prepend(card);
+            option.append(radio, radioMark, copy);
+            savedList.prepend(option);
         }
 
         radio.checked = true;
+        if (savedAccordion) savedAccordion.hidden = false;
         addrEmpty.hidden = true;
-        setAddressAccordion(card, true);
+        updateSelectedAddressSummary();
+        setAddressAccordion(false);
         setErr(bAddr, '');
         preview();
     }
@@ -696,7 +680,8 @@
     form.addEventListener('change', e => {
         if (e.target.name === 'logistics_id') { setErr(bShip, ''); preview(); }
         else if (e.target.name === 'selected_address') {
-            setAddressAccordion(e.target.closest('[data-address-accordion]'), true);
+            updateSelectedAddressSummary();
+            setAddressAccordion(false);
             setErr(bAddr, '');
             preview();
         }
@@ -727,7 +712,10 @@
         const firstAddr = form.querySelector('input[name="selected_address"]');
         if (firstAddr) firstAddr.checked = true;
     }
-    if (isAuth && addr()) setAddressAccordion(addr().closest('[data-address-accordion]'), true);
+    if (isAuth) {
+        updateSelectedAddressSummary();
+        setAddressAccordion(false);
+    }
     if (!prov()) {
         const firstProv = form.querySelector('input[name="logistics_id"]:not(:disabled)');
         if (firstProv) firstProv.checked = true;
@@ -806,17 +794,17 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 4px;
-    width: 50%;
-    max-width: 300px;
-    min-height: 66px;
+    gap: 6px;
+    width: 62%;
+    max-width: 360px;
+    min-height: 84px;
     margin: 12px auto 2px;
-    padding: 8px 10px;
+    padding: 11px 14px;
     border: 1.5px dashed var(--b);
     border-radius: 16px;
     background: #fff;
     color: var(--bd);
-    font-size: .78rem;
+    font-size: .84rem;
     font-weight: 800;
     text-align: center;
     text-decoration: none;
@@ -827,9 +815,9 @@
 .ct-add-product-icon {
     display: grid;
     place-items: center;
-    width: 25px;
-    height: 25px;
-    flex: 0 0 25px;
+    width: 30px;
+    height: 30px;
+    flex: 0 0 30px;
     border-radius: 50%;
     background: var(--tint);
     color: var(--bd);
@@ -876,8 +864,7 @@
 .ct-add { width: 100%; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 12px; border-radius: 14px; border: 1.5px dashed var(--b); color: var(--bd); font-size: .86rem; font-weight: 700; transition: background .15s; }
 .ct-add:hover { background: var(--tint); }
 
-/* آکاردئون آدرس‌های ذخیره‌شده */
-.ct-address-list { gap: 8px; }
+/* آکاردئون یکپارچه همه آدرس‌های ذخیره‌شده */
 .ct-address-accordion {
     overflow: hidden;
     border: 1px solid #e0ecef;
@@ -886,48 +873,61 @@
     transition: background .22s ease, border-color .22s ease, box-shadow .22s ease;
 }
 .ct-address-accordion.is-open { background: var(--tint); border-color: var(--b); }
-.ct-address-head { display: flex; align-items: stretch; gap: 4px; }
-.ct-address-choice {
-    position: relative;
+.ct-address-accordion-toggle {
+    width: 100%;
+    min-height: 66px;
     display: flex;
-    flex: 1;
-    min-width: 0;
     align-items: center;
-    gap: 11px;
-    padding: 12px;
-    cursor: pointer;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 14px;
+    text-align: right;
+    background: transparent;
 }
-.ct-address-choice input { position: absolute; opacity: 0; pointer-events: none; }
-.ct-address-choice input:checked + .ct-radio { background: var(--b); }
-.ct-address-choice input:checked + .ct-radio::after { transform: scale(1); }
-.ct-address-choice input:focus-visible + .ct-radio { box-shadow: 0 0 0 3px rgba(43, 188, 205, .4); }
-.ct-address-choice .ct-copy small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ct-address-toggle {
+.ct-address-current { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.ct-address-current strong { color: var(--ink); font-size: .86rem; font-weight: 800; }
+.ct-address-current small { color: var(--mute); font-size: .73rem; line-height: 1.7; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ct-address-accordion-icon {
+    flex: 0 0 34px;
+    width: 34px;
+    height: 34px;
     display: grid;
-    flex: 0 0 38px;
     place-items: center;
-    align-self: center;
-    width: 38px;
-    height: 38px;
-    margin: 4px 5px;
-    border-radius: 11px;
-    color: var(--mute);
-    transition: color .2s ease, background .2s ease, transform .28s ease;
+    border-radius: 10px;
+    background: var(--tint);
+    color: var(--bd);
+    transition: transform .28s ease, background .2s ease;
 }
-.ct-address-toggle:hover { background: rgba(43, 188, 205, .1); color: var(--bd); }
-.ct-address-toggle svg { width: 18px; height: 18px; }
-.ct-address-accordion.is-open .ct-address-toggle { color: var(--bd); transform: rotate(180deg); }
-.ct-address-body {
+.ct-address-accordion-icon svg { width: 18px; height: 18px; }
+.ct-address-accordion.is-open .ct-address-accordion-icon { transform: rotate(180deg); background: rgba(43, 188, 205, .16); }
+.ct-address-panel {
     display: grid;
     grid-template-rows: 0fr;
     opacity: 0;
     transition: grid-template-rows .28s ease, opacity .2s ease;
 }
-.ct-address-accordion.is-open .ct-address-body { grid-template-rows: 1fr; opacity: 1; }
-.ct-address-body-inner { min-height: 0; overflow: hidden; padding: 0 43px 0 12px; }
-.ct-address-accordion.is-open .ct-address-body-inner { padding-bottom: 12px; }
-.ct-address-body-inner p { color: var(--ink); font-size: .78rem; line-height: 1.9; overflow-wrap: anywhere; }
-.ct-address-body-inner small { display: block; margin-top: 4px; color: var(--mute); font-size: .72rem; }
+.ct-address-accordion.is-open .ct-address-panel { grid-template-rows: 1fr; opacity: 1; }
+.ct-address-list { min-height: 0; overflow: hidden; gap: 7px; padding: 0 10px; }
+.ct-address-accordion.is-open .ct-address-list { padding-bottom: 10px; }
+.ct-address-choice {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    min-width: 0;
+    padding: 11px 12px;
+    border: 1px solid transparent;
+    border-radius: 12px;
+    background: #fff;
+    cursor: pointer;
+    transition: background .15s ease, border-color .15s ease;
+}
+.ct-address-choice:has(input:checked) { background: var(--tint); border-color: var(--b); }
+.ct-address-choice input { position: absolute; opacity: 0; pointer-events: none; }
+.ct-address-choice input:checked + .ct-radio { background: var(--b); }
+.ct-address-choice input:checked + .ct-radio::after { transform: scale(1); }
+.ct-address-choice input:focus-visible + .ct-radio { box-shadow: 0 0 0 3px rgba(43, 188, 205, .4); }
+.ct-address-choice .ct-copy small { display: block; overflow-wrap: anywhere; line-height: 1.8; }
 
 .ct-opt { position: relative; display: flex; align-items: center; gap: 11px; padding: 12px; border-radius: 14px; background: #fff; cursor: pointer; transition: background .15s; }
 .ct-opt:has(input:checked) { background: var(--tint); }
@@ -938,6 +938,31 @@
 .ct-opt input:checked + .ct-radio { background: var(--b); }
 .ct-opt input:checked + .ct-radio::after { transform: scale(1); }
 .ct-opt input:focus-visible + .ct-radio { box-shadow: 0 0 0 3px rgba(43, 188, 205, .4); }
+.ct-logistics-option .ct-checkmark {
+    position: relative;
+    flex: 0 0 20px;
+    width: 20px;
+    height: 20px;
+    border: 1.5px solid #c5d9de;
+    border-radius: 6px;
+    background: #e7f0f2;
+    transition: background .15s, border-color .15s, box-shadow .15s;
+}
+.ct-logistics-option input:checked + .ct-checkmark { background: var(--b); border-color: var(--b); }
+.ct-logistics-option .ct-checkmark::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 45%;
+    width: 9px;
+    height: 5px;
+    border-left: 2px solid #fff;
+    border-bottom: 2px solid #fff;
+    transform: translate(-50%, -60%) rotate(-45deg) scale(0);
+    transition: transform .15s ease;
+}
+.ct-logistics-option input:checked + .ct-checkmark::after { transform: translate(-50%, -60%) rotate(-45deg) scale(1); }
+.ct-logistics-option input:focus-visible + .ct-checkmark { box-shadow: 0 0 0 3px rgba(43, 188, 205, .4); }
 .ct-opt--static { cursor: default; background: var(--tint); }
 .ct-opt--static .ct-radio { background: var(--b); }
 .ct-opt--static .ct-radio::after { transform: scale(1); }
@@ -1070,12 +1095,15 @@
 
 .dark .ct-address-accordion { background: #29363d; border-color: #34464f; }
 .dark .ct-address-accordion.is-open { background: #263e45; border-color: #36b9c8; }
+.dark .ct-address-current strong { color: #e5edf0; }
+.dark .ct-address-current small { color: #9aadb5; }
+.dark .ct-address-accordion-icon { background: #263e45; color: #65cbd5; }
+.dark .ct-address-accordion.is-open .ct-address-accordion-icon { background: rgba(54, 185, 200, .16); }
+.dark .ct-address-choice { background: #202a30; border-color: #34464f; }
+.dark .ct-address-choice:has(input:checked) { background: #263e45; border-color: #36b9c8; }
 .dark .ct-address-choice input:checked + .ct-radio { background: #36b9c8; }
-.dark .ct-address-toggle { color: #9aadb5; }
-.dark .ct-address-toggle:hover { background: rgba(54, 185, 200, .12); color: #65cbd5; }
-.dark .ct-address-accordion.is-open .ct-address-toggle { color: #65cbd5; }
-.dark .ct-address-body-inner p { color: #e5edf0; }
-.dark .ct-address-body-inner small { color: #9aadb5; }
+.dark .ct-logistics-option .ct-checkmark { background: #465963; border-color: #536873; }
+.dark .ct-logistics-option input:checked + .ct-checkmark { background: #36b9c8; border-color: #36b9c8; }
 
 .dark .ct-add-product { background: #202a30; border-color: #36b9c8; color: #65cbd5; }
 .dark .ct-add-product:hover { background: #263e45; }
