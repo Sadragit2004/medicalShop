@@ -651,12 +651,12 @@
 .pd-buy .text-green-600.cursor-pointer:hover { background: rgba(34, 197, 94, 0.12); }
 .pd-buy .text-red-500.cursor-pointer:hover { background: rgba(239, 68, 68, 0.12); }
 
-/* انتخاب تعداد مرحله‌ای */
+/* انتخاب تعداد به سبک استاندارد فروشگاه‌ها */
 .pd-order-stepper {
     width: 100%;
     display: flex;
     flex-direction: column;
-    align-items: center;
+    align-items: stretch;
     gap: 12px;
     padding: 16px;
     border: 1px solid var(--pd-teal-line);
@@ -685,23 +685,25 @@
 .pd-order-summary span { color: var(--pd-ink); }
 
 .pd-order-actions {
-    display: flex;
+    direction: ltr;
+    display: grid;
+    grid-template-columns: 58px minmax(0, 1fr) 58px;
     align-items: center;
-    justify-content: center;
-    gap: 14px;
+    gap: 10px;
+    width: 100%;
 }
 
 .pd-order-step-btn {
-    width: 48px;
-    height: 44px;
+    width: 58px;
+    height: 54px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     border: 1px solid var(--pd-teal-line);
-    border-radius: 13px;
+    border-radius: 14px;
     background: var(--pd-glass-strong);
     color: var(--pd-teal-dark);
-    font-size: 1.6rem;
+    font-size: 2rem;
     font-weight: 700;
     line-height: 1;
     cursor: pointer;
@@ -716,6 +718,60 @@
 
 .pd-order-step-btn:not(:disabled):active { transform: scale(.94); }
 .pd-order-step-btn:disabled { opacity: .38; cursor: not-allowed; }
+
+.pd-order-input {
+    direction: ltr;
+    width: 100%;
+    min-width: 0;
+    height: 54px;
+    padding: 0 12px;
+    border: 1px solid var(--pd-teal-line);
+    border-radius: 14px;
+    outline: none;
+    background: var(--pd-glass-strong);
+    color: var(--pd-ink);
+    text-align: center;
+    font-size: 1.35rem;
+    line-height: 1;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    caret-color: var(--pd-teal-dark);
+    appearance: textfield;
+    -moz-appearance: textfield;
+}
+
+.pd-order-input:focus {
+    border-color: var(--pd-teal);
+    box-shadow: 0 0 0 3px rgba(34, 173, 189, .14);
+}
+
+.pd-order-quick {
+    direction: rtl;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    width: 100%;
+}
+
+.pd-order-quick-btn {
+    min-height: 40px;
+    border: 1px solid var(--pd-teal-line);
+    border-radius: 11px;
+    background: var(--pd-glass-strong);
+    color: var(--pd-teal-dark);
+    font-size: .95rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background .15s ease, color .15s ease, border-color .15s ease;
+}
+
+.pd-order-quick-btn.is-active {
+    color: #fff;
+    background: var(--pd-teal);
+    border-color: var(--pd-teal);
+}
+
+.pd-order-quick-btn:disabled { opacity: .35; cursor: not-allowed; }
 
 .pd-order-limit-message {
     margin: 0;
@@ -740,6 +796,17 @@
     color: #65cbd5;
 }
 .dark .pd-order-step-btn--plus {
+    background: #279eae;
+    border-color: #279eae;
+    color: #fff;
+}
+.dark .pd-order-input,
+.dark .pd-order-quick-btn {
+    background: #29363d;
+    border-color: #40545e;
+    color: #e2e8f0;
+}
+.dark .pd-order-quick-btn.is-active {
     background: #279eae;
     border-color: #279eae;
     color: #fff;
@@ -809,7 +876,47 @@
    (تمام‌عرض و چسبیده به پایین، دقیقاً مثل نسخه اصلی؛
     تا ناوبری موبایل پایه را کاملاً بپوشاند)
    ===================================================== */
+.mobile-fixed-bottom-bar {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: rgba(255, 255, 255, 0.97);
+    -webkit-backdrop-filter: blur(16px);
+    backdrop-filter: blur(16px);
+    border-top: 1px solid rgba(34, 173, 189, 0.18);
+    border-radius: 20px 20px 0 0;
+    padding: 12px 16px;
+    padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    box-shadow: 0 -8px 24px rgba(30, 64, 90, 0.12);
+    z-index: 1000;
+    display: none;
+}
 
+.dark .mobile-fixed-bottom-bar {
+    background: rgba(30, 41, 59, 0.97);
+    border-top-color: rgba(255, 255, 255, 0.08);
+}
+
+@media (max-width: 768px) {
+    .mobile-fixed-bottom-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+    }
+
+    /* جلوگیری از همپوشانی محتوا */
+    main.container {
+        padding-bottom: 100px;
+    }
+
+    .pd-stage { min-height: 220px; padding: 10px; }
+    .pd-slide img { max-height: 420px; }
+    .pd-thumb { width: 58px; height: 58px; }
+    .pd-details > div { padding: 14px !important; }
+    .pd-arrow { width: 34px; height: 34px; }
+}
 
 @media (min-width: 769px) {
     .toggle-favorite-btn,
@@ -1259,7 +1366,35 @@ input[type="number"]::-webkit-outer-spin-button {
 </style>
 
 <!-- نوار ثابت پایین برای موبایل (بیرون از main تا z-index آن مثل قبل عمل کند) -->
+<div class="mobile-fixed-bottom-bar">
+    <!-- دکمه خانه -->
+    <a  href="{% url 'main:index' %}" class="home-btn">
+        <svg class="w-5 h-5 -rotate-90">
+            <use href="#chevron" />
+        </svg>
+    </a>
 
+    <!-- نمایش قیمت -->
+    <div class="mobile-price-display">
+        {% if discount_percent > 0 and default_sale_type.final_price > 0 %}
+            <div class="mobile-original-price">{{ default_sale_type.price|intcomma }} تومان</div>
+            <div class="mobile-final-price">{{ default_sale_type.final_price|intcomma }} تومان</div>
+            <div class="mobile-discount-badge">{{ discount_percent }}% تخفیف</div>
+        {% else %}
+            <div class="mobile-final-price">{{ default_sale_type.price|intcomma }} تومان</div>
+        {% endif %}
+    </div>
+
+    <!-- فقط دکمه تماس برای محصولاتی که خرید تلفنی دارند -->
+    {% if is_call and emergency_phone %}
+        <a href="tel:{{ emergency_phone.phone_number }}" class="mobile-call-btn">
+            <svg class="w-5 h-5">
+                <use href="#phone"></use>
+            </svg>
+            تماس
+        </a>
+    {% endif %}
+</div>
 
 <main class="container pd-page">
     <!-- پس‌زمینه تزئینی -->
@@ -1650,7 +1785,7 @@ input[type="number"]::-webkit-outer-spin-button {
     <div id="pd-order-stepper"
          class="pd-order-stepper"
          data-sale-type="{{ default_sale_type.typeSale|default:1 }}"
-         data-step="{% if default_sale_type.typeSale == 3 %}{{ default_sale_type.limitedSale|default:1 }}{% else %}1{% endif %}"
+         data-step="{% if default_sale_type.typeSale == 2 %}1{% elif default_sale_type.typeSale == 3 %}{{ default_sale_type.limitedSale|default:5 }}{% else %}5{% endif %}"
          data-max="{% if default_sale_type.typeSale == 2 %}{{ max_cartons|default:0 }}{% elif default_sale_type.typeSale == 3 %}{{ product.stock|default:0 }}{% else %}{{ product_stock|default:product.stock|default:0 }}{% endif %}"
          data-per-carton="{{ default_sale_type.memberCarton|default:1 }}"
          data-unit-label="{% if default_sale_type.typeSale == 2 %}{{ product_type_title.title|default:'بسته' }}{% else %}عدد{% endif %}">
@@ -1662,18 +1797,33 @@ input[type="number"]::-webkit-outer-spin-button {
             هستید
         </p>
 
-        <input type="hidden" name="quantity" id="quantity" value="0">
-
         <div class="pd-order-actions">
             <button type="button"
                     class="pd-order-step-btn pd-order-step-btn--minus"
                     id="pd-order-decrease"
                     aria-label="کاهش تعداد"
                     disabled>−</button>
+
+            <input type="text"
+                   inputmode="numeric"
+                   autocomplete="off"
+                   class="pd-order-input"
+                   name="quantity"
+                   id="quantity"
+                   value="0"
+                   aria-label="تعداد سفارش"
+                   aria-describedby="pd-order-limit-message">
+
             <button type="button"
                     class="pd-order-step-btn pd-order-step-btn--plus"
                     id="pd-order-increase"
                     aria-label="افزایش تعداد">+</button>
+        </div>
+
+        <div class="pd-order-quick" aria-label="انتخاب سریع تعداد">
+            <button type="button" class="pd-order-quick-btn" data-quick-quantity="5">۵</button>
+            <button type="button" class="pd-order-quick-btn" data-quick-quantity="10">۱۰</button>
+            <button type="button" class="pd-order-quick-btn" data-quick-quantity="15">۱۵</button>
         </div>
 
         <p class="pd-order-limit-message" id="pd-order-limit-message" role="status" aria-live="polite" hidden></p>
@@ -2405,7 +2555,7 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 });
 
-// انتخاب تعداد مرحله‌ای متناسب با نوع فروش
+// مدیریت تعداد سفارش؛ پشتیبانی از تایپ دستی، گام خرید و انتخاب سریع
 function initOrderStepper() {
     const root = document.getElementById('pd-order-stepper');
     if (!root) return;
@@ -2415,6 +2565,7 @@ function initOrderStepper() {
     const unitLabel = document.getElementById('pd-order-unit');
     const decreaseButton = document.getElementById('pd-order-decrease');
     const increaseButton = document.getElementById('pd-order-increase');
+    const quickButtons = Array.from(root.querySelectorAll('[data-quick-quantity]'));
     const limitMessage = document.getElementById('pd-order-limit-message');
     const addButton = document.querySelector('.add-to-cart-desktop');
 
@@ -2424,14 +2575,19 @@ function initOrderStepper() {
     const step = Math.max(1, Number.parseInt(root.dataset.step, 10) || 1);
     const perCarton = Math.max(1, Number.parseInt(root.dataset.perCarton, 10) || 1);
     const rawMax = Math.max(0, Number.parseInt(root.dataset.max, 10) || 0);
-    const maxAllowed = saleType === 3
-        ? Math.floor(rawMax / step) * step
-        : rawMax;
+    const maxAllowed = Math.floor(rawMax / step) * step;
 
     let quantity = 0;
 
     if (unitLabel) {
         unitLabel.textContent = root.dataset.unitLabel || (saleType === 2 ? 'بسته' : 'عدد');
+    }
+
+    function normalizeDigits(value) {
+        return String(value)
+            .replace(/[۰-۹]/g, digit => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(digit)))
+            .replace(/[٠-٩]/g, digit => String('٠١٢٣٤٥٦٧٨٩'.indexOf(digit)))
+            .replace(/[^0-9]/g, '');
     }
 
     function setLimitMessage(message) {
@@ -2440,56 +2596,116 @@ function initOrderStepper() {
         limitMessage.hidden = !message;
     }
 
-    function updateSummary() {
-        input.value = String(quantity);
+    function getPricedQuantity(value) {
+        return saleType === 2 ? value * perCarton : value;
+    }
+
+    function updateSummary(writeInput = true) {
+        if (writeInput) input.value = String(quantity);
         countLabel.textContent = quantity.toLocaleString('fa-IR');
         decreaseButton.disabled = quantity <= 0;
-        increaseButton.disabled = maxAllowed <= 0;
+        increaseButton.disabled = maxAllowed <= 0 || quantity + step > maxAllowed;
+
+        quickButtons.forEach(button => {
+            const quickValue = Number.parseInt(button.dataset.quickQuantity, 10);
+            const isValidStep = quickValue % step === 0;
+            button.disabled = !isValidStep || quickValue > maxAllowed;
+            button.classList.toggle('is-active', quantity === quickValue);
+            button.setAttribute('aria-pressed', quantity === quickValue ? 'true' : 'false');
+        });
 
         if (addButton) {
             addButton.dataset.quantity = String(quantity);
-            addButton.disabled = maxAllowed <= 0;
+            addButton.disabled = quantity <= 0 || maxAllowed <= 0;
         }
 
-        // در فروش کارتنی، ورودی تعداد بسته است اما قیمت بر اساس تعداد واحد محاسبه می‌شود.
-        const pricedQuantity = saleType === 2 ? quantity * perCarton : quantity;
-        updateTotalPrice(pricedQuantity);
+        updateTotalPrice(getPricedQuantity(quantity));
+    }
+
+    function normalizeQuantity(value, snap = true) {
+        let parsed = Number.parseInt(normalizeDigits(value), 10);
+        if (!Number.isFinite(parsed) || parsed <= 0 || maxAllowed <= 0) return 0;
+        parsed = Math.min(parsed, maxAllowed);
+        if (snap) parsed = Math.round(parsed / step) * step;
+        return Math.max(0, Math.min(parsed, maxAllowed));
+    }
+
+    function setQuantity(value, options = {}) {
+        const nextQuantity = normalizeQuantity(value, options.snap !== false);
+        quantity = nextQuantity;
+        if (options.clearMessage !== false) setLimitMessage('');
+        updateSummary(options.writeInput !== false);
     }
 
     function changeQuantity(direction) {
         if (maxAllowed <= 0) {
-            setLimitMessage('این گزینه در حال حاضر موجود نیست.');
+            setLimitMessage('در حال حاضر موجودی قابل سفارش برای این محصول وجود ندارد.');
             return;
         }
 
-        if (direction > 0) {
-            const nextQuantity = quantity === 0 ? step : quantity + step;
+        const nextQuantity = direction > 0
+            ? (quantity === 0 ? step : quantity + step)
+            : Math.max(0, quantity - step);
 
-            if (nextQuantity > maxAllowed) {
-                setLimitMessage(`حداکثر تعداد قابل سفارش ${maxAllowed.toLocaleString('fa-IR')} ${root.dataset.unitLabel || 'عدد'} است.`);
-                return;
-            }
-
-            quantity = nextQuantity;
-            if (quantity >= maxAllowed) {
-                setLimitMessage('به حداکثر تعداد قابل سفارش رسیدید.');
-            } else {
-                setLimitMessage('');
-            }
-        } else {
-            quantity = Math.max(0, quantity - step);
-            setLimitMessage('');
+        if (nextQuantity > maxAllowed) {
+            setLimitMessage(`حداکثر تعداد قابل سفارش ${maxAllowed.toLocaleString('fa-IR')} ${root.dataset.unitLabel || 'عدد'} است.`);
+            return;
         }
 
-        updateSummary();
+        setQuantity(nextQuantity, { snap: false });
     }
 
     decreaseButton.addEventListener('click', () => changeQuantity(-1));
     increaseButton.addEventListener('click', () => changeQuantity(1));
 
-    // شروع انتخاب همیشه صفر است؛ اولین کلیک، یک گام کامل اضافه می‌کند.
-    quantity = 0;
-    updateSummary();
+    quickButtons.forEach(button => {
+        button.addEventListener('click', () => {
+            const quickValue = Number.parseInt(button.dataset.quickQuantity, 10);
+            if (button.disabled) return;
+            setQuantity(quickValue, { snap: false });
+        });
+    });
+
+    // هنگام تایپ، مقدار فیلد بازنویسی نمی‌شود تا مکان‌نما و امکان ویرایش درست بماند.
+    input.addEventListener('input', () => {
+        const cleanValue = normalizeDigits(input.value);
+        if (input.value !== cleanValue) {
+            const cursor = input.selectionStart;
+            input.value = cleanValue;
+            if (cursor !== null) input.setSelectionRange(cleanValue.length, cleanValue.length);
+        }
+
+        const parsed = cleanValue === '' ? 0 : Number.parseInt(cleanValue, 10);
+        if (!Number.isFinite(parsed)) return;
+
+        quantity = Math.min(Math.max(0, parsed), maxAllowed);
+        if (parsed > maxAllowed && maxAllowed > 0) {
+            setLimitMessage(`حداکثر تعداد قابل سفارش ${maxAllowed.toLocaleString('fa-IR')} ${root.dataset.unitLabel || 'عدد'} است.`);
+        } else {
+            setLimitMessage('');
+        }
+        updateSummary(false);
+    });
+
+    input.addEventListener('blur', () => {
+        const rawValue = normalizeDigits(input.value);
+        setQuantity(rawValue, { snap: true });
+    });
+
+    input.addEventListener('keydown', event => {
+        if (event.key === 'ArrowUp') {
+            event.preventDefault();
+            changeQuantity(1);
+        } else if (event.key === 'ArrowDown') {
+            event.preventDefault();
+            changeQuantity(-1);
+        } else if (event.key === 'Enter') {
+            event.preventDefault();
+            input.blur();
+        }
+    });
+
+    setQuantity(0, { snap: false });
 }
 
 function updateTotalPrice(quantity) {
