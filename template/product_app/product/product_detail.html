@@ -809,47 +809,7 @@
    (تمام‌عرض و چسبیده به پایین، دقیقاً مثل نسخه اصلی؛
     تا ناوبری موبایل پایه را کاملاً بپوشاند)
    ===================================================== */
-.mobile-fixed-bottom-bar {
-    position: fixed;
-    bottom: 0;
-    left: 0;
-    right: 0;
-    background: rgba(255, 255, 255, 0.97);
-    -webkit-backdrop-filter: blur(16px);
-    backdrop-filter: blur(16px);
-    border-top: 1px solid rgba(34, 173, 189, 0.18);
-    border-radius: 20px 20px 0 0;
-    padding: 12px 16px;
-    padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
-    box-shadow: 0 -8px 24px rgba(30, 64, 90, 0.12);
-    z-index: 1000;
-    display: none;
-}
 
-.dark .mobile-fixed-bottom-bar {
-    background: rgba(30, 41, 59, 0.97);
-    border-top-color: rgba(255, 255, 255, 0.08);
-}
-
-@media (max-width: 768px) {
-    .mobile-fixed-bottom-bar {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 12px;
-    }
-
-    /* جلوگیری از همپوشانی محتوا */
-    main.container {
-        padding-bottom: 100px;
-    }
-
-    .pd-stage { min-height: 220px; padding: 10px; }
-    .pd-slide img { max-height: 420px; }
-    .pd-thumb { width: 58px; height: 58px; }
-    .pd-details > div { padding: 14px !important; }
-    .pd-arrow { width: 34px; height: 34px; }
-}
 
 @media (min-width: 769px) {
     .toggle-favorite-btn,
@@ -1299,35 +1259,7 @@ input[type="number"]::-webkit-outer-spin-button {
 </style>
 
 <!-- نوار ثابت پایین برای موبایل (بیرون از main تا z-index آن مثل قبل عمل کند) -->
-<div class="mobile-fixed-bottom-bar">
-    <!-- دکمه خانه -->
-    <a  href="{% url 'main:index' %}" class="home-btn">
-        <svg class="w-5 h-5 -rotate-90">
-            <use href="#chevron" />
-        </svg>
-    </a>
 
-    <!-- نمایش قیمت -->
-    <div class="mobile-price-display">
-        {% if discount_percent > 0 and default_sale_type.final_price > 0 %}
-            <div class="mobile-original-price">{{ default_sale_type.price|intcomma }} تومان</div>
-            <div class="mobile-final-price">{{ default_sale_type.final_price|intcomma }} تومان</div>
-            <div class="mobile-discount-badge">{{ discount_percent }}% تخفیف</div>
-        {% else %}
-            <div class="mobile-final-price">{{ default_sale_type.price|intcomma }} تومان</div>
-        {% endif %}
-    </div>
-
-    <!-- فقط دکمه تماس برای محصولاتی که خرید تلفنی دارند -->
-    {% if is_call and emergency_phone %}
-        <a href="tel:{{ emergency_phone.phone_number }}" class="mobile-call-btn">
-            <svg class="w-5 h-5">
-                <use href="#phone"></use>
-            </svg>
-            تماس
-        </a>
-    {% endif %}
-</div>
 
 <main class="container pd-page">
     <!-- پس‌زمینه تزئینی -->
