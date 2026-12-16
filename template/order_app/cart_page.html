@@ -109,17 +109,30 @@
                 <h3 class="ct-sub">آدرس تحویل <span class="ct-req" aria-hidden="true">*</span></h3>
 
                 <div class="ct-block" id="block-address">
-                    <div id="saved-address-list" class="ct-list">
+                    <div id="saved-address-list" class="ct-list ct-address-list">
                         {% if is_authenticated %}
                         {% for address in user_addresses %}
-                        <label class="ct-opt" for="saved-address-{{ address.id }}">
-                            <input type="radio" id="saved-address-{{ address.id }}" name="selected_address" value="{{ address.id }}" {% if selected_address_id|stringformat:'s' == address.id|stringformat:'s' %}checked{% endif %}>
-                            <span class="ct-radio" aria-hidden="true"></span>
-                            <span class="ct-copy">
-                                <strong>{{ address.state.name }}، {{ address.city.name }}</strong>
-                                <small>{{ address.addressDetail }}{% if address.postalCode %} — کد پستی {{ address.postalCode }}{% endif %}</small>
-                            </span>
-                        </label>
+                        <div class="ct-address-accordion{% if selected_address_id|stringformat:'s' == address.id|stringformat:'s' %} is-open{% endif %}" data-address-accordion>
+                            <div class="ct-address-head">
+                                <label class="ct-address-choice" for="saved-address-{{ address.id }}">
+                                    <input type="radio" id="saved-address-{{ address.id }}" name="selected_address" value="{{ address.id }}" data-address-radio {% if selected_address_id|stringformat:'s' == address.id|stringformat:'s' %}checked{% endif %}>
+                                    <span class="ct-radio" aria-hidden="true"></span>
+                                    <span class="ct-copy">
+                                        <strong>{{ address.state.name }}، {{ address.city.name }}</strong>
+                                        <small>{{ address.addressDetail|truncatechars:65 }}</small>
+                                    </span>
+                                </label>
+                                <button type="button" class="ct-address-toggle" aria-label="نمایش جزئیات آدرس" aria-expanded="{% if selected_address_id|stringformat:'s' == address.id|stringformat:'s' %}true{% else %}false{% endif %}" aria-controls="saved-address-details-{{ address.id }}">
+                                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+                                </button>
+                            </div>
+                            <div class="ct-address-body" id="saved-address-details-{{ address.id }}" aria-hidden="{% if selected_address_id|stringformat:'s' == address.id|stringformat:'s' %}false{% else %}true{% endif %}">
+                                <div class="ct-address-body-inner">
+                                    <p>{{ address.addressDetail }}</p>
+                                    {% if address.postalCode %}<small>کد پستی: {{ address.postalCode }}</small>{% endif %}
+                                </div>
+                            </div>
+                        </div>
                         {% endfor %}
                         {% endif %}
                     </div>
@@ -418,24 +431,101 @@
         }
     }
 
+    /* ---------- آکاردئون آدرس‌ها ---------- */
+    function setAddressAccordion(card, shouldOpen = true) {
+        if (!savedList || !card) return;
+        savedList.querySelectorAll('[data-address-accordion]').forEach(item => {
+            const open = item === card && shouldOpen;
+            item.classList.toggle('is-open', open);
+            const toggle = item.querySelector('.ct-address-toggle');
+            const body = item.querySelector('.ct-address-body');
+            if (toggle) {
+                toggle.setAttribute('aria-expanded', String(open));
+                toggle.setAttribute('aria-label', open ? 'بستن جزئیات آدرس' : 'نمایش جزئیات آدرس');
+            }
+            if (body) body.setAttribute('aria-hidden', String(!open));
+        });
+    }
+
+    if (savedList) {
+        savedList.addEventListener('click', e => {
+            const toggle = e.target.closest('.ct-address-toggle');
+            if (!toggle) return;
+            const card = toggle.closest('[data-address-accordion]');
+            setAddressAccordion(card, !card.classList.contains('is-open'));
+        });
+    }
+
     /* ---------- لیست آدرس‌ها ---------- */
     function addAddressCard(d) {
         const id = String(d.address_id);
         let radio = $('saved-address-' + id);
-        if (!radio) {
+        let card = radio?.closest('[data-address-accordion]');
+
+        if (!card) {
+            card = document.createElement('div');
+            card.className = 'ct-address-accordion';
+            card.dataset.addressAccordion = '';
+
+            const head = document.createElement('div');
+            head.className = 'ct-address-head';
+
             const label = document.createElement('label');
-            label.className = 'ct-opt';
+            label.className = 'ct-address-choice';
             label.htmlFor = 'saved-address-' + id;
-            label.innerHTML = '<input type="radio" name="selected_address"><span class="ct-radio" aria-hidden="true"></span><span class="ct-copy"><strong></strong><small></small></span>';
-            radio = label.querySelector('input');
+
+            radio = document.createElement('input');
+            radio.type = 'radio';
+            radio.name = 'selected_address';
             radio.id = 'saved-address-' + id;
             radio.value = id;
-            label.querySelector('strong').textContent = d.state_name + '، ' + d.city_name;
-            label.querySelector('small').textContent = d.address_detail + (d.postal_code ? ' — کد پستی ' + d.postal_code : '');
-            savedList.prepend(label);
+            radio.setAttribute('data-address-radio', '');
+
+            const radioMark = document.createElement('span');
+            radioMark.className = 'ct-radio';
+            radioMark.setAttribute('aria-hidden', 'true');
+
+            const copy = document.createElement('span');
+            copy.className = 'ct-copy';
+            const title = document.createElement('strong');
+            title.textContent = d.state_name + '، ' + d.city_name;
+            const summary = document.createElement('small');
+            summary.textContent = d.address_detail;
+            copy.append(title, summary);
+            label.append(radio, radioMark, copy);
+
+            const toggle = document.createElement('button');
+            toggle.type = 'button';
+            toggle.className = 'ct-address-toggle';
+            toggle.setAttribute('aria-label', 'نمایش جزئیات آدرس');
+            toggle.setAttribute('aria-expanded', 'false');
+            toggle.setAttribute('aria-controls', 'saved-address-details-' + id);
+            toggle.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+
+            head.append(label, toggle);
+
+            const body = document.createElement('div');
+            body.className = 'ct-address-body';
+            body.id = 'saved-address-details-' + id;
+            body.setAttribute('aria-hidden', 'true');
+            const bodyInner = document.createElement('div');
+            bodyInner.className = 'ct-address-body-inner';
+            const detail = document.createElement('p');
+            detail.textContent = d.address_detail;
+            bodyInner.appendChild(detail);
+            if (d.postal_code) {
+                const postal = document.createElement('small');
+                postal.textContent = 'کد پستی: ' + d.postal_code;
+                bodyInner.appendChild(postal);
+            }
+            body.appendChild(bodyInner);
+            card.append(head, body);
+            savedList.prepend(card);
         }
+
         radio.checked = true;
         addrEmpty.hidden = true;
+        setAddressAccordion(card, true);
         setErr(bAddr, '');
         preview();
     }
@@ -605,7 +695,11 @@
     /* ---------- رویدادهای فرم ---------- */
     form.addEventListener('change', e => {
         if (e.target.name === 'logistics_id') { setErr(bShip, ''); preview(); }
-        else if (e.target.name === 'selected_address') { setErr(bAddr, ''); preview(); }
+        else if (e.target.name === 'selected_address') {
+            setAddressAccordion(e.target.closest('[data-address-accordion]'), true);
+            setErr(bAddr, '');
+            preview();
+        }
     });
 
     // Enter داخل فیلدها هرگز نباید سفارش را ثبت و کاربر را به درگاه ببرد
@@ -633,6 +727,7 @@
         const firstAddr = form.querySelector('input[name="selected_address"]');
         if (firstAddr) firstAddr.checked = true;
     }
+    if (isAuth && addr()) setAddressAccordion(addr().closest('[data-address-accordion]'), true);
     if (!prov()) {
         const firstProv = form.querySelector('input[name="logistics_id"]:not(:disabled)');
         if (firstProv) firstProv.checked = true;
@@ -654,7 +749,7 @@
 .ct {
     --b: #2bbccd; --bd: #0f7a88; --ink: #12333a; --mute: #68828a;
     --card: #f1f9fa; --tint: #d9f2f5; --bad: #d1486a;
-    max-width: 1000px; margin: 0 auto; padding: 12px 12px 96px; color: var(--ink); font-family: inherit;
+    max-width: 1000px; margin: 0 auto; padding: 12px 12px 36px; color: var(--ink); font-family: inherit;
 }
 .ct *, .ct *::before, .ct *::after { box-sizing: border-box; }
 .ct [hidden] { display: none !important; }
@@ -705,42 +800,40 @@
 .ct-qty input { width: 34px; border: 0; outline: 0; background: none; text-align: center; font: inherit; font-size: .95rem; font-weight: 800; color: var(--ink); -moz-appearance: textfield; }
 .ct-qty input::-webkit-outer-spin-button, .ct-qty input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 
-/* باکس افزودن محصول */
+/* باکس افزودن محصول: نصف عرض بخش محصولات و وسط‌چین */
 .ct-add-product {
     display: flex;
+    flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 12px;
-    width: 100%;
-    min-height: 110px;
-    margin-top: 8px;
-    padding: 18px;
+    gap: 4px;
+    width: 50%;
+    max-width: 300px;
+    min-height: 66px;
+    margin: 12px auto 2px;
+    padding: 8px 10px;
     border: 1.5px dashed var(--b);
     border-radius: 16px;
     background: #fff;
     color: var(--bd);
-    font-size: .95rem;
+    font-size: .78rem;
     font-weight: 800;
+    text-align: center;
     text-decoration: none;
     transition: background .2s, border-color .2s, transform .2s;
 }
-.ct-add-product:hover {
-    background: var(--tint);
-    border-color: var(--bd);
-}
-.ct-add-product:active {
-    transform: scale(.99);
-}
+.ct-add-product:hover { background: var(--tint); border-color: var(--bd); }
+.ct-add-product:active { transform: scale(.99); }
 .ct-add-product-icon {
     display: grid;
     place-items: center;
-    width: 38px;
-    height: 38px;
-    flex: 0 0 38px;
+    width: 25px;
+    height: 25px;
+    flex: 0 0 25px;
     border-radius: 50%;
     background: var(--tint);
     color: var(--bd);
-    font-size: 1.6rem;
+    font-size: 1.25rem;
     font-weight: 500;
     line-height: 1;
 }
@@ -774,6 +867,7 @@
 .ct-block { display: grid; gap: 8px; }
 .ct-block.is-invalid .ct-add, .ct-block.is-invalid .ct-empty-addr { border-color: var(--bad); color: var(--bad); }
 .ct-block.is-invalid .ct-opt { box-shadow: 0 0 0 1.5px rgba(209, 72, 106, .45); }
+.ct-block.is-invalid .ct-address-accordion { box-shadow: 0 0 0 1.5px rgba(209, 72, 106, .45); }
 
 .ct .ct-sub { display: flex; align-items: center; gap: 4px; margin: 18px 0 10px; font-size: .86rem; font-weight: 800; }
 .ct-list { display: grid; gap: 8px; }
@@ -781,6 +875,59 @@
 .ct-empty-addr { padding: 14px; text-align: center; border-radius: 14px; border: 1.5px dashed #c5dde1; background: #fff; color: var(--mute); font-size: .8rem; }
 .ct-add { width: 100%; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 12px; border-radius: 14px; border: 1.5px dashed var(--b); color: var(--bd); font-size: .86rem; font-weight: 700; transition: background .15s; }
 .ct-add:hover { background: var(--tint); }
+
+/* آکاردئون آدرس‌های ذخیره‌شده */
+.ct-address-list { gap: 8px; }
+.ct-address-accordion {
+    overflow: hidden;
+    border: 1px solid #e0ecef;
+    border-radius: 14px;
+    background: #fff;
+    transition: background .22s ease, border-color .22s ease, box-shadow .22s ease;
+}
+.ct-address-accordion.is-open { background: var(--tint); border-color: var(--b); }
+.ct-address-head { display: flex; align-items: stretch; gap: 4px; }
+.ct-address-choice {
+    position: relative;
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    align-items: center;
+    gap: 11px;
+    padding: 12px;
+    cursor: pointer;
+}
+.ct-address-choice input { position: absolute; opacity: 0; pointer-events: none; }
+.ct-address-choice input:checked + .ct-radio { background: var(--b); }
+.ct-address-choice input:checked + .ct-radio::after { transform: scale(1); }
+.ct-address-choice input:focus-visible + .ct-radio { box-shadow: 0 0 0 3px rgba(43, 188, 205, .4); }
+.ct-address-choice .ct-copy small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ct-address-toggle {
+    display: grid;
+    flex: 0 0 38px;
+    place-items: center;
+    align-self: center;
+    width: 38px;
+    height: 38px;
+    margin: 4px 5px;
+    border-radius: 11px;
+    color: var(--mute);
+    transition: color .2s ease, background .2s ease, transform .28s ease;
+}
+.ct-address-toggle:hover { background: rgba(43, 188, 205, .1); color: var(--bd); }
+.ct-address-toggle svg { width: 18px; height: 18px; }
+.ct-address-accordion.is-open .ct-address-toggle { color: var(--bd); transform: rotate(180deg); }
+.ct-address-body {
+    display: grid;
+    grid-template-rows: 0fr;
+    opacity: 0;
+    transition: grid-template-rows .28s ease, opacity .2s ease;
+}
+.ct-address-accordion.is-open .ct-address-body { grid-template-rows: 1fr; opacity: 1; }
+.ct-address-body-inner { min-height: 0; overflow: hidden; padding: 0 43px 0 12px; }
+.ct-address-accordion.is-open .ct-address-body-inner { padding-bottom: 12px; }
+.ct-address-body-inner p { color: var(--ink); font-size: .78rem; line-height: 1.9; overflow-wrap: anywhere; }
+.ct-address-body-inner small { display: block; margin-top: 4px; color: var(--mute); font-size: .72rem; }
 
 .ct-opt { position: relative; display: flex; align-items: center; gap: 11px; padding: 12px; border-radius: 14px; background: #fff; cursor: pointer; transition: background .15s; }
 .ct-opt:has(input:checked) { background: var(--tint); }
@@ -814,7 +961,8 @@
 .ct-trust { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 14px; color: var(--bd); font-size: .74rem; font-weight: 600; }
 .ct-trust svg { width: 15px; height: 15px; }
 
-.ct-cta { position: fixed; inset: auto 0 var(--ct-bottom, 0) 0; z-index: 50; padding: 10px 12px calc(10px + env(safe-area-inset-bottom, 0px)); background: rgba(255, 255, 255, .92); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+/* دکمه پرداخت در جریان عادی صفحه است و به پایین صفحه نمی‌چسبد */
+.ct-cta { position: static; margin-top: 12px; padding: 0; background: transparent; }
 .ct-pay {
     width: 100%; height: 54px; display: flex; align-items: center; justify-content: center; gap: 9px; border-radius: 17px;
     background: linear-gradient(135deg, #2bbccd, #17a2b4); color: #fff; font-size: 1rem; font-weight: 800;
@@ -874,16 +1022,10 @@
     .ct { padding-bottom: 40px; }
     .ct-form { grid-template-columns: minmax(0, 1fr) 340px; align-items: start; }
     .ct-side { position: sticky; top: 14px; }
-    .ct-cta { position: static; padding: 0; background: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
 @media (prefers-reduced-motion: reduce) { .ct * { transition: none !important; animation: none !important; } }
 
-
-
-
-
 /* ================= DARK MODE ================= */
-
 .dark .ct {
     --b: #36b9c8;
     --bd: #65cbd5;
@@ -903,22 +1045,10 @@
     background: #202a30;
 }
 
-.dark .ct-item {
-    border: 1px solid #34434b;
-}
-
-.dark .ct-img {
-    background: #29363d;
-}
-
-.dark .ct-qty {
-    background: #29363d;
-}
-
-.dark .ct-qty input {
-    color: #e5edf0;
-}
-
+.dark .ct-item { border: 1px solid #34434b; }
+.dark .ct-img { background: #29363d; }
+.dark .ct-qty { background: #29363d; }
+.dark .ct-qty input { color: #e5edf0; }
 .dark .ct-f input,
 .dark .ct-f select,
 .dark .ct-f textarea,
@@ -927,256 +1057,86 @@
     color: #e5edf0;
     border: 1px solid #3a4b54;
 }
-
 .dark .ct-f input::placeholder,
 .dark .ct-f textarea::placeholder,
-.dark .ct-note textarea::placeholder {
-    color: #81949d;
-}
+.dark .ct-note textarea::placeholder { color: #81949d; }
+.dark .ct-f select option { background: #202a30; color: #e5edf0; }
 
-.dark .ct-f select option {
-    background: #202a30;
-    color: #e5edf0;
-}
+.dark .ct-opt { background: #29363d; border: 1px solid #34464f; }
+.dark .ct-opt:has(input:checked) { background: #263e45; border-color: #36b9c8; }
+.dark .ct-opt--static { background: #263e45; }
+.dark .ct-radio { background: #465963; }
+.dark .ct-opt input:checked + .ct-radio { background: #36b9c8; }
 
-.dark .ct-opt {
-    background: #29363d;
-    border: 1px solid #34464f;
-}
+.dark .ct-address-accordion { background: #29363d; border-color: #34464f; }
+.dark .ct-address-accordion.is-open { background: #263e45; border-color: #36b9c8; }
+.dark .ct-address-choice input:checked + .ct-radio { background: #36b9c8; }
+.dark .ct-address-toggle { color: #9aadb5; }
+.dark .ct-address-toggle:hover { background: rgba(54, 185, 200, .12); color: #65cbd5; }
+.dark .ct-address-accordion.is-open .ct-address-toggle { color: #65cbd5; }
+.dark .ct-address-body-inner p { color: #e5edf0; }
+.dark .ct-address-body-inner small { color: #9aadb5; }
 
-.dark .ct-opt:has(input:checked) {
-    background: #263e45;
-    border-color: #36b9c8;
-}
-
-.dark .ct-opt--static {
-    background: #263e45;
-}
-
-.dark .ct-radio {
-    background: #465963;
-}
-
-.dark .ct-opt input:checked + .ct-radio {
-    background: #36b9c8;
-}
-
-.dark .ct-add-product {
-    background: #202a30;
-    border-color: #36b9c8;
-    color: #65cbd5;
-}
-
-.dark .ct-add-product:hover {
-    background: #263e45;
-}
-
-.dark .ct-add-product-icon {
-    background: #263e45;
-    color: #65cbd5;
-}
-
-.dark .ct-add {
-    color: #65cbd5;
-    border-color: #36b9c8;
-}
-
-.dark .ct-add:hover {
-    background: #263e45;
-}
-
-.dark .ct-back {
-    background: #29363d;
-    color: #65cbd5;
-}
-
-.dark .ct-chip {
-    background: #263e45;
-    color: #65cbd5;
-}
-
-.dark .ct-total {
-    background: #263e45;
-}
-
+.dark .ct-add-product { background: #202a30; border-color: #36b9c8; color: #65cbd5; }
+.dark .ct-add-product:hover { background: #263e45; }
+.dark .ct-add-product-icon { background: #263e45; color: #65cbd5; }
+.dark .ct-add { color: #65cbd5; border-color: #36b9c8; }
+.dark .ct-add:hover { background: #263e45; }
+.dark .ct-back { background: #29363d; color: #65cbd5; }
+.dark .ct-chip { background: #263e45; color: #65cbd5; }
+.dark .ct-total { background: #263e45; }
 .dark .ct-total strong,
-.dark .ct-total span {
-    color: #e5edf0;
-}
-
+.dark .ct-total span { color: #e5edf0; }
 .dark .ct-row,
-.dark .ct-row strong {
-    color: #c1cfd4;
-}
-
-.dark .ct-empty {
-    background: #202a30;
-}
-
-.dark .ct-empty svg {
-    color: #36b9c8;
-}
-
-.dark .ct-empty h2 {
-    color: #e5edf0;
-}
-
-.dark .ct-empty p {
-    color: #9aadb5;
-}
-
-.dark .ct-empty a {
-    color: #fff;
-}
-
-.dark .ct-cta {
-    background: rgba(23, 32, 38, .94);
-    border-top: 1px solid #34434b;
-}
-
-.dark .ct-pay {
-    background: linear-gradient(135deg, #279eae, #187c8b);
-    color: #fff;
-}
-
-.dark .ct-modal-backdrop {
-    background: rgba(0, 0, 0, .72);
-}
-
-.dark .ct-sheet {
-    background: #202a30;
-    color: #e5edf0;
-}
-
-.dark .ct-sheet-head h3 {
-    color: #e5edf0;
-}
-
-.dark .ct-x {
-    background: #29363d;
-    color: #c1cfd4;
-}
-
+.dark .ct-row strong { color: #c1cfd4; }
+.dark .ct-empty { background: #202a30; }
+.dark .ct-empty svg { color: #36b9c8; }
+.dark .ct-empty h2 { color: #e5edf0; }
+.dark .ct-empty p { color: #9aadb5; }
+.dark .ct-empty a { color: #fff; }
+.dark .ct-cta { background: transparent; border: 0; }
+.dark .ct-pay { background: linear-gradient(135deg, #279eae, #187c8b); color: #fff; }
+.dark .ct-modal-backdrop { background: rgba(0, 0, 0, .72); }
+.dark .ct-sheet { background: #202a30; color: #e5edf0; }
+.dark .ct-sheet-head h3 { color: #e5edf0; }
+.dark .ct-x { background: #29363d; color: #c1cfd4; }
 .dark .ct-sheet .ct-f input,
 .dark .ct-sheet .ct-f select,
-.dark .ct-sheet .ct-f textarea {
-    background: #29363d;
-    color: #e5edf0;
-    border-color: #3a4b54;
-}
-
-.dark .ct-sheet .ct-f select option {
-    background: #29363d;
-    color: #e5edf0;
-}
-
-.dark .ct-grab {
-    background: #53666f;
-}
-
-.dark .ct-btn--ghost {
-    background: #29363d;
-    color: #65cbd5;
-}
-
-.dark .ct-trust {
-    color: #65cbd5;
-}
-
-.dark .ct-hint {
-    color: #9aadb5;
-}
-
-.dark .ct-warn {
-    color: #e8bd76;
-}
-
-.dark .ct-msg {
-    background: #263e45;
-    color: #65cbd5;
-}
-
-.dark .ct-msg--error {
-    background: #482a35;
-    color: #ff9bad;
-}
-
-.dark .ct-msg--success {
-    background: #203e32;
-    color: #83d9a8;
-}
-
+.dark .ct-sheet .ct-f textarea { background: #29363d; color: #e5edf0; border-color: #3a4b54; }
+.dark .ct-sheet .ct-f select option { background: #29363d; color: #e5edf0; }
+.dark .ct-grab { background: #53666f; }
+.dark .ct-btn--ghost { background: #29363d; color: #65cbd5; }
+.dark .ct-trust { color: #65cbd5; }
+.dark .ct-hint { color: #9aadb5; }
+.dark .ct-warn { color: #e8bd76; }
+.dark .ct-msg { background: #263e45; color: #65cbd5; }
+.dark .ct-msg--error { background: #482a35; color: #ff9bad; }
+.dark .ct-msg--success { background: #203e32; color: #83d9a8; }
 .dark .ct-f.is-invalid input,
 .dark .ct-f.is-invalid select,
-.dark .ct-f.is-invalid textarea {
-    box-shadow: 0 0 0 2px var(--bad);
-}
-
-.dark .ct-block.is-invalid .ct-opt {
-    box-shadow: 0 0 0 1.5px rgba(241, 123, 145, .55);
-}
-
-.dark .ct-link {
-    color: #65cbd5;
-}
-
+.dark .ct-f.is-invalid textarea { box-shadow: 0 0 0 2px var(--bad); }
+.dark .ct-block.is-invalid .ct-opt { box-shadow: 0 0 0 1.5px rgba(241, 123, 145, .55); }
+.dark .ct-block.is-invalid .ct-address-accordion { box-shadow: 0 0 0 1.5px rgba(241, 123, 145, .55); }
+.dark .ct-link { color: #65cbd5; }
 .dark .ct-link.ct-bad,
-.dark .ct-bad {
-    color: #f17b91;
-}
-
-.dark .ct-del {
-    color: #9aadb5;
-}
-
-.dark .ct-del:hover {
-    background: #482a35;
-    color: #ff9bad;
-}
-
-.dark .ct-err {
-    color: #ff91a5;
-}
-
-.dark .ct-empty-addr {
-    border-color: #40545e;
-    color: #9aadb5;
-}
-
-.dark .ct-toast {
-    background: #293b43;
-    color: #fff;
-}
-
-.dark .ct-toast[data-t="err"] {
-    background: #a93852;
-}
-
-.dark .ct-pay #pay-amount {
-    background: rgba(255, 255, 255, .18);
-}
-
+.dark .ct-bad { color: #f17b91; }
+.dark .ct-del { color: #9aadb5; }
+.dark .ct-del:hover { background: #482a35; color: #ff9bad; }
+.dark .ct-err { color: #ff91a5; }
+.dark .ct-empty-addr { border-color: #40545e; color: #9aadb5; }
+.dark .ct-toast { background: #293b43; color: #fff; }
+.dark .ct-toast[data-t="err"] { background: #a93852; }
+.dark .ct-pay #pay-amount { background: rgba(255, 255, 255, .18); }
 .dark .ct-f input:focus,
 .dark .ct-f select:focus,
 .dark .ct-f textarea:focus,
 .dark .ct-note textarea:focus,
 .dark .ct-sheet .ct-f input:focus,
 .dark .ct-sheet .ct-f select:focus,
-.dark .ct-sheet .ct-f textarea:focus {
-    box-shadow: 0 0 0 3px rgba(54, 185, 200, .3);
-}
-
-.dark .ct-opt input:focus-visible + .ct-radio {
-    box-shadow: 0 0 0 3px rgba(54, 185, 200, .35);
-}
-
-.dark .ct-ship-price {
-    color: #65cbd5;
-}
-
-.dark .ct-opt.is-off {
-    opacity: .4;
-}
+.dark .ct-sheet .ct-f textarea:focus { box-shadow: 0 0 0 3px rgba(54, 185, 200, .3); }
+.dark .ct-opt input:focus-visible + .ct-radio { box-shadow: 0 0 0 3px rgba(54, 185, 200, .35); }
+.dark .ct-ship-price { color: #65cbd5; }
+.dark .ct-opt.is-off { opacity: .4; }
 
 </style>
 {% endblock %}
