@@ -1,0 +1,21 @@
+{# product_detail / tab_description: تب معرفی محصول #}
+
+<!-- TAB 1: معرفی -->
+<div class="tab-content tab1 block w-full">
+    <span class="font-DanaDemiBold border-b-2 border-blue-500 w-fit p-1 text-lg">
+        معرفی
+    </span>
+
+    <div class="product-description-content mt-4 leading-8">
+        {{ product.description|safe }}
+
+        {% if product.description|length > 500 %}
+        <a href="#" class="flex gap-x-1 items-center text-blue-400">
+            مشاهده بیشتر
+            <svg class="size-4">
+                <use href="#chevron-left" />
+            </svg>
+        </a>
+        {% endif %}
+    </div>
+</div>

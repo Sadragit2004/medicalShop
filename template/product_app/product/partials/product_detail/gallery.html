@@ -1,0 +1,79 @@
+{# product_detail / gallery: گالری ترکیبی ویدیو و تصاویر محصول #}
+
+<!-- ========== گالری ترکیبی: اول ویدیو، بعد عکس‌ها ========== -->
+{% if has_video or galleries or product.mainImage %}
+<div class="pd-media-col">
+    <div class="pd-gallery" id="pd-gallery">
+
+        <div class="pd-stage">
+            {% if has_video %}
+            <!-- اسلاید ویدیو (همیشه اول) -->
+            <div class="pd-slide pd-slide-video is-active">
+                <div class="pd-video-frame">
+                    <iframe
+                        data-src="{{ video_embed_url }}"
+                        title="ویدیو معرفی {{ product.title }}"
+                        frameborder="0"
+                        allowfullscreen
+                        allow="autoplay; fullscreen; picture-in-picture; encrypted-media"
+                        referrerpolicy="no-referrer-when-downgrade">
+                    </iframe>
+                </div>
+            </div>
+            {% endif %}
+
+            {% if galleries %}
+                {% for gallery in galleries %}
+                <div class="pd-slide {% if forloop.first and not has_video %}is-active{% endif %}">
+                    <img loading="lazy" src="{{ gallery.image.url }}" alt="{{ gallery.altText|default:product.title }}">
+                </div>
+                {% endfor %}
+            {% elif product.mainImage %}
+                <div class="pd-slide {% if not has_video %}is-active{% endif %}">
+                    <img loading="lazy" src="{{ product.mainImage.url }}" alt="{{ product.title }}">
+                </div>
+            {% endif %}
+
+            <!-- فلش‌ها -->
+            <button type="button" class="pd-arrow pd-arrow-prev" aria-label="قبلی">
+                <svg fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="m9 5 7 7-7 7"/></svg>
+            </button>
+            <button type="button" class="pd-arrow pd-arrow-next" aria-label="بعدی">
+                <svg fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="m15 5-7 7 7 7"/></svg>
+            </button>
+
+            <span class="pd-counter"></span>
+        </div>
+
+        <!-- تامبنیل‌ها -->
+        <div class="pd-thumbs">
+            {% if has_video %}
+            <button type="button" class="pd-thumb pd-thumb-video is-active" aria-label="ویدیو معرفی">
+                {% if product.mainImage %}
+                <img loading="lazy" src="{{ product.mainImage.url }}" alt="ویدیو {{ product.title }}">
+                {% else %}
+                <div class="pd-video-fallback"></div>
+                {% endif %}
+                <span class="pd-play">
+                    <span>
+                        <svg fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                    </span>
+                </span>
+            </button>
+            {% endif %}
+
+            {% if galleries %}
+                {% for gallery in galleries %}
+                <button type="button" class="pd-thumb {% if forloop.first and not has_video %}is-active{% endif %}" aria-label="تصویر {{ forloop.counter }}">
+                    <img loading="lazy" src="{{ gallery.image.url }}" alt="{{ gallery.altText|default:product.title }}">
+                </button>
+                {% endfor %}
+            {% elif product.mainImage %}
+                <button type="button" class="pd-thumb {% if not has_video %}is-active{% endif %}" aria-label="تصویر محصول">
+                    <img loading="lazy" src="{{ product.mainImage.url }}" alt="{{ product.title }}">
+                </button>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endif %}

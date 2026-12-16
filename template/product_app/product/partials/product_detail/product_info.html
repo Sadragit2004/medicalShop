@@ -1,0 +1,81 @@
+{# product_detail / product_info: اطلاعات محصول، برند، امتیاز و ویژگی‌ها #}
+
+<!-- INFOS -->
+<div class="pd-info-col flex flex-col gap-y-7">
+    <div class="flex items-center justify-between">
+        <a href="" class="font-DanaMedium text-sky-400">
+            {{ product.brand.title|default:"بدون برند" }} / {{ product.category.first.title|default:"بدون دسته" }}
+        </a>
+        <div class="hidden md:flex items-center gap-x-2">
+            <div class="tooltip">
+                <button class="toggle-favorite-btn rounded-full p-1.5 app-border app-hover"
+                        data-product-id="{{ product.id }}">
+                    <svg class="size-4 md:size-5 {% if is_favorite %}text-red-500 fill-red-500{% endif %}"
+                        id="heart-icon-{{ product.id }}">
+                        <use href="#heart"></use>
+                    </svg>
+                </button>
+                <div class="tooltiptext">
+                    علاقه مندی
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- (قدیمی - مخفی و بی‌استفاده) اسلایدر موبایل قبلی؛ فقط برای اینکه اسکریپت‌های پایه خطا ندهند -->
+    {% if galleries %}
+    <div class="hidden" aria-hidden="true">
+        <div class="swiper MobileProductSlider w-full">
+            <div class="swiper-wrapper w-full child:w-full child:overflow-hidden child:rounded-lg">
+                {% for gallery in galleries %}
+                <div class="swiper-slide">
+                    <img loading="lazy" src="{{ gallery.image.url }}" alt="{{ gallery.altText|default:product.title }}">
+                </div>
+                {% endfor %}
+            </div>
+            <div class="swiper-pagination MobileProductSlider-pagination"></div>
+        </div>
+    </div>
+    {% endif %}
+
+    <div class="flex flex-col gap-y-3">
+        <h1 class="text-lg font-DanaDemiBold dark:text-gray-300">
+            {{ product.title }}
+        </h1>
+        <p class="text-sm text-gray-300 dark:text-gray-500">
+            {{ product.shortDescription }}
+        </p>
+        <div class="flex items-center gap-x-2">
+            <span class="flex items-center gap-x-1 text-sm">
+                <svg class="size-4 text-yellow-400 mb-1.5">
+                    <use href="#star"></use>
+                </svg>
+                {{ average_rating }} <span class="text-gray-300 dark:text-gray-500">(امتیاز {{ comment_stats.total_ratings }} کاربر)</span>
+            </span>
+            <span class="h-6 bg-slate-100 text-gray-400 dark:bg-slate-700 dark:text-gray-400 flex items-center justify-center rounded-full px-2 text-xs font-DanaMedium pt-1">
+                {{ total_comments }} دیدگاه
+            </span>
+        </div>
+    </div>
+
+    <!-- ویژگی‌های محصول -->
+    {% if product_features %}
+    <div class="w-full flex flex-col gap-y-4">
+        <span class="font-DanaDemiBold text-lg dark:text-gray-200">ویژگی‌ها</span>
+        <div class="grid grid-cols-12 gap-2 child:p-2 child:h-16 child:bg-gray-100 dark:child:bg-gray-900 child:rounded-lg child:flex child:flex-col child:gap-y-1.5">
+            {% for pf in product_features %}
+                {% if not "سایز" in pf.feature.title %}
+                    {% if forloop.counter <= 4 %}
+                        <div class="col-span-12 md:col-span-6 xl:col-span-4">
+                            <p class="text-sm text-gray-500">{{ pf.feature.title }}</p>
+                            <p class="line-clamp-1 font-DanaDemiBold text-sm text-slate-800 dark:text-slate-200">{{ pf.value }}</p>
+                        </div>
+                    {% endif %}
+                {% endif %}
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    {% include 'product_app/product/partials/product_detail/size_selector.html' %}
+</div>

@@ -1,0 +1,51 @@
+{# product_detail / purchase_totals: نمایش جمع کل خرید #}
+
+<!-- نمایش جمع کل - فقط وقتی is_call نیست -->
+{% if not is_call %}
+    {% if default_sale_type.typeSale == 1 %}
+    <div class="w-full flex items-center justify-between bg-blue-50 border border-blue-200 rounded-lg py-3 px-4 font-DanaMedium text-lg">
+        <p class="text-gray-700">مجموع خرید:</p>
+        <div class="flex flex-col items-end">
+            {% if discount_percent > 0 and default_sale_type.final_price > 0 %}
+            <p class="text-gray-500 line-through text-sm" id="original-total-price" data-unit-price="{{ default_sale_type.price|default:0 }}">۰ تومان</p>
+            <p id="total-price" class="text-red-600 font-DanaDemiBold" data-unit-price="{{ default_sale_type.final_price }}">۰ تومان</p>
+            <span class="bg-red-500 text-white text-xs px-2 py-1 rounded-full mt-1">{{ discount_percent }}% تخفیف</span>
+            {% else %}
+            <p id="total-price" class="text-blue-600" data-unit-price="{{ default_sale_type.final_price|default:default_sale_type.price }}">۰ تومان</p>
+            {% endif %}
+        </div>
+    </div>
+    {% endif %}
+
+    {% if default_sale_type.typeSale == 3 %}
+    <div class="w-full flex items-center justify-between bg-amber-50 border border-amber-200 rounded-lg py-3 px-4 font-DanaMedium text-lg">
+        <p class="text-gray-700">مجموع خرید:</p>
+        <div class="flex flex-col items-end">
+            {% if discount_percent > 0 and default_sale_type.final_price > 0 %}
+            <p class="text-gray-500 line-through text-sm" id="original-total-price" data-unit-price="{{ default_sale_type.price|default:0 }}">۰ تومان</p>
+            <p id="total-price" class="text-red-600 font-DanaDemiBold" data-unit-price="{{ default_sale_type.final_price }}">۰ تومان</p>
+            <span class="bg-red-500 text-white text-xs px-2 py-1 rounded-full mt-1">{{ discount_percent }}% تخفیف</span>
+            {% else %}
+            <p id="total-price" class="text-amber-600" data-unit-price="{{ default_sale_type.final_price|default:default_sale_type.price }}">۰ تومان</p>
+            {% endif %}
+        </div>
+    </div>
+    {% endif %}
+
+    {% if default_sale_type.typeSale == 2 %}
+    <div class="w-full bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-200 rounded-lg p-4">
+        <div class="flex items-center justify-between font-DanaMedium text-lg">
+            <p class="text-gray-700">مجموع خرید:</p>
+            <div class="flex flex-col items-end">
+                {% if discount_percent > 0 and default_sale_type.final_price > 0 %}
+                <p class="text-gray-500 line-through text-sm" id="original-total-price" data-unit-price="{{ default_sale_type.price|default:0 }}">۰ تومان</p>
+                <p id="total-price" class="text-red-600 font-DanaDemiBold" data-unit-price="{{ default_sale_type.final_price }}">۰ تومان</p>
+                <span class="bg-red-500 text-white text-xs px-2 py-1 rounded-full mt-1">{{ discount_percent }}% تخفیف</span>
+                {% else %}
+                <p id="total-price" class="text-blue-600 font-DanaDemiBold" data-unit-price="{{ default_sale_type.final_price|default:default_sale_type.price }}">۰ تومان</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    {% endif %}
+{% endif %}

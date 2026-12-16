@@ -1,0 +1,40 @@
+{# product_detail / modals: مودال قدیمی اسلایدر و لایت‌باکس تصاویر #}
+
+<!-- (قدیمی - مخفی و بی‌استفاده) مودال اسلایدر قبلی؛ فقط برای اینکه اسکریپت‌های پایه (همبرگری و ...) خطا ندهند -->
+<div class="slider-modal hidden">
+    <div class="flex w-full h-fit items-center justify-between">
+        <span class="font-DanaMedium text-lg">تصاویر {{ product.title }}</span>
+        <svg class="size-6 cursor-pointer close-sliderModal"><use href="#x-mark"></use></svg>
+    </div>
+
+    <div class="swiper ProductDetailsSlider mt-14 px-10 w-96 relative">
+        <div class="swiper-wrapper w-[50%] child:w-full child:rounded-lg child:overflow-hidden">
+            {% for gallery in galleries %}
+            <div class="swiper-slide">
+                <img loading="lazy" src="{{ gallery.image.url }}" alt="{{ gallery.altText|default:product.title }}">
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    <button class="slider-navigate_btn absolute right-40 top-[17rem] border dark:border-gray-700 border-gray-200 button-prev-ProductDetailsSlider z-20">
+        <svg class="size-6 -rotate-90"><use href="#chevron" /></svg>
+    </button>
+    <button class="slider-navigate_btn absolute left-40 top-[17rem] border dark:border-gray-700 border-gray-200 button-next-ProductDetailsSlider z-10">
+        <svg class="size-6 rotate-90"><use href="#chevron" /></svg>
+    </button>
+</div>
+<span class="open-sliderModal hidden" aria-hidden="true"></span>
+
+<!-- لایت‌باکس تصاویر (جدید) -->
+<div class="pd-lightbox" id="pd-lightbox" aria-hidden="true">
+    <button type="button" class="pd-lightbox-btn pd-lightbox-close" aria-label="بستن">
+        <svg fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 6l12 12M18 6 6 18"/></svg>
+    </button>
+    <button type="button" class="pd-lightbox-btn pd-lightbox-prev" aria-label="قبلی">
+        <svg fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="m9 5 7 7-7 7"/></svg>
+    </button>
+    <button type="button" class="pd-lightbox-btn pd-lightbox-next" aria-label="بعدی">
+        <svg fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="m15 5-7 7 7 7"/></svg>
+    </button>
+    <img src="" alt="">
+</div>

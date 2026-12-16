@@ -1,0 +1,22 @@
+{# product_detail / purchase_box: باکس خرید (قیمت، نوع فروش، تعداد، جمع کل و دکمه اقدام) #}
+<!-- PRICE & ADD TO CART BOX -->
+<div id='arv22' class="pd-buy w-full lg:w-1/4 lg:sticky top-5 flex flex-col gap-y-6">
+    {% if default_sale_type %}
+        {% include 'product_app/product/partials/product_detail/purchase_price.html' %}
+        {% include 'product_app/product/partials/product_detail/purchase_sale_types.html' %}
+        {% include 'product_app/product/partials/product_detail/purchase_order_stepper.html' %}
+        {% include 'product_app/product/partials/product_detail/purchase_totals.html' %}
+        {% include 'product_app/product/partials/product_detail/purchase_actions.html' %}
+
+        <div class="text-sm text-gray-400 flex xl:items-center gap-x-1">
+            <svg class="w-5 h-5"><use href="#info"></use></svg>
+            <p>{{ product.shortDescription }}</p>
+        </div>
+
+        <div class="relative overflow-hidden text-sm font-DanaDemiBold text-right">
+            <div id="slider-text" class="transition-all duration-700 ease-in-out">
+                <p>🔥 {{ product.recommendation_stats.recommend|floatformat:0 }}% پیشنهاد خرید این محصول</p>
+            </div>
+        </div>
+    {% endif %}
+</div>

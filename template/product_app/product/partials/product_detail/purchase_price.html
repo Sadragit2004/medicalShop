@@ -1,0 +1,33 @@
+{% load humanize %}
+
+{# product_detail / purchase_price: نمایش قیمت و درصد تخفیف #}
+
+<!-- PRICE - فقط وقتی is_call نیست نمایش بده -->
+<div class="space-y-2">
+    {% if discount_percent and not is_call %}
+    <span class="inline-block px-2 py-1 rounded-lg bg-red-50 text-red-600 text-xs font-DanaDemiBold">
+        {{ discount_percent }}% تخفیف
+    </span>
+    {% endif %}
+
+    {% if not is_call %}
+    <div class="flex items-baseline gap-x-1">
+        {% if discount_percent > 0 and default_sale_type.final_price > 0 %}
+        <div class="flex flex-col items-end">
+            <p class="text-lg text-gray-500 line-through">{{ default_sale_type.price|intcomma }}</p>
+            <p class="text-2xl font-DanaDemiBold text-red-600" id="current-price">{{ default_sale_type.final_price|intcomma }}</p>
+        </div>
+        {% else %}
+        <p class="text-2xl font-DanaDemiBold text-blue-600" id="current-price">{{ default_sale_type.price|intcomma }}</p>
+        {% endif %}
+        <span>تومان</span>
+    </div>
+    {% endif %}
+
+    {% if product_type_name %}
+    <p class="pd-pack-type">
+        <svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m21 7.5-9-5.25L3 7.5m18 0-9 5.25m9-5.25v9l-9 5.25M3 7.5l9 5.25M3 7.5v9l9 5.25m0-9v9"/></svg>
+        نوع بسته‌بندی: <strong>{{ product_type_name }}</strong>
+    </p>
+    {% endif %}
+</div>

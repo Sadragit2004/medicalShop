@@ -1,0 +1,159 @@
+{% load static %}
+
+{# product_detail / meta: متا تگ‌ها، Open Graph، توییتر و داده‌های ساخت‌یافته (JSON-LD) #}
+
+<title>{{ product.title }}</title>
+
+<meta name="description"
+      content="{{ product.description|striptags|truncatechars:160|default:product.title }}">
+
+<meta name="robots" content="index, follow, max-image-preview:large">
+
+<meta property="og:type" content="product">
+<meta property="og:locale" content="fa_IR">
+<meta property="og:site_name" content="{{ site_name }}">
+<meta property="og:title" content="{{ product.title }} | {{ site_name }}">
+<meta property="og:description" content="{{ product.description|striptags|truncatechars:160|default:product.title }}">
+<meta property="og:url" content="{{ request.scheme }}://{{ request.get_host }}{{ request.path }}">
+
+{% if product.mainImage %}
+<meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{{ product.mainImage.url }}">
+<meta property="og:image:alt" content="{{ product.title }}">
+{% elif galleries %}
+<meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{{ galleries.0.image.url }}">
+<meta property="og:image:alt" content="{{ product.title }}">
+{% endif %}
+
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="{{ product.title }} | {{ site_name }}">
+<meta name="twitter:description" content="{{ product.description|striptags|truncatechars:160|default:product.title }}">
+
+{% if product.mainImage %}
+<meta name="twitter:image" content="{{ request.scheme }}://{{ request.get_host }}{{ product.mainImage.url }}">
+{% elif galleries %}
+<meta name="twitter:image" content="{{ request.scheme }}://{{ request.get_host }}{{ galleries.0.image.url }}">
+{% endif %}
+
+<meta property="product:brand" content="{{ product.brand.title|default:'' }}">
+<meta property="product:availability" content="{% if product.stock > 0 %}instock{% else %}out of stock{% endif %}">
+<meta property="product:condition" content="new">
+<meta property="product:retailer_item_id" content="{{ product.id }}">
+
+{% if default_sale_type %}
+<meta property="product:price:amount" content="{{ default_sale_type.final_price|default:default_sale_type.price }}">
+{% else %}
+<meta property="product:price:amount" content="{{ product.get_base_price|default:0 }}">
+{% endif %}
+
+<meta property="product:price:currency" content="IRR">
+
+<script type="application/ld+json">
+{
+    "@context": "https://schema.org",
+    "@type": "Product",
+
+    "@id": "{{ request.scheme }}://{{ request.get_host }}{{ request.path }}#product",
+
+    "name": "{{ product.title|escapejs }}",
+
+    "description": "{{ product.description|striptags|truncatechars:300|default:product.title|escapejs }}",
+
+    "url": "{{ request.scheme }}://{{ request.get_host }}{{ request.path }}",
+
+    {% if product.mainImage or galleries %}
+    "image": [
+        {% if product.mainImage %}
+        "{{ request.scheme }}://{{ request.get_host }}{{ product.mainImage.url|escapejs }}"{% if galleries %},{% endif %}
+        {% endif %}
+
+        {% for gallery in galleries %}
+        "{{ request.scheme }}://{{ request.get_host }}{{ gallery.image.url|escapejs }}"{% if not forloop.last %},{% endif %}
+        {% endfor %}
+    ],
+    {% endif %}
+
+    {% if product.sku %}
+    "sku": "{{ product.sku|escapejs }}",
+    {% endif %}
+
+    {% if product.mpn %}
+    "mpn": "{{ product.mpn|escapejs }}",
+    {% endif %}
+
+    {% if product.brand %}
+    "brand": {
+        "@type": "Brand",
+        "name": "{{ product.brand.title|escapejs }}"
+    },
+    {% endif %}
+
+    "category": "{{ product.category.first.title|default:'دسته‌بندی نشده'|escapejs }}",
+
+    {% if average_rating > 0 and total_comments > 0 %}
+    "aggregateRating": {
+        "@type": "AggregateRating",
+        "ratingValue": {{ average_rating|floatformat:1 }},
+        "reviewCount": {{ total_comments }},
+        "bestRating": 5,
+        "worstRating": 1
+    },
+    {% endif %}
+
+    {% if product_features %}
+    "additionalProperty": [
+        {% for feature in product_features|slice:":10" %}
+        {
+            "@type": "PropertyValue",
+            "name": "{{ feature.feature.title|escapejs }}",
+            "value": "{{ feature.value|default:''|escapejs }}"
+        }{% if not forloop.last %},{% endif %}
+        {% endfor %}
+    ],
+    {% endif %}
+
+    "offers": {
+        "@type": "Offer",
+
+        "url": "{{ request.scheme }}://{{ request.get_host }}{{ request.path }}",
+
+        "priceCurrency": "IRR",
+
+        "price": "{% if default_sale_type %}{{ default_sale_type.final_price|default:default_sale_type.price|escapejs }}{% else %}{{ product.get_base_price|default:''|escapejs }}{% endif %}",
+
+        "availability": "https://schema.org/{% if product.stock > 0 %}InStock{% else %}OutOfStock{% endif %}",
+
+        "itemCondition": "https://schema.org/NewCondition",
+
+        "seller": {
+            "@type": "Organization",
+            "name": "{{ site_name|escapejs }}",
+            "url": "{{ request.scheme }}://{{ request.get_host }}/",
+            "logo": {
+                "@type": "ImageObject",
+                "url": "{{ request.scheme }}://{{ request.get_host }}{% static 'images/logo.png' %}"
+            }
+        }
+    }
+}
+</script>
+
+<script type="application/ld+json">
+{
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+        {
+            "@type": "ListItem",
+            "position": 1,
+            "name": "صفحه اصلی",
+            "item": "{{ request.scheme }}://{{ request.get_host }}/{% if request.path|slice:'-1:' != '/' %}{% endif %}"
+        },
+        {
+            "@type": "ListItem",
+            "position": 2,
+            "name": "{{ product.title|escapejs }}",
+            "item": "{{ request.scheme }}://{{ request.get_host }}{{ request.path }}"
+        }
+    ]
+}
+</script>

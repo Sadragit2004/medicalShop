@@ -1,0 +1,50 @@
+{# product_detail / purchase_order_stepper: انتخاب مرحله‌ای تعداد سفارش #}
+
+<!-- انتخاب تعداد به‌صورت مرحله‌ای -->
+{% if not is_call %}
+<div id="pd-order-stepper"
+     class="pd-order-stepper"
+     data-sale-type="{{ default_sale_type.typeSale|default:1 }}"
+     data-step="{% if default_sale_type.typeSale == 2 %}1{% elif default_sale_type.typeSale == 3 %}{{ default_sale_type.limitedSale|default:1 }}{% else %}1{% endif %}"
+     data-max="{% if default_sale_type.typeSale == 2 %}{{ max_cartons|default:0 }}{% elif default_sale_type.typeSale == 3 %}{{ product.stock|default:0 }}{% else %}{{ product_stock|default:product.stock|default:0 }}{% endif %}"
+     data-per-carton="{{ default_sale_type.memberCarton|default:1 }}"
+     data-unit-label="{% if default_sale_type.typeSale == 2 %}{{ product_type_title.title|default:'بسته' }}{% else %}عدد{% endif %}">
+
+    <p class="pd-order-summary" aria-live="polite" aria-atomic="true">
+        شما در حال سفارش
+        <strong id="pd-order-count">۰</strong>
+        <span id="pd-order-unit">{% if default_sale_type.typeSale == 2 %}{{ product_type_title.title|default:'بسته' }}{% else %}عدد{% endif %}</span>
+        هستید
+    </p>
+
+    <div class="pd-order-actions">
+        <button type="button"
+                class="pd-order-step-btn pd-order-step-btn--minus"
+                id="pd-order-decrease"
+                aria-label="کاهش تعداد"
+                disabled>−</button>
+
+        <input type="text"
+               inputmode="numeric"
+               pattern="[0-9]*"
+               enterkeyhint="done"
+               autocomplete="off"
+               class="pd-order-input"
+               name="quantity"
+               id="quantity"
+               value="0"
+               aria-label="تعداد سفارش"
+               aria-describedby="pd-order-limit-message">
+
+        <button type="button"
+                class="pd-order-step-btn pd-order-step-btn--plus"
+                id="pd-order-increase"
+                aria-label="افزایش تعداد">+</button>
+    </div>
+
+    <!-- دکمه‌های انتخاب سریع: توسط جاوااسکریپت و بر اساس پله خرید ساخته می‌شوند -->
+    <div class="pd-order-quick" id="pd-order-quick" aria-label="انتخاب سریع تعداد"></div>
+
+    <p class="pd-order-limit-message" id="pd-order-limit-message" role="status" aria-live="polite" hidden></p>
+</div>
+{% endif %}

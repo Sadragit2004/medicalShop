@@ -1,0 +1,30 @@
+{# product_detail / tab_specifications: تب مشخصات کلی #}
+
+<!-- TAB 2: مشخصات -->
+<div class="tab-content tab2 hidden w-full lg:w-[50%]">
+    <span class="font-DanaDemiBold border-b-2 border-blue-500 w-fit p-1 text-lg">مشخصات کلی</span>
+    {% if product_features %}
+    <div class="p-4 my-5 w-full mx-auto flex justify-center items-center gap-x-20">
+        <ul class="space-y-3 text-gray-500 dark:text-gray-300 lg:w-2/4 child:pt-2">
+            {% for pf in product_features %}
+            <li>{{ pf.feature.title }}</li>
+            {% endfor %}
+        </ul>
+        <ul class="space-y-3 text-gray-800 dark:text-gray-200 lg:w-2/4 divide-y divide-gray-200 dark:divide-gray-700 font-DanaMedium child:line-clamp-1">
+            {% for pf in product_features %}
+            <li class="pt-2">{{ pf.value }}</li>
+            {% endfor %}
+        </ul>
+    </div>
+    {% else %}
+    <div class="p-4 my-5 w-full text-center text-gray-500">
+        مشخصاتی برای این محصول ثبت نشده است.
+    </div>
+    {% endif %}
+    {% if product_features|length > 10 %}
+    <a href="#" class="flex gap-x-1 items-center text-blue-400">
+        مشاهده بیشتر
+        <svg class="size-4"><use href="#chevron-left" /></svg>
+    </a>
+    {% endif %}
+</div>

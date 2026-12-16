@@ -1,0 +1,76 @@
+{# product_detail / tab_comments: تب دیدگاه‌ها و فرم ثبت دیدگاه #}
+
+<!-- TAB 3: دیدگاه‌ها -->
+<div class="tab-content tab3 hidden w-full">
+    <div class="flex items-center gap-x-2 mb-6">
+        <span class="font-DanaMedium text-2xl">دیدگاه‌ها</span>
+        <p class="text-sm text-blue-500">({{ total_comments }} دیدگاه)</p>
+    </div>
+
+    <div class="w-full flex flex-col md:flex-row items-start gap-10">
+        {% if not user_has_commented and user.is_authenticated %}
+        <div class="lg:w-1/4 flex flex-col w-full">
+            <p class="font-DanaMedium text-lg mb-2">ثبت دیدگاه</p>
+            <p class="text-gray-500 dark:text-white text-sm mb-4">این محصول را به دیگران پیشنهاد : </p>
+            <div class="grid grid-cols-12 child:col-span-6 gap-4 child:w-full child:flex child:items-center child:justify-center child:gap-x-2 child:rounded-lg child:shadow child:py-2 mb-5 child:font-DanaMedium child:duration-300 child:transition-all">
+                <button class="comment-type-btn text-green-600 ring-transparent ring-1 focus:ring-green-600 dark:ring-white/20 dark:focus:ring-green-600" data-type="recommend">
+                    <svg class="w-5 h-5"><use href="#hand-up"></use></svg>
+                    میکنم
+                </button>
+                <button class="comment-type-btn text-red-500 ring-transparent ring-1 focus:ring-[#EF4343] dark:ring-white/20 dark:focus:ring-[#EF4343]" data-type="not_recommend">
+                    <svg class="w-5 h-5"><use href="#hand-down"></use></svg>
+                    نمیکنم
+                </button>
+            </div>
+            <textarea id="comment-text" class="h-24 tailwind-input" placeholder="متن دیدگاه"></textarea>
+            <button class="rounded-lg p-2 bg-blue-500 hover:bg-blue-600 text-white transition-all submit-comment-btn"
+                    data-product-slug="{{ product.slug }}">
+                ثبت
+            </button>
+        </div>
+        {% endif %}
+
+        <ul class="lg:w-3/4 flex flex-col gap-y-2 child:w-full comments-list">
+            {% for comment in comments %}
+            <li class="comment-item child:flex py-4 border-b border-gray-200 dark:border-b-gray-200/20 {% if forloop.counter > 3 %}hidden-comment-item hidden{% endif %}">
+                <div class="flex items-center gap-x-2">
+                    <span class="font-DanaMedium text-lg mb-1">{{ comment.user.family }}</span>
+                    <span class="px-2 py-1 mb-2 rounded-lg bg-blue-500 text-white text-xs">خریدار</span>
+                </div>
+                <div class="flex-col">
+                    {% if comment.typeComment == 'recommend' %}
+                    <span class="flex items-center gap-x-1 text-green-500 mb-4">
+                        <svg class="w-4 h-4"><use href="#hand-up"></use></svg>
+                        پیشنهاد میشود
+                    </span>
+                    {% else %}
+                    <span class="flex items-center gap-x-1 text-red-500 mb-4">
+                        <svg class="w-4 h-4"><use href="#hand-down"></use></svg>
+                        پیشنهاد نمیشود
+                    </span>
+                    {% endif %}
+                    <p class="text-gray-500 dark:text-gray-200 mb-2 line-clamp-2">
+                        {{ comment.text }}
+                    </p>
+                </div>
+                <div class="mt-2 lg:mt-0 flex-col lg:flex-row gap-y-2 lg:items-center justify-between">
+                    <div class="flex items-center gap-x-4 text-gray-400 text-sm">
+                        <p>{{ comment.createdAt|date:"Y/m/d H:i" }}</p>
+                    </div>
+                </div>
+            </li>
+            {% empty %}
+            <li class="text-center py-8 text-gray-500">
+                هنوز دیدگاهی برای این محصول ثبت نشده است.
+            </li>
+            {% endfor %}
+
+            {% if comments|length > 3 %}
+            <button class="more-comment-btn w-full flex items-center justify-center gap-x-1 my-4 text-blue-600 dark:text-blue-400 font-DanaMedium">
+                <p class="more-comment-text">مشاهده بیشتر</p>
+                <svg class="size-4 more-comment-icon"><use href="#chevron"></use></svg>
+            </button>
+            {% endif %}
+        </ul>
+    </div>
+</div>

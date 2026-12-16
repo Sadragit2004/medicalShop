@@ -271,20 +271,24 @@ from django.utils import timezone
 import re
 
 
+
 def product_detail(request, slug):
     """
     صفحه جزئیات محصول
     آدرس: /products/<slug>/
     """
 
-    # 1. اطلاعات اولیه محصول
     product = get_object_or_404(
         Product,
         slug=slug,
         isActive=True,
     )
 
-    # 2. لینک ویدیو آپارات از دیتابیس - تبدیل به لینک Embed
+    # موجودی واقعی محصول
+    product_stock = int(product.stock or 0)
+    is_available = product_stock > 0
+
+    # لینک ویدیو آپارات
     video_link = (product.vidiolink or "").strip()
     video_embed_url = ""
     video_hash = ""
@@ -298,18 +302,18 @@ def product_detail(request, slug):
                 f"{video_hash}/vt/frame?config=%7B%22skin%22%3A%22modern%22%7D"
             )
 
-    # 3. گالری محصول
+    # گالری محصول
     galleries = ProductGallery.objects.filter(
         product=product,
         isActive=True,
     ).order_by("createdAt")
 
-    # 4. ویژگی‌های محصول
+    # ویژگی‌های محصول
     product_features = ProductFeature.objects.filter(
         product=product
     ).select_related("feature", "filterValue")
 
-    # 5. کامنت‌ها
+    # کامنت‌ها
     comments = Comment.objects.filter(
         product=product,
         isActive=True,
@@ -319,10 +323,10 @@ def product_detail(request, slug):
     paginator = Paginator(comments, 10)
     page_comments = paginator.get_page(page)
 
-    # 6. آمار امتیاز و کامنت
+    # آمار امتیاز و کامنت
     comment_stats = product.comment_stats
 
-    # 7. تخفیف محصول
+    # تخفیف محصول
     now = timezone.now()
 
     discount_percent = (
@@ -338,7 +342,7 @@ def product_detail(request, slug):
         or 0
     )
 
-    # 8. انواع فروش
+    # انواع فروش
     sale_types = list(
         ProductSaleType.objects.filter(
             product=product,
@@ -380,7 +384,7 @@ def product_detail(request, slug):
         default_base_price = 0
         default_final_price = 0
 
-    # 9. محاسبات موجودی و محدودیت فروش
+    # محاسبات موجودی و محدودیت فروش
     max_cartons = 0
     total_units = 0
     max_limited = 0
@@ -394,17 +398,17 @@ def product_detail(request, slug):
             default_sale_type.memberCarton
             and default_sale_type.memberCarton > 0
         ):
-            max_cartons = product.stock // default_sale_type.memberCarton
+            max_cartons = product_stock // default_sale_type.memberCarton
             total_units = default_sale_type.memberCarton
 
     if (
         default_sale_type
         and default_sale_type.typeSale == SaleType.LIMITED
     ):
-        max_limited = product.stock
+        max_limited = product_stock
         step_limited = default_sale_type.limitedSale or 1
 
-    # 10. وضعیت کامنت کاربر
+    # وضعیت کامنت کاربر
     user_has_commented = False
 
     if request.user.is_authenticated:
@@ -413,7 +417,7 @@ def product_detail(request, slug):
             product=product,
         ).exists()
 
-    # 11. وضعیت علاقه‌مندی
+    # وضعیت علاقه‌مندی
     is_favorite = False
 
     if request.user.is_authenticated:
@@ -421,7 +425,7 @@ def product_detail(request, slug):
             id=product.id
         ).exists()
 
-    # 12. محصولات مرتبط و تخفیف آن‌ها
+    # محصولات مرتبط و تخفیف آن‌ها
     discount_subquery = (
         DiscountBasket.objects.filter(
             isActive=True,
@@ -470,7 +474,7 @@ def product_detail(request, slug):
         .distinct()[:8]
     )
 
-    # 13. متاتگ‌های محصول
+    # متاتگ‌های محصول
     image_url = (
         request.build_absolute_uri(product.mainImage.url)
         if product.mainImage
@@ -495,7 +499,7 @@ def product_detail(request, slug):
         "twitter_image": image_url,
     }
 
-    # 14. مشخصات کلی محصول
+    # مشخصات کلی محصول
     specifications = {}
 
     for pf in product_features:
@@ -508,27 +512,35 @@ def product_detail(request, slug):
         ]:
             specifications[pf.feature.title] = pf.value
 
-    # 15. تنظیمات فروشگاه
+    # تنظیمات فروشگاه
     shop_setting = SettingShop.objects.select_related(
         "emergency_phone"
     ).first()
 
     is_call = shop_setting.is_call if shop_setting else False
+
     emergency_phone = (
         shop_setting.emergency_phone
         if shop_setting
         else None
     )
 
-    # 16. نوع بسته‌بندی محصول
+    # نوع بسته‌بندی محصول
     product_type_title = product.typetitle
-    product_type_name = getattr(product_type_title, "title", "") if product_type_title else ""
 
-    # 17. اطلاعات ارسالی به تمپلیت
+    product_type_name = (
+        getattr(product_type_title, "title", "")
+        if product_type_title
+        else ""
+    )
+
+    # اطلاعات ارسالی به تمپلیت
     context = {
         "product": product,
+        "product_stock": product_stock,
+        "is_available": is_available,
 
-        # لینک ویدیو آپارات
+        # ویدیو
         "video_link": video_link,
         "video_embed_url": video_embed_url,
         "video_hash": video_hash,
@@ -582,7 +594,6 @@ def product_detail(request, slug):
         "total_units": total_units,
         "max_limited": max_limited,
         "step_limited": step_limited,
-        "product_stock": product.stock,
 
         "member_carton": (
             default_sale_type.memberCarton

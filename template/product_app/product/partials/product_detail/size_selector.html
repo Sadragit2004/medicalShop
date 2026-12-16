@@ -1,0 +1,29 @@
+{# product_detail / size_selector: انتخاب سایز محصول #}
+
+{% if product_features %}
+<div class="w-full flex flex-col gap-y-4">
+    <span class="font-DanaDemiBold text-base dark:text-gray-200">
+        انتخاب سایز
+    </span>
+    <div class="mb-6">
+        <div class="flex flex-wrap gap-2" id="size-selector">
+            {% for pf in product_features %}
+                {% if "سایز" in pf.feature.title %}
+                <div class="size-option" data-size-id="{{ pf.id }}" data-size-value="{{ pf.value }}">
+                    <div class="w-10 h-10 flex items-center justify-center rounded-full border-2
+                                border-gray-200 dark:border-gray-700
+                                bg-white dark:bg-gray-800
+                                text-xs font-DanaDemiBold
+                                text-slate-700 dark:text-slate-300
+                                transition-all duration-200
+                                hover:border-green-400 hover:scale-105">
+                        {{ pf.value }}
+                    </div>
+                </div>
+                {% endif %}
+            {% endfor %}
+        </div>
+        <input type="hidden" name="size-desktop" id="selected-size" value="">
+    </div>
+</div>
+{% endif %}

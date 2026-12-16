@@ -1,0 +1,51 @@
+
+{% if is_call %}
+
+    <a href="tel:{{ emergency_phone.phone_number|default:'' }}"
+       class="call-btn {% if not emergency_phone %}bg-gray-400 cursor-not-allowed{% endif %}">
+
+        <span class="font-DanaDemiBold">تماس بگیرید</span>
+
+        <svg class="w-5 h-5">
+            <use href="#phone"></use>
+        </svg>
+    </a>
+
+    {% if not emergency_phone %}
+        <small class="text-red-500 text-center">
+            شماره تماس اضطراری ثبت نشده
+        </small>
+    {% endif %}
+
+{% else %}
+
+    <div id="arv-btn">
+
+        <button
+            type="button"
+            class="add-to-cart-btn add-to-cart-desktop {% if is_available %}is-available{% else %}is-out-of-stock{% endif %}"
+            data-product-id="{{ product.id }}"
+            data-quantity="0"
+            data-detail=""
+            {% if not is_available %}disabled{% endif %}
+        >
+
+            <span class="add-to-cart-text">
+                {% if not is_available %}
+                    ناموجود
+                {% elif default_sale_type.typeSale == 2 %}
+                    افزودن {{ product_type_title.title|default:"بسته" }} به سبد
+                {% else %}
+                    افزودن به سبد
+                {% endif %}
+            </span>
+
+            <svg class="w-5 h-5">
+                <use href="#shopping-bag"></use>
+            </svg>
+
+        </button>
+
+    </div>
+
+{% endif %}
