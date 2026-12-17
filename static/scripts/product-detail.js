@@ -11,23 +11,21 @@ function getCsrfToken() {
     return csrfInput ? csrfInput.value : '';
 }
 
-function getProductStock() {
-    const page = document.querySelector('.pd-page');
-    const stock = page ? Number(page.dataset.productStock) : 0;
-    return Number.isFinite(stock) ? stock : 0;
-}
-
-
 // ========================
 // مدیریت تعداد سفارش و قیمت کل
 // ========================
 /* =====================================================
    مدیریت تعداد سفارش
    - پله خرید (step) از data-step خوانده می‌شود (مثلاً ۶ تا ۶ تا)
-   - دکمه‌های انتخاب سریع به‌صورت داینامیک: step, 2×step, 3×step
-   - + و − همیشه روی مضرب بعدی/قبلی پله می‌روند (حتی اگر کاربر عدد دلخواه تایپ کرده باشد)
-   - نگه‌داشتن + یا − تعداد را پشت‌سر‌هم تغییر می‌دهد
-   - تایپ آزاد؛ هنگام خروج از فیلد / Enter به نزدیک‌ترین مضرب مجاز گرد می‌شود
+   - حداقل سفارش: برای فروش کارتنی حداقل تعداد کارتن (data-min)،
+     برای فروش محدود یک پله و برای فروش تک‌واحدی یک عدد
+   - سقف سفارش از موجودی واقعی محصول محاسبه می‌شود و برای فروش پله‌ای
+     به بزرگ‌ترین مضرب مجاز پله محدود می‌شود
+   - دکمه‌های انتخاب سریع: حداقل، حداقل + یک پله، حداقل + دو پله
+   - + و − همیشه روی مضرب بعدی/قبلی پله می‌روند
+   - نگه‌داشتن + یا − تعداد را پشت‌سرهم تغییر می‌دهد
+   - تایپ آزاد با پشتیبانی از ارقام فارسی/عربی/لاتین؛ هنگام خروج از فیلد
+     مقدار به نزدیک‌ترین مضرب مجاز گرد می‌شود
    ===================================================== */
 function initOrderStepper() {
     const root = document.getElementById('pd-order-stepper');
@@ -40,23 +38,33 @@ function initOrderStepper() {
     const increaseButton = document.getElementById('pd-order-increase');
     const quickBox = document.getElementById('pd-order-quick');
     const limitMessage = document.getElementById('pd-order-limit-message');
-    const addButton = document.querySelector('.add-to-cart-desktop');
+    const unitsLabel = document.getElementById('pd-order-units');
+    const packBox = document.getElementById('pd-order-pack');
+    const packText = document.getElementById('pd-order-pack-text');
+    const hintLabel = document.getElementById('pd-order-hint');
+    const maxLabel = document.getElementById('pd-order-max');
+    const addButton = document.querySelector('#arv-btn .add-to-cart-desktop') || document.querySelector('.add-to-cart-desktop');
+    const addButtonText = addButton ? addButton.querySelector('.add-to-cart-text') : null;
 
     if (!input || !countLabel || !decreaseButton || !increaseButton) return;
 
-    const saleType = Number.parseInt(root.dataset.saleType, 10) || 1;
-    const step = Math.max(1, Number.parseInt(root.dataset.step, 10) || 1);
-    const perCarton = Math.max(1, Number.parseInt(root.dataset.perCarton, 10) || 1);
-    const rawMax = Math.max(0, Number.parseInt(root.dataset.max, 10) || 0);
-    // سقف سفارش = موجودی واقعی (نه گرد شده به پله). پله فقط گام افزایش/کاهش است.
-    const maxAllowed = rawMax;
-    const unitName = root.dataset.unitLabel || (saleType === 2 ? 'بسته' : 'عدد');
     const fa = n => Number(n).toLocaleString('fa-IR');
 
-    let quantity = 0;
-    let messageTimer = null;
+    let saleType = Number.parseInt(root.dataset.saleType, 10) || 1;
+    let step = Math.max(1, Number.parseInt(root.dataset.step, 10) || 1);
+    let minInput = Math.max(1, Number.parseInt(root.dataset.min, 10) || 1);
+    let perCarton = Math.max(1, Number.parseInt(root.dataset.perCarton, 10) || 1);
+    let rawMax = Math.max(0, Number.parseInt(root.dataset.max, 10) || 0);
+    let packName = (root.dataset.packLabel || '').trim() || 'بسته';
+    let unitName = (root.dataset.unitLabel || '').trim() || (saleType === 2 ? packName : 'عدد');
 
-    if (unitLabel) unitLabel.textContent = unitName;
+    let maxAllowed = 0;
+    let minQuantity = 0;
+    let minimumBase = 1;
+    let quantity = 0;
+    let isBusy = false;
+    let messageTimer = null;
+    let quickButtons = [];
 
     function normalizeDigits(value) {
         return String(value)
@@ -65,117 +73,227 @@ function initOrderStepper() {
             .replace(/[^0-9]/g, '');
     }
 
-    function setLimitMessage(message, autoHideMs) {
-        if (!limitMessage) return;
-        clearTimeout(messageTimer);
-        limitMessage.textContent = message || '';
-        limitMessage.hidden = !message;
-        if (message && autoHideMs) {
-            messageTimer = setTimeout(() => {
-                limitMessage.hidden = true;
-                limitMessage.textContent = '';
-            }, autoHideMs);
-        }
-    }
-
-    function maxMessage() {
-        return `حداکثر تعداد قابل سفارش ${fa(maxAllowed)} ${unitName} است.`;
-    }
-
     function getPricedQuantity(value) {
         return saleType === 2 ? value * perCarton : value;
     }
 
-    // ---------- دکمه‌های انتخاب سریع (داینامیک) ----------
-    const quickValues = [1, 2, 3]
-        .map(m => m * step)
-        .filter(v => v <= maxAllowed);
+    function applyLimits() {
+        minimumBase = saleType === 2 ? Math.max(1, minInput) : step;
+        const steppedMax = rawMax > 0 ? Math.floor(rawMax / step) * step : 0;
 
-    const quickButtons = quickValues.map(value => {
-        const button = document.createElement('button');
-        button.type = 'button';
-        button.className = 'pd-order-quick-btn';
-        button.dataset.quickQuantity = String(value);
-        button.textContent = fa(value);
-        button.addEventListener('click', () => setQuantity(value, { snap: false }));
-        if (quickBox) quickBox.appendChild(button);
-        return button;
-    });
+        if (rawMax >= minimumBase && steppedMax >= minimumBase) {
+            maxAllowed = steppedMax;
+            minQuantity = minimumBase;
+        } else {
+            maxAllowed = 0;
+            minQuantity = 0;
+        }
+    }
 
-    // ---------- به‌روزرسانی نمایش ----------
+    function emptyLimitMessage() {
+        if (rawMax > 0 && minimumBase > 1) {
+            return 'موجودی برای حداقل سفارش ' + fa(minimumBase) + ' ' + unitName + ' کافی نیست.';
+        }
+        return 'در حال حاضر موجودی قابل سفارش برای این محصول وجود ندارد.';
+    }
+
+    function maxOrderMessage() {
+        return 'حداکثر تعداد قابل سفارش ' + fa(maxAllowed) + ' ' + unitName + ' است.';
+    }
+
+    function setNotice(message, options = {}) {
+        if (!limitMessage) return;
+        clearTimeout(messageTimer);
+        messageTimer = null;
+
+        if (!message) {
+            limitMessage.textContent = '';
+            limitMessage.hidden = true;
+            limitMessage.classList.remove('is-error');
+            return;
+        }
+
+        limitMessage.textContent = message;
+        limitMessage.hidden = false;
+        limitMessage.classList.toggle('is-error', options.tone === 'error');
+
+        if (options.autoHideMs) {
+            messageTimer = setTimeout(() => {
+                limitMessage.hidden = true;
+                limitMessage.textContent = '';
+                limitMessage.classList.remove('is-error');
+            }, options.autoHideMs);
+        }
+    }
+
+    function isValidQuantity(value) {
+        return maxAllowed > 0 &&
+            value >= minQuantity &&
+            value <= maxAllowed &&
+            value % step === 0;
+    }
+
     function updateSummary(writeInput = true) {
         if (writeInput) input.value = String(quantity);
-        countLabel.textContent = fa(quantity);
 
-        const nextStep = Math.floor(quantity / step) * step + step;
-        decreaseButton.disabled = quantity <= 0;
-        increaseButton.disabled = maxAllowed <= 0 || nextStep > maxAllowed;
+        countLabel.textContent = fa(quantity);
+        if (unitLabel) unitLabel.textContent = unitName;
+
+        const valid = isValidQuantity(quantity);
+        const nextUp = (Math.floor(quantity / step) + 1) * step;
+
+        decreaseButton.disabled = isBusy || maxAllowed <= 0 || quantity <= minQuantity;
+        increaseButton.disabled = isBusy || maxAllowed <= 0 || nextUp > maxAllowed;
 
         quickButtons.forEach(button => {
             const quickValue = Number.parseInt(button.dataset.quickQuantity, 10);
-            const active = quantity === quickValue;
+            const active = valid && quantity === quickValue;
+            button.disabled = isBusy;
             button.classList.toggle('is-active', active);
             button.setAttribute('aria-pressed', active ? 'true' : 'false');
         });
 
+        if (unitsLabel) {
+            const showUnits = saleType === 2 && perCarton > 1 && quantity > 1;
+            if (showUnits) {
+                unitsLabel.textContent = 'معادل ' + fa(quantity * perCarton) + ' عدد محصول';
+            }
+            unitsLabel.hidden = !showUnits;
+        }
+
+        if (packBox && packText) {
+            const showPack = saleType === 2;
+            if (showPack) {
+                packText.textContent = 'هر ' + packName + ' شامل ' + fa(perCarton) + ' عدد محصول است.';
+            }
+            packBox.hidden = !showPack;
+        }
+
+        if (hintLabel) {
+            const showHint = saleType === 3;
+            if (showHint) {
+                hintLabel.textContent = 'سفارش فقط در مضرب‌های ' + fa(step) + ' ' + unitName + ' امکان‌پذیر است.';
+            } else {
+                hintLabel.textContent = '';
+            }
+            hintLabel.hidden = !showHint;
+        }
+
+        if (maxLabel) {
+            maxLabel.textContent = maxAllowed > 0
+                ? 'حداکثر ' + fa(maxAllowed) + ' ' + unitName
+                : 'ناموجود';
+        }
+
         if (addButton) {
             addButton.dataset.quantity = String(quantity);
-            addButton.disabled = quantity <= 0 || maxAllowed <= 0;
+            addButton.disabled = isBusy || !valid;
+            addButton.setAttribute('aria-disabled', addButton.disabled ? 'true' : 'false');
+        }
+
+        if (addButtonText && !isBusy) {
+            if (maxAllowed <= 0) {
+                addButtonText.textContent = 'ناموجود';
+            } else if (valid) {
+                addButtonText.textContent = 'افزودن ' + fa(quantity) + ' ' + unitName + ' به سبد خرید';
+            } else {
+                addButtonText.textContent = 'افزودن به سبد خرید';
+            }
         }
 
         updateTotalPrice(getPricedQuantity(quantity));
     }
 
-    // گرد کردن به نزدیک‌ترین مضرب پله (حداقل یک پله اگر عدد مثبت است)
     function snapQuantity(value) {
+        if (maxAllowed <= 0) return 0;
+
         let parsed = Number.parseInt(value, 10);
-        if (!Number.isFinite(parsed) || parsed <= 0 || maxAllowed <= 0) return 0;
+        if (!Number.isFinite(parsed) || parsed <= 0) return minQuantity;
+
         parsed = Math.min(parsed, maxAllowed);
         let snapped = Math.round(parsed / step) * step;
-        if (snapped < step) snapped = Math.min(step, maxAllowed);
+        if (snapped < minQuantity) snapped = minQuantity;
         if (snapped > maxAllowed) snapped = maxAllowed;
         return snapped;
     }
 
     function setQuantity(value, options = {}) {
-        quantity = options.snap === false
-            ? Math.max(0, Math.min(Number.parseInt(value, 10) || 0, maxAllowed))
-            : snapQuantity(value);
-        if (options.clearMessage !== false) setLimitMessage('');
+        let parsed = Number.parseInt(value, 10);
+        if (!Number.isFinite(parsed) || parsed < 0) parsed = 0;
+
+        if (maxAllowed <= 0) {
+            parsed = 0;
+        } else {
+            parsed = Math.min(parsed, maxAllowed);
+        }
+
+        quantity = options.snap === false ? parsed : snapQuantity(parsed);
+        if (options.clearMessage !== false) setNotice('');
         updateSummary(options.writeInput !== false);
     }
 
-    // ---------- + و − ----------
+    function renderQuickButtons() {
+        if (!quickBox) return;
+        quickBox.innerHTML = '';
+        quickButtons = [];
+
+        const showQuick = (saleType === 2 || step > 1) && maxAllowed > 0;
+        if (!showQuick) {
+            quickBox.hidden = true;
+            return;
+        }
+
+        const values = [0, 1, 2]
+            .map(offset => minQuantity + offset * step)
+            .filter((value, index, list) => value <= maxAllowed && list.indexOf(value) === index);
+
+        if (values.length < 2) {
+            quickBox.hidden = true;
+            return;
+        }
+
+        values.forEach(value => {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'pd-order-quick-btn';
+            button.dataset.quickQuantity = String(value);
+            button.textContent = fa(value);
+            button.setAttribute('aria-label', 'انتخاب ' + fa(value) + ' ' + unitName);
+            button.setAttribute('aria-pressed', 'false');
+            button.addEventListener('click', () => setQuantity(value, { snap: false }));
+            quickBox.appendChild(button);
+            quickButtons.push(button);
+        });
+
+        quickBox.hidden = false;
+    }
+
     function changeQuantity(direction) {
+        if (isBusy) return false;
+
         if (maxAllowed <= 0) {
-            setLimitMessage('در حال حاضر موجودی قابل سفارش برای این محصول وجود ندارد.');
+            setNotice(emptyLimitMessage(), { tone: 'error' });
             return false;
         }
 
         let next;
         if (direction > 0) {
-            // مضرب بعدی پله (اگر عدد تایپ‌شده مضرب نیست، به مضرب بالاتر می‌رود)
-            next = Math.floor(quantity / step) * step + step;
-            // اجازه خرید باقی‌مانده‌ی کمتر از یک پله (مثلاً موجودی ۶ با پله ۵)
-            if (next > maxAllowed && quantity < maxAllowed) {
-                next = maxAllowed;
+            next = (Math.floor(quantity / step) + 1) * step;
+            if (next > maxAllowed) {
+                setNotice(maxOrderMessage(), { autoHideMs: 2500 });
+                return false;
             }
         } else {
-            // مضرب قبلی پله (اگر روی مقدار باقی‌مانده بودیم، به مضرب پایین‌تر برگرد)
-            next = Math.ceil(quantity / step) * step - step;
-            if (next < 0) next = 0;
-        }
-
-        if (next > maxAllowed) {
-            setLimitMessage(maxMessage(), 2500);
-            return false;
+            if (quantity <= minQuantity) return false;
+            next = (Math.ceil(quantity / step) - 1) * step;
+            if (next < minQuantity) next = minQuantity;
+            if (next >= quantity) next = Math.max(minQuantity, quantity - step);
         }
 
         setQuantity(Math.max(0, next), { snap: false });
         return true;
     }
 
-    // نگه‌داشتن دکمه = تکرار خودکار
     function bindHold(button, direction) {
         let delayTimer = null;
         let repeatTimer = null;
@@ -187,7 +305,7 @@ function initOrderStepper() {
         };
 
         button.addEventListener('pointerdown', event => {
-            if (button.disabled) return;
+            if (button.disabled || isBusy) return;
             if (event.pointerType === 'mouse' && event.button !== 0) return;
             event.preventDefault();
 
@@ -195,15 +313,16 @@ function initOrderStepper() {
 
             delayTimer = setTimeout(() => {
                 repeatTimer = setInterval(() => {
-                    if (button.disabled || !changeQuantity(direction)) stop();
+                    if (button.disabled || isBusy || !changeQuantity(direction)) stop();
                 }, 110);
             }, 420);
         });
 
-        ['pointerup', 'pointerleave', 'pointercancel'].forEach(name => button.addEventListener(name, stop));
+        ['pointerup', 'pointerleave', 'pointercancel'].forEach(name => {
+            button.addEventListener(name, stop);
+        });
         button.addEventListener('contextmenu', event => event.preventDefault());
 
-        // پشتیبانی از کیبورد (Enter / Space) که pointerdown ندارد
         button.addEventListener('click', event => {
             if (event.detail === 0) changeQuantity(direction);
         });
@@ -212,30 +331,31 @@ function initOrderStepper() {
     bindHold(decreaseButton, -1);
     bindHold(increaseButton, 1);
 
-    // ---------- تایپ دستی ----------
     input.addEventListener('focus', () => {
         setTimeout(() => input.select(), 0);
     });
 
     input.addEventListener('input', () => {
-        let cleanValue = normalizeDigits(input.value).replace(/^0+(?=\d)/, '');
+        if (isBusy) return;
 
         if (maxAllowed <= 0) {
             input.value = '';
             quantity = 0;
-            setLimitMessage('در حال حاضر موجودی قابل سفارش برای این محصول وجود ندارد.');
+            setNotice(emptyLimitMessage(), { tone: 'error' });
             updateSummary(false);
             return;
         }
 
+        let cleanValue = normalizeDigits(input.value).replace(/^0+(?=\d)/, '');
         let parsed = cleanValue === '' ? 0 : Number.parseInt(cleanValue, 10);
+        if (!Number.isFinite(parsed)) parsed = 0;
 
         if (parsed > maxAllowed) {
             parsed = maxAllowed;
             cleanValue = String(maxAllowed);
-            setLimitMessage(maxMessage(), 2500);
+            setNotice(maxOrderMessage(), { autoHideMs: 2500 });
         } else {
-            setLimitMessage('');
+            setNotice('');
         }
 
         if (input.value !== cleanValue) input.value = cleanValue;
@@ -243,14 +363,18 @@ function initOrderStepper() {
         updateSummary(false);
     });
 
-    // با خروج از فیلد، عدد به نزدیک‌ترین مضرب مجاز تنظیم می‌شود
     input.addEventListener('blur', () => {
+        if (isBusy) return;
+
         const typed = Number.parseInt(normalizeDigits(input.value), 10) || 0;
         const snapped = snapQuantity(typed);
-        setQuantity(snapped, { snap: false, clearMessage: false });
+        setQuantity(snapped, { snap: false, clearMessage: true });
 
-        if (typed > 0 && snapped !== typed && snapped > 0 && step > 1) {
-            setLimitMessage(`تعداد به نزدیک‌ترین مضرب ${fa(step)} یعنی ${fa(snapped)} ${unitName} تنظیم شد.`, 3000);
+        if (typed > 0 && snapped !== typed && step > 1) {
+            setNotice(
+                'تعداد به نزدیک‌ترین مضرب ' + fa(step) + ' یعنی ' + fa(snapped) + ' ' + unitName + ' تنظیم شد.',
+                { autoHideMs: 3000 }
+            );
         }
     });
 
@@ -267,15 +391,80 @@ function initOrderStepper() {
         }
     });
 
-    // ---------- شروع ----------
-    // مقدار اولیه = یک پله (حداقل تعداد قابل سفارش) تا دکمه «افزودن به سبد»
-    // از همان ابتدا فعال باشد. قبلاً مقدار ۰ بود و همین باعث می‌شد دکمه
-    // با وجود موجودی محصول، غیرفعال (خاکستری) نمایش داده شود.
-    const initialQuantity = maxAllowed > 0 ? snapQuantity(step) : 0;
-    setQuantity(initialQuantity, { snap: false });
-    if (maxAllowed <= 0) {
-        setLimitMessage('در حال حاضر موجودی قابل سفارش برای این محصول وجود ندارد.');
+    function setBusy(busy) {
+        isBusy = Boolean(busy);
+        root.classList.toggle('is-busy', isBusy);
+        input.readOnly = isBusy;
+        if (isBusy) {
+            input.setAttribute('aria-readonly', 'true');
+        } else {
+            input.removeAttribute('aria-readonly');
+        }
+        if (addButton) addButton.setAttribute('aria-busy', isBusy ? 'true' : 'false');
+        updateSummary(false);
     }
+
+    function configure(options = {}) {
+        if (isBusy || !options || typeof options !== 'object') return;
+
+        const nextSaleType = Number.parseInt(options.saleType, 10);
+        if (Number.isFinite(nextSaleType) && nextSaleType > 0) saleType = nextSaleType;
+
+        const nextStep = Number.parseInt(options.step, 10);
+        step = Math.max(1, Number.isFinite(nextStep) ? nextStep : 1);
+
+        const nextMin = Number.parseInt(options.min, 10);
+        minInput = Math.max(1, Number.isFinite(nextMin) ? nextMin : 1);
+
+        const nextPerCarton = Number.parseInt(options.perCarton, 10);
+        perCarton = Math.max(1, Number.isFinite(nextPerCarton) ? nextPerCarton : 1);
+
+        if (typeof options.packLabel === 'string' && options.packLabel.trim()) {
+            packName = options.packLabel.trim();
+        }
+
+        unitName = typeof options.unitLabel === 'string' && options.unitLabel.trim()
+            ? options.unitLabel.trim()
+            : (saleType === 2 ? packName : 'عدد');
+
+        const nextMax = Number.parseInt(options.max, 10);
+        rawMax = Math.max(0, Number.isFinite(nextMax) ? nextMax : 0);
+
+        root.dataset.saleType = String(saleType);
+        root.dataset.step = String(step);
+        root.dataset.min = String(minInput);
+        root.dataset.perCarton = String(perCarton);
+        root.dataset.max = String(rawMax);
+        root.dataset.unitLabel = unitName;
+        root.dataset.packLabel = packName;
+
+        applyLimits();
+        setNotice('');
+        renderQuickButtons();
+        setQuantity(maxAllowed > 0 ? minQuantity : 0, { snap: false });
+        if (maxAllowed <= 0) {
+            setNotice(emptyLimitMessage(), { tone: 'error' });
+        }
+    }
+
+    applyLimits();
+    renderQuickButtons();
+    setQuantity(maxAllowed > 0 ? minQuantity : 0, { snap: false });
+    if (maxAllowed <= 0) {
+        setNotice(emptyLimitMessage(), { tone: 'error' });
+    }
+
+    window.pdOrderStepper = {
+        getQuantity: () => quantity,
+        getSaleType: () => saleType,
+        getUnitLabel: () => unitName,
+        getPackLabel: () => packName,
+        isBusy: () => isBusy,
+        setBusy,
+        configure,
+        setQuantity: (value, options = {}) => setQuantity(value, options),
+        refresh: () => updateSummary(true)
+    };
 }
 
 function updateTotalPrice(quantity) {
@@ -292,41 +481,6 @@ function updateTotalPrice(quantity) {
         const originalUnitPrice = Number(originalTotalElement.dataset.unitPrice || 0) || 0;
         originalTotalElement.textContent = (originalUnitPrice * safeQuantity).toLocaleString('en-US') + ' تومان';
     }
-}
-
-// تابع عمومی برای افزودن به سبد خرید
-function addToCart(productId, quantity, detail) {
-    // بررسی مجدد موجودی قبل از افزودن به سبد
-    if (getProductStock() <= 0) {
-        showToast('متاسفانه این محصول موجود نمی‌باشد', 'error');
-        return;
-    }
-
-    const formData = new FormData();
-    formData.append('product_id', productId);
-    formData.append('quantity', quantity);
-    if (detail) {
-        formData.append('detail', detail);
-    }
-    formData.append('csrfmiddlewaretoken', document.querySelector('[name=csrfmiddlewaretoken]').value);
-
-    fetch('/cart/add/', {
-        method: 'POST',
-        body: formData
-    })
-    .then(response => response.json())
-    .then(data => {
-        if (data.success) {
-            window.location.href = '/order/cart';
-            return;
-        }
-
-        showToast(data.error || 'خطا در افزودن به سبد خرید', 'error');
-    })
-    .catch(error => {
-        console.error('Error:', error);
-        showToast('خطا در ارتباط با سرور', 'error');
-    });
 }
 
 // تابع نمایش toast
@@ -741,32 +895,6 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     });
 
-    // ========================
-    // مدیریت دکمه‌های خرید
-    // ========================
-    const desktopAddToCartBtn = document.querySelector('.add-to-cart-desktop');
-    if (desktopAddToCartBtn) {
-        desktopAddToCartBtn.addEventListener('click', function() {
-            // جلوگیری از افزودن به سبد اگر موجودی صفر است
-            if (getProductStock() <= 0) {
-                showToast('متاسفانه این محصول موجود نمی‌باشد', 'error');
-                return;
-            }
-
-            const productId = this.getAttribute('data-product-id');
-            // مقدار نهایی و تأییدشده (مضرب پله) که stepper در dataset نگه می‌دارد
-            const quantity = parseInt(this.dataset.quantity, 10) || 0;
-
-            if (quantity <= 0) {
-                showToast('ابتدا تعداد سفارش را انتخاب کنید.', 'error');
-                return;
-            }
-
-            const selectedSizeElement = document.getElementById('selected-size');
-            const selectedSize = selectedSizeElement ? selectedSizeElement.value : '';
-            addToCart(productId, quantity, selectedSize);
-        });
-    }
 });
 
 // ========================

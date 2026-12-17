@@ -262,7 +262,6 @@ function hideCartModal() {
 
 // تابع اصلی برای مدیریت رویدادها
 function setupCartFunctionality() {
-    // Get current product details
     const productId = "{{ product.id }}";
 
     window.currentSaleType = {{ default_sale_type.typeSale|default:1 }};
@@ -271,12 +270,62 @@ function setupCartFunctionality() {
     window.currentMemberCarton = {{ default_sale_type.memberCarton|default:1 }};
     window.currentLimitedSale = {{ default_sale_type.limitedSale|default:1 }};
 
-    // Elements
+    if (!window.pdOrderStepper && typeof initOrderStepper === 'function') {
+        initOrderStepper();
+    }
+
+    const stepperRoot = document.getElementById('pd-order-stepper');
     const quantityInput = document.getElementById('quantity');
-    const incrementBtn = document.querySelector('.increment');
-    const decrementBtn = document.querySelector('.decrement');
-    const addToCartBtn = document.querySelector('.add-to-cart-btn');
+    const addToCartBtn = document.querySelector('#arv-btn .add-to-cart-btn') || document.querySelector('.add-to-cart-btn');
+    const addToCartText = addToCartBtn ? addToCartBtn.querySelector('.add-to-cart-text') : null;
+    const feedbackBox = document.getElementById('pd-cart-feedback');
     const continueBtn = document.getElementById('continueShoppingBtn');
+
+    const pageStock = (() => {
+        const page = document.querySelector('.pd-page');
+        const stock = page ? Number(page.dataset.productStock) : 0;
+        return Number.isFinite(stock) && stock > 0 ? stock : 0;
+    })();
+
+    function hideFeedback() {
+        if (!feedbackBox) return;
+        feedbackBox.hidden = true;
+        feedbackBox.textContent = '';
+    }
+
+    function showFeedback(message) {
+        if (!feedbackBox) return;
+        feedbackBox.textContent = message;
+        feedbackBox.hidden = false;
+    }
+
+    function setButtonState(state, text) {
+        if (!addToCartBtn) return;
+        addToCartBtn.dataset.state = state;
+        addToCartBtn.setAttribute('aria-busy', state === 'loading' ? 'true' : 'false');
+        if (addToCartText && typeof text === 'string') {
+            addToCartText.textContent = text;
+        }
+    }
+
+    function getServerErrorMessage(data) {
+        const raw = data && data.error ? String(data.error).trim() : '';
+        if (raw && /[\u0600-\u06FF]/.test(raw)) {
+            return raw;
+        }
+        return 'خطا در افزودن به سبد خرید. لطفاً دوباره تلاش کنید.';
+    }
+
+    function getPackLabel() {
+        return ((stepperRoot && stepperRoot.dataset.packLabel) || '').trim() || 'بسته';
+    }
+
+    function getQuantityForSubmit() {
+        if (window.pdOrderStepper) {
+            return window.pdOrderStepper.getQuantity();
+        }
+        return quantityInput ? (parseInt(quantityInput.value, 10) || 0) : 0;
+    }
 
     // ========================
     // Event Listeners
@@ -297,114 +346,45 @@ function setupCartFunctionality() {
         }
     });
 
-    // Update total price
-    function updateTotalPrice() {
-        if (!quantityInput) return;
-
-        const quantity = parseInt(quantityInput.value) || 1;
-        let totalPrice;
-
-        if (window.currentSaleType === 2) {
-            totalPrice = quantity * window.currentUnitPrice * window.currentMemberCarton;
-        } else if (window.currentSaleType === 3) {
-            totalPrice = quantity * window.currentUnitPrice;
-        } else {
-            totalPrice = quantity * window.currentUnitPrice;
-        }
-
-        const totalPriceElement = document.getElementById('total-price');
-        if (totalPriceElement) {
-            totalPriceElement.textContent = totalPrice.toLocaleString() + ' تومان';
-        }
-    }
-
-    // Setup quantity controls
-    if (quantityInput && incrementBtn && decrementBtn) {
-        let minValue = 1;
-        let maxValue = 1000;
-
-        if (window.currentSaleType === 1) {
-            minValue = 1;
-            quantityInput.value = 1;
-        } else {
-            minValue = window.currentLimitedSale;
-            quantityInput.value = minValue;
-        }
-
-        quantityInput.min = minValue;
-        quantityInput.max = maxValue;
-
-        // حذف event listeners قبلی
-        const newIncrementBtn = incrementBtn.cloneNode(true);
-        const newDecrementBtn = decrementBtn.cloneNode(true);
-        incrementBtn.parentNode.replaceChild(newIncrementBtn, incrementBtn);
-        decrementBtn.parentNode.replaceChild(newDecrementBtn, decrementBtn);
-
-        // اضافه کردن event listeners جدید
-        newIncrementBtn.addEventListener('click', function() {
-            let currentValue = parseInt(quantityInput.value) || 1;
-            if (currentValue >= maxValue) return;
-            quantityInput.value = currentValue + 1;
-            updateTotalPrice();
-        });
-
-        newDecrementBtn.addEventListener('click', function() {
-            let currentValue = parseInt(quantityInput.value) || 1;
-            let currentMin = parseInt(quantityInput.min) || 1;
-            if (currentValue > currentMin) {
-                quantityInput.value = currentValue - 1;
-                updateTotalPrice();
-            }
-        });
-
-        quantityInput.addEventListener('input', function() {
-            let value = parseInt(this.value) || 1;
-            let currentMin = parseInt(quantityInput.min) || 1;
-            let currentMax = parseInt(quantityInput.max) || 1000;
-
-            if (value < currentMin) value = currentMin;
-            if (value > currentMax) value = currentMax;
-
-            this.value = value;
-            updateTotalPrice();
-        });
-    }
-
-    // Add to cart button - جلوگیری از کلیک‌های متوالی
+    // ========================
+    // Add to cart
+    // ========================
     if (addToCartBtn) {
-        // حذف event listeners قبلی
-        const newAddToCartBtn = addToCartBtn.cloneNode(true);
-        addToCartBtn.parentNode.replaceChild(newAddToCartBtn, addToCartBtn);
-
-        newAddToCartBtn.addEventListener('click', async function(event) {
+        addToCartBtn.addEventListener('click', async function(event) {
             event.preventDefault();
             event.stopPropagation();
 
-            // اگر در حال پردازش است، از اجرای مجدد جلوگیری کن
-            if (isProcessing) {
+            if (isProcessing || this.dataset.state === 'loading' || this.dataset.state === 'success') {
+                return;
+            }
+            if (this.disabled) {
                 return;
             }
 
+            const quantity = getQuantityForSubmit();
+            if (!quantity || quantity <= 0) {
+                showFeedback('لطفاً ابتدا تعداد سفارش را انتخاب کنید.');
+                return;
+            }
+
+            hideFeedback();
             isProcessing = true;
 
-            // Disable button
-            this.disabled = true;
-            const originalText = this.innerHTML;
-            this.innerHTML = '<span class="add-to-cart-text">در حال افزودن...</span>';
+            if (window.pdOrderStepper) {
+                window.pdOrderStepper.setBusy(true);
+            } else {
+                this.disabled = true;
+            }
+            setButtonState('loading', 'در حال افزودن...');
 
-            // Collect data
-            const quantity = parseInt(quantityInput.value) || window.currentLimitedSale;
             const productData = {
                 product_id: productId,
                 quantity: quantity,
                 sale_type: window.currentSaleType,
-                detail: '',
+                detail: ''
             };
 
             try {
-                console.log('ارسال درخواست افزودن به سبد...');
-
-                // Send request
                 const response = await fetch('/order/cart/add/', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
@@ -412,102 +392,151 @@ function setupCartFunctionality() {
                     credentials: 'same-origin'
                 });
 
-                const data = await response.json();
-                console.log('پاسخ دریافت شد:', data);
+                let data = null;
+                try {
+                    data = await response.json();
+                } catch (parseError) {
+                    data = null;
+                }
 
-                // Re-enable button
-                this.disabled = false;
-                this.innerHTML = originalText;
-                isProcessing = false;
+                if (response.ok && data && data.success) {
+                    setButtonState('success', 'به سبد خرید اضافه شد');
 
-                if (data.success) {
-                    // بعد از افزودن موفق، بدون نمایش مودال به صفحه سبد خرید/تسویه برو
                     if (window.cartManager) {
                         window.cartManager.updateCartDisplay(data);
                     }
 
-                    this.innerHTML = '<span class="add-to-cart-text">در حال انتقال به سبد خرید...</span>';
-
-                    window.location.href = "{% url 'order:cart_page' %}";
+                    window.setTimeout(function() {
+                        window.location.href = "{% url 'order:cart_page' %}";
+                    }, 350);
                     return;
-
-                } else {
-                    console.log('خطا:', data.error);
-                    // نمایش خطا
-                    alert('خطا: ' + (data.error || 'خطا در افزودن به سبد خرید'));
                 }
 
+                isProcessing = false;
+                if (window.pdOrderStepper) {
+                    window.pdOrderStepper.setBusy(false);
+                } else {
+                    this.disabled = false;
+                }
+                setButtonState('idle', null);
+                showFeedback(getServerErrorMessage(data));
             } catch (error) {
                 console.error('Error adding to cart:', error);
 
-                // Re-enable button
-                this.disabled = false;
-                this.innerHTML = originalText;
                 isProcessing = false;
-
-                // نمایش خطا
-                alert('خطا در ارتباط با سرور');
+                if (window.pdOrderStepper) {
+                    window.pdOrderStepper.setBusy(false);
+                } else {
+                    this.disabled = false;
+                }
+                setButtonState('idle', null);
+                showFeedback('خطا در ارتباط با سرور. لطفاً دوباره تلاش کنید.');
             }
         });
     }
 
+    // ========================
     // Sale type switching
-    const saleTypeBtns = document.querySelectorAll('.sale-type-btn');
+    // ========================
+    function updatePriceDisplay(price, basePrice, saleType) {
+        const currentPriceElement = document.getElementById('current-price');
+        if (currentPriceElement) {
+            currentPriceElement.textContent = Number(price || 0).toLocaleString('en-US');
+        }
+
+        const originalPriceElement = document.getElementById('original-price');
+        if (originalPriceElement) {
+            originalPriceElement.textContent = Number(basePrice || 0).toLocaleString('en-US');
+        }
+
+        const caption = document.getElementById('pd-price-caption');
+        if (caption) {
+            caption.textContent = saleType === 2
+                ? 'قیمت هر ' + getPackLabel()
+                : 'قیمت هر عدد';
+        }
+
+        const totalElement = document.getElementById('total-price');
+        if (totalElement) {
+            totalElement.dataset.unitPrice = String(Number(price || 0) || 0);
+        }
+
+        const originalTotalElement = document.getElementById('original-total-price');
+        if (originalTotalElement) {
+            originalTotalElement.dataset.unitPrice = String(Number(basePrice || 0) || 0);
+        }
+    }
+
+    function configureStepperForSale(meta) {
+        if (!window.pdOrderStepper) return;
+
+        const packName = getPackLabel();
+        const isCarton = meta.saleType === 2;
+        const memberCarton = Math.max(0, meta.memberCarton || 0);
+        const limitedSale = Math.max(0, meta.limitedSale || 0) || 1;
+
+        window.pdOrderStepper.configure({
+            saleType: meta.saleType,
+            step: meta.saleType === 3 ? limitedSale : 1,
+            min: isCarton ? limitedSale : 1,
+            perCarton: isCarton ? Math.max(1, memberCarton) : 1,
+            max: isCarton
+                ? (memberCarton > 0 ? Math.floor(pageStock / memberCarton) : 0)
+                : pageStock,
+            unitLabel: isCarton ? packName : 'عدد',
+            packLabel: packName
+        });
+    }
+
+    const saleTypeBtns = Array.from(document.querySelectorAll('.sale-type-btn'));
     saleTypeBtns.forEach(btn => {
-        // حذف event listeners قبلی
-        const newBtn = btn.cloneNode(true);
-        btn.parentNode.replaceChild(newBtn, btn);
+        btn.addEventListener('click', function() {
+            if (isProcessing || this.classList.contains('is-active')) {
+                return;
+            }
 
-        newBtn.addEventListener('click', function() {
-            saleTypeBtns.forEach(b => {
-                b.classList.remove('bg-blue-500', 'text-white', 'border-blue-500');
-                b.classList.add('border-gray-300');
-            });
-            this.classList.remove('border-gray-300');
-            this.classList.add('bg-blue-500', 'text-white', 'border-blue-500');
-
-            const newPrice = parseFloat(this.getAttribute('data-price'));
-            const newBasePrice = parseFloat(this.getAttribute('data-base-price'));
-            const newSaleType = parseInt(this.getAttribute('data-sale-type'));
-            const newMemberCarton = parseInt(this.getAttribute('data-member-carton')) || 1;
-            const newLimitedSale = parseInt(this.getAttribute('data-limited-sale')) || 1;
+            const newPrice = parseFloat(this.getAttribute('data-price')) || 0;
+            const newBasePrice = parseFloat(this.getAttribute('data-base-price')) || 0;
+            const newSaleType = parseInt(this.getAttribute('data-sale-type'), 10) || 1;
+            const newMemberCarton = parseInt(this.getAttribute('data-member-carton'), 10) || 0;
+            const newLimitedSale = parseInt(this.getAttribute('data-limited-sale'), 10) || 0;
 
             window.currentUnitPrice = newPrice;
             window.currentBasePrice = newBasePrice;
             window.currentSaleType = newSaleType;
-            window.currentMemberCarton = newMemberCarton;
-            window.currentLimitedSale = newLimitedSale;
+            window.currentMemberCarton = newMemberCarton || 1;
+            window.currentLimitedSale = newLimitedSale || 1;
 
-            const currentPriceElement = document.getElementById('current-price');
-            if (currentPriceElement) {
-                currentPriceElement.textContent = newPrice.toLocaleString();
+            saleTypeBtns.forEach(b => {
+                const active = b === this;
+                b.classList.toggle('is-active', active);
+                b.setAttribute('aria-checked', active ? 'true' : 'false');
+            });
+
+            hideFeedback();
+            updatePriceDisplay(newPrice, newBasePrice, newSaleType);
+
+            if (window.pdOrderStepper) {
+                configureStepperForSale({
+                    saleType: newSaleType,
+                    memberCarton: newMemberCarton,
+                    limitedSale: newLimitedSale
+                });
+                return;
             }
 
             if (quantityInput) {
-                if (newSaleType === 1) {
-                    quantityInput.value = 1;
-                    quantityInput.min = 1;
-                } else {
-                    quantityInput.value = newLimitedSale;
-                    quantityInput.min = newLimitedSale;
+                const isCarton = newSaleType === 2;
+                const quantity = newSaleType === 1 ? 1 : (newLimitedSale || 1);
+                quantityInput.value = String(quantity);
+                quantityInput.min = String(quantity);
+
+                if (typeof window.updateTotalPrice === 'function') {
+                    window.updateTotalPrice(isCarton ? quantity * (newMemberCarton || 1) : quantity);
                 }
             }
-
-            updateTotalPrice();
         });
     });
-
-    // Initialize
-    if (quantityInput) {
-        if (window.currentSaleType === 1) {
-            quantityInput.value = 1;
-        } else {
-            quantityInput.value = window.currentLimitedSale;
-            quantityInput.min = window.currentLimitedSale;
-        }
-    }
-
-    updateTotalPrice();
 }
 
 // ========================
