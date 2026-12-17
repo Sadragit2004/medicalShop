@@ -37,6 +37,69 @@
 
 {% include 'product_app/product/partials/product_detail/modals.html' %}
 
+
+<script>
+
+(function () {
+    function initProductButtonReset() {
+        const qty = document.getElementById('quantity');
+
+        const buttons = document.querySelectorAll(
+            '.add-to-cart-btn, #add-to-cart, .product-add-to-cart'
+        );
+
+        if (!buttons.length) return;
+
+        buttons.forEach(button => {
+            if (button.dataset.originalStateSaved) return;
+
+            button.dataset.originalStateSaved = '1';
+
+            const originalHTML = button.innerHTML;
+            const originalHref = button.getAttribute('href');
+            const originalClass = button.className;
+            const originalDisabled = button.disabled;
+
+            function restoreButton() {
+                button.innerHTML = originalHTML;
+
+                if (originalHref !== null) {
+                    button.setAttribute('href', originalHref);
+                } else {
+                    button.removeAttribute('href');
+                }
+
+                button.className = originalClass;
+                button.disabled = originalDisabled;
+                button.removeAttribute('data-cart-added');
+                button.removeAttribute('data-added');
+            }
+
+            if (qty) {
+                qty.addEventListener('input', restoreButton);
+                qty.addEventListener('change', restoreButton);
+            }
+
+            window.addEventListener('pageshow', function () {
+                restoreButton();
+            });
+
+            window.addEventListener('popstate', restoreButton);
+        });
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener(
+            'DOMContentLoaded',
+            initProductButtonReset
+        );
+    } else {
+        initProductButtonReset();
+    }
+})();
+
+</script>
+
 {% csrf_token %}
 <script src="{% static 'scripts/product-detail.js' %}"></script>
 <script src="{% static 'js/cart.js' %}"></script>
