@@ -172,7 +172,7 @@ function initOrderStepper() {
         if (hintLabel) {
             const showHint = saleType === 3;
             if (showHint) {
-                hintLabel.textContent = 'سفارش فقط در مضرب‌های ' + fa(step) + ' ' + unitName + ' امکان‌پذیر است.';
+                hintLabel.textContent = '';
             } else {
                 hintLabel.textContent = '';
             }
