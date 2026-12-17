@@ -47,18 +47,21 @@
         {% endif %}
 
         <div class="ct-main">
-            <!-- ۱. محصولات -->
+
+            <!-- محصولات -->
             <section class="ct-card">
                 <div class="ct-title">
                     <h2>محصولات سفارش</h2>
                     <button type="button" class="ct-link ct-bad" onclick="clearCart()">حذف همه</button>
                 </div>
+
                 <div id="cart-products-list">
                     {% for item in cart_items %}
                     <article class="ct-item" data-cart-item data-product-id="{{ item.id }}" data-detail="{{ item.detail|default:'' }}" data-sale-type="{{ item.sale_type|default:1 }}">
                         <div class="ct-img">
                             {% if item.image %}<img src="{{ item.image }}" alt="{{ item.title }}" loading="lazy">{% endif %}
                         </div>
+
                         <div class="ct-info">
                             <div class="ct-top">
                                 <h3>{{ item.title }}</h3>
@@ -66,13 +69,17 @@
                                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6m4-6v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>
                                 </button>
                             </div>
+
                             <p class="ct-meta">
-                                {% if item.sale_type == 2 %}<span>فروش کارتنی</span>{% elif item.sale_type == 3 %}<span>فروش محدود</span>{% endif %}
+                                {% if item.sale_type == 2 %}<span>هر {{ item.pack_title|default:'بسته' }} {{ item.member_carton }} عدد</span>{% elif item.sale_type == 3 %}<span>فروش محدود</span>{% endif %}
                                 {% if item.detail %}<span>{{ item.detail }}</span>{% endif %}
                                 <span>هر واحد {{ item.price|floatformat:0|intcomma }} تومان</span>
                             </p>
+
                             <div class="ct-bot">
+                                <div class="ct-qty-wrap">
                                 <div class="ct-qty" data-quantity-control
+                                     data-pack-title="{{ item.pack_title|default:'بسته' }}"
                                      data-product-id="{{ item.id }}"
                                      data-detail="{{ item.detail|default:'' }}"
                                      data-sale-type="{{ item.sale_type|default:1 }}"
@@ -84,6 +91,12 @@
                                     <input type="number" value="{{ item.quantity }}" readonly class="quantity-input" aria-label="تعداد">
                                     <button type="button" class="decrement" onclick="changeQuantity(this, -1)" aria-label="کاهش تعداد">−</button>
                                 </div>
+                                <span class="ct-unit">
+                                    <b class="ct-unit-main">{{ item.unit_title|default:'عدد' }}</b>
+                                    {% if item.pack_count %}<small class="ct-unit-sub" data-pack-eq>= {{ item.pack_count }} {{ item.pack_title }}</small>{% endif %}
+                                </span>
+                                </div>
+
                                 <strong class="ct-line item-line-total">{{ item.total_price|floatformat:0|intcomma }} تومان</strong>
                             </div>
                         </div>
@@ -97,123 +110,199 @@
                 </div>
             </section>
 
-            <!-- ۲. گیرنده و آدرس -->
-            <section class="ct-card">
-                <div class="ct-title"><h2>گیرنده و آدرس تحویل</h2></div>
+            <!-- اطلاعات گیرنده و آدرس ارسال -->
+            <section class="ct-card ct-accordion is-open" data-checkout-accordion>
+                <div class="ct-title ct-accordion-title">
+                    <button type="button" class="ct-accordion-toggle"
+                            data-accordion-toggle
+                            aria-expanded="true"
+                            aria-controls="recipient-address-content">
 
-                <div class="ct-grid">
-                    <div class="ct-f" id="field-first-name">
-                        <label for="first-name">نام <span class="ct-req" aria-hidden="true">*</span></label>
-                        <input id="first-name" name="first_name" maxlength="100" autocomplete="given-name" aria-required="true" placeholder="نام گیرنده" value="{{ checkout_data.first_name|default:profile_first_name }}">
-                        <small class="ct-err" role="alert" hidden></small>
-                    </div>
-                    <div class="ct-f" id="field-last-name">
-                        <label for="last-name">نام خانوادگی <span class="ct-req" aria-hidden="true">*</span></label>
-                        <input id="last-name" name="last_name" maxlength="100" autocomplete="family-name" aria-required="true" placeholder="نام خانوادگی" value="{{ checkout_data.last_name|default:profile_last_name }}">
-                        <small class="ct-err" role="alert" hidden></small>
-                    </div>
-                    <div class="ct-f p" id="field-phone">
-                        <label for="recipient-phone">شماره تماس <span class="ct-req" aria-hidden="true">*</span></label>
-                        <input id="recipient-phone" name="phone" maxlength="30" inputmode="tel" autocomplete="tel" aria-required="true" placeholder="09xxxxxxxxx" value="{{ checkout_data.phone|default:profile_phone }}">
-                        <small class="ct-err" role="alert" hidden></small>
-                    </div>
+                        <span class="ct-accordion-heading-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24">
+                                <circle cx="12" cy="8" r="4"/>
+                                <path d="M4.5 20a7.5 7.5 0 0 1 15 0"/>
+                            </svg>
+                        </span>
+
+                        <h2>اطلاعات گیرنده و آدرس ارسال</h2>
+
+                        <span class="ct-accordion-indicator">
+                            <small data-accordion-label>بستن</small>
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+                        </span>
+                    </button>
                 </div>
 
-                <h3 class="ct-sub">آدرس تحویل <span class="ct-req" aria-hidden="true">*</span></h3>
+                <div class="ct-accordion-content" id="recipient-address-content"
+                     data-accordion-content aria-hidden="false">
 
-                <div class="ct-block" id="block-address">
-                    <div id="saved-address-accordion" class="ct-address-accordion" data-address-accordion {% if not user_addresses %}hidden{% endif %}>
-                        <button type="button" class="ct-address-accordion-toggle" id="saved-address-accordion-toggle" aria-expanded="false" aria-controls="saved-address-panel">
-                            <span class="ct-address-current">
-                                <strong id="saved-address-current-title">
-                                    {% for address in user_addresses %}
-                                        {% if selected_address_id|stringformat:'s' == address.id|stringformat:'s' %}{{ address.state.name }}، {{ address.city.name }}{% endif %}
-                                    {% endfor %}
-                                    {% if not selected_address_id %}انتخاب آدرس تحویل{% endif %}
-                                </strong>
-                                <small id="saved-address-current-detail">
-                                    {% for address in user_addresses %}
-                                        {% if selected_address_id|stringformat:'s' == address.id|stringformat:'s' %}{{ address.addressDetail|truncatechars:85 }}{% endif %}
-                                    {% endfor %}
-                                </small>
-                            </span>
-                            <span class="ct-address-accordion-icon" aria-hidden="true">
-                                <svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
-                            </span>
-                        </button>
-                        <div class="ct-address-panel" id="saved-address-panel" aria-hidden="true">
-                            <div id="saved-address-list" class="ct-list ct-address-list">
-                                {% if is_authenticated %}
-                                {% for address in user_addresses %}
-                                <label class="ct-address-choice" for="saved-address-{{ address.id }}">
-                                    <input type="radio" id="saved-address-{{ address.id }}" name="selected_address" value="{{ address.id }}" data-address-radio {% if selected_address_id|stringformat:'s' == address.id|stringformat:'s' %}checked{% endif %}>
-                                    <span class="ct-radio" aria-hidden="true"></span>
-                                    <span class="ct-copy">
-                                        <strong>{{ address.state.name }}، {{ address.city.name }}</strong>
-                                        <small>{{ address.addressDetail }}{% if address.postalCode %} — کد پستی {{ address.postalCode }}{% endif %}</small>
-                                    </span>
-                                </label>
-                                {% endfor %}
-                                {% endif %}
+                    <div class="ct-accordion-inner">
+
+                        <div class="ct-recipient-grid">
+                            <div class="ct-f" id="field-first-name">
+                                <label for="first-name">نام <span class="ct-req" aria-hidden="true">*</span></label>
+                                <input id="first-name" name="first_name" maxlength="100" autocomplete="given-name" aria-required="true" placeholder="نام گیرنده" value="{{ checkout_data.first_name|default:profile_first_name }}">
+                                <small class="ct-err" role="alert" hidden></small>
+                            </div>
+
+                            <div class="ct-f" id="field-last-name">
+                                <label for="last-name">نام خانوادگی <span class="ct-req" aria-hidden="true">*</span></label>
+                                <input id="last-name" name="last_name" maxlength="100" autocomplete="family-name" aria-required="true" placeholder="نام خانوادگی" value="{{ checkout_data.last_name|default:profile_last_name }}">
+                                <small class="ct-err" role="alert" hidden></small>
+                            </div>
+
+                            <div class="ct-f p" id="field-phone">
+                                <label for="recipient-phone">شماره تماس <span class="ct-req" aria-hidden="true">*</span></label>
+                                <input id="recipient-phone" name="phone" maxlength="30" inputmode="tel" autocomplete="tel" dir="ltr" aria-required="true" placeholder="09xxxxxxxxx" value="{{ checkout_data.phone|default:profile_phone }}">
+                                <small class="ct-err" role="alert" hidden></small>
                             </div>
                         </div>
-                    </div>
 
-                    {% if not is_authenticated %}
-                    <div class="ct-opt ct-opt--static" id="guest-address" hidden>
-                        <span class="ct-radio" aria-hidden="true"></span>
-                        <span class="ct-copy">
-                            <strong id="ga-title"></strong>
-                            <small id="ga-detail"></small>
-                        </span>
-                    </div>
-                    {% endif %}
+                        <h3 class="ct-sub">آدرس تحویل <span class="ct-req" aria-hidden="true">*</span></h3>
 
-                    <div class="ct-empty-addr" id="addr-empty" {% if is_authenticated and user_addresses %}hidden{% endif %}>
-                        {% if is_authenticated %}هنوز آدرسی ذخیره نکرده‌اید.{% else %}هنوز آدرسی وارد نشده است.{% endif %}
-                    </div>
+                        <div class="ct-block" id="block-address">
+                            <div id="saved-address-accordion" class="ct-address-accordion" data-address-accordion {% if not user_addresses %}hidden{% endif %}>
+                                <button type="button" class="ct-address-accordion-toggle" id="saved-address-accordion-toggle" aria-expanded="false" aria-controls="saved-address-panel">
+                                    <span class="ct-address-current">
+                                        <strong id="saved-address-current-title">
+                                            {% for address in user_addresses %}
+                                                {% if selected_address_id|stringformat:'s' == address.id|stringformat:'s' %}{{ address.state.name }}، {{ address.city.name }}{% endif %}
+                                            {% endfor %}
+                                            {% if not selected_address_id %}انتخاب آدرس تحویل{% endif %}
+                                        </strong>
+                                        <small id="saved-address-current-detail">
+                                            {% for address in user_addresses %}
+                                                {% if selected_address_id|stringformat:'s' == address.id|stringformat:'s' %}{{ address.addressDetail|truncatechars:85 }}{% endif %}
+                                            {% endfor %}
+                                        </small>
+                                    </span>
 
-                    <button type="button" class="ct-add" id="open-address-modal">
-                        <svg viewBox="0 0 24 24" aria-hidden="true" width="16" height="16"><path d="M12 5v14M5 12h14"/></svg>
-                        <span id="open-address-label">افزودن</span>
-                    </button>
-                    {% if not is_authenticated %}<p class="ct-hint">آدرس بعد از ورود به حساب شما ذخیره می‌شود.</p>{% endif %}
-                    <small class="ct-err" role="alert" hidden></small>
+                                    <span class="ct-address-accordion-icon" aria-hidden="true">
+                                        <svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
+                                    </span>
+                                </button>
+
+                                <div class="ct-address-panel" id="saved-address-panel" aria-hidden="true">
+                                    <div id="saved-address-list" class="ct-list ct-address-list">
+                                        {% if is_authenticated %}
+                                        {% for address in user_addresses %}
+                                        <label class="ct-address-choice" for="saved-address-{{ address.id }}">
+                                            <input type="radio" id="saved-address-{{ address.id }}" name="selected_address" value="{{ address.id }}" data-address-radio {% if selected_address_id|stringformat:'s' == address.id|stringformat:'s' %}checked{% endif %}>
+                                            <span class="ct-radio" aria-hidden="true"></span>
+                                            <span class="ct-copy">
+                                                <strong>{{ address.state.name }}، {{ address.city.name }}</strong>
+                                                <small>{{ address.addressDetail }}{% if address.postalCode %} — کد پستی {{ address.postalCode }}{% endif %}</small>
+                                            </span>
+                                        </label>
+                                        {% endfor %}
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+
+                            {% if not is_authenticated %}
+                            <div class="ct-opt ct-opt--static" id="guest-address" hidden>
+                                <span class="ct-radio" aria-hidden="true"></span>
+                                <span class="ct-copy">
+                                    <strong id="ga-title"></strong>
+                                    <small id="ga-detail"></small>
+                                </span>
+                            </div>
+                            {% endif %}
+
+                            <div class="ct-empty-addr" id="addr-empty" {% if is_authenticated and user_addresses %}hidden{% endif %}>
+                                {% if is_authenticated %}هنوز آدرسی ذخیره نکرده‌اید.{% else %}هنوز آدرسی وارد نشده است.{% endif %}
+                            </div>
+
+                            <button type="button" class="ct-add" id="open-address-modal">
+                                <svg viewBox="0 0 24 24" aria-hidden="true" width="16" height="16"><path d="M12 5v14M5 12h14"/></svg>
+                                <span id="open-address-label">افزودن</span>
+                            </button>
+
+                            {% if not is_authenticated %}<p class="ct-hint">آدرس بعد از ورود به حساب شما ذخیره می‌شود.</p>{% endif %}
+                            <small class="ct-err" role="alert" hidden></small>
+                        </div>
+
+                    </div>
                 </div>
             </section>
 
-            <!-- ۳. ارسال -->
-            <section class="ct-card">
-                <div class="ct-title"><h2>روش ارسال</h2></div>
-                <div class="ct-block" id="block-shipping">
-                    <div id="shipping-options" class="ct-list">
-                        {% for provider in logistics_options %}
-                        <label class="ct-opt ct-logistics-option" data-provider-row="{{ provider.id }}" data-mode="{{ provider.checkout_mode }}" for="logistics-{{ provider.id }}">
-                            <input type="radio" id="logistics-{{ provider.id }}" name="logistics_id" value="{{ provider.id }}" {% if selected_logistics_id == provider.id|stringformat:'s' %}checked{% endif %} {% if not provider.checkout_mode_valid %}disabled{% endif %}>
-                            <span class="ct-checkmark" aria-hidden="true"></span>
-                            <span class="ct-copy">
-                                <strong>{{ provider.name }}</strong>
-                                <small>{% if provider.description %}{{ provider.description }}{% elif provider.checkout_mode == 'free' %}ارسال رایگان{% elif provider.checkout_mode == 'cod' %}هزینه ارسال هنگام تحویل پرداخت می‌شود{% elif provider.checkout_mode == 'calculated' %}هزینه بر اساس آدرس مقصد محاسبه می‌شود{% else %}{{ provider.checkout_mode_error }}{% endif %}</small>
-                            </span>
-                            <strong class="ct-ship-price" data-provider-price="{{ provider.id }}">{% if provider.checkout_mode == 'free' %}رایگان{% elif provider.checkout_mode == 'cod' %}پس‌کرایه{% elif provider.checkout_mode == 'calculated' %}با انتخاب آدرس{% else %}در دسترس نیست{% endif %}</strong>
-                        </label>
-                        {% empty %}
-                        <p class="ct-bad">در حال حاضر روش ارسالی فعال نیست. لطفاً با پشتیبانی تماس بگیرید.</p>
-                        {% endfor %}
-                    </div>
-                    <small class="ct-err" role="alert" hidden></small>
+            <!-- روش ارسال و هزینه -->
+            <section class="ct-card ct-accordion" data-checkout-accordion>
+                <div class="ct-title ct-accordion-title">
+                    <button type="button" class="ct-accordion-toggle"
+                            data-accordion-toggle
+                            aria-expanded="false"
+                            aria-controls="shipping-content">
+
+                        <span class="ct-accordion-heading-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24">
+                                <path d="M2.5 6h12v12h-12z"/>
+                                <path d="M14.5 10h4l3 3v5h-7z"/>
+                                <circle cx="7" cy="19" r="1.8"/>
+                                <circle cx="18" cy="19" r="1.8"/>
+                            </svg>
+                        </span>
+
+                        <h2>روش ارسال و هزینه</h2>
+
+                        <span class="ct-accordion-indicator">
+                            <small data-accordion-label>مشاهده</small>
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+                        </span>
+                    </button>
                 </div>
-                <p id="shipping-message" class="ct-hint" aria-live="polite"></p>
-                <p id="cod-note" class="ct-hint ct-warn" hidden>هزینه ارسال جداگانه و هنگام تحویل به شرکت حمل‌ونقل پرداخت می‌شود و در مبلغ پرداخت آنلاین نیست.</p>
+
+                <div class="ct-accordion-content" id="shipping-content"
+                     data-accordion-content aria-hidden="true" inert>
+
+                    <div class="ct-accordion-inner">
+
+                        <div class="ct-block" id="block-shipping">
+                            <div id="shipping-options" class="ct-list">
+                                {% for provider in logistics_options %}
+                                <label class="ct-opt ct-logistics-option" data-provider-row="{{ provider.id }}" data-mode="{{ provider.checkout_mode }}" for="logistics-{{ provider.id }}">
+                                    <input type="radio" id="logistics-{{ provider.id }}" name="logistics_id" value="{{ provider.id }}" {% if selected_logistics_id == provider.id|stringformat:'s' %}checked{% endif %} {% if not provider.checkout_mode_valid %}disabled{% endif %}>
+                                    <span class="ct-checkmark" aria-hidden="true"></span>
+                                    <span class="ct-copy">
+                                        <strong>{{ provider.name }}</strong>
+                                        <small>{% if provider.description %}{{ provider.description }}{% elif provider.checkout_mode == 'free' %}ارسال رایگان{% elif provider.checkout_mode == 'cod' %}هزینه ارسال هنگام تحویل پرداخت می‌شود{% elif provider.checkout_mode == 'calculated' %}هزینه بر اساس آدرس مقصد محاسبه می‌شود{% else %}{{ provider.checkout_mode_error }}{% endif %}</small>
+                                    </span>
+                                    <strong class="ct-ship-price" data-provider-price="{{ provider.id }}">{% if provider.checkout_mode == 'free' %}رایگان{% elif provider.checkout_mode == 'cod' %}پس‌کرایه{% elif provider.checkout_mode == 'calculated' %}با انتخاب آدرس{% else %}در دسترس نیست{% endif %}</strong>
+                                </label>
+                                {% empty %}
+                                <p class="ct-bad">در حال حاضر روش ارسالی فعال نیست. لطفاً با پشتیبانی تماس بگیرید.</p>
+                                {% endfor %}
+                            </div>
+                            <small class="ct-err" role="alert" hidden></small>
+                        </div>
+
+                        <p id="shipping-message" class="ct-hint" aria-live="polite"></p>
+                        <p id="cod-note" class="ct-hint ct-warn" hidden>هزینه ارسال جداگانه و هنگام تحویل به شرکت حمل‌ونقل پرداخت می‌شود و در مبلغ پرداخت آنلاین نیست.</p>
+
+                    </div>
+                </div>
             </section>
         </div>
 
         <!-- خلاصه و پرداخت -->
         <aside class="ct-side">
             <div class="ct-card ct-sum">
-                <div class="ct-row"><span>مبلغ کالاها</span><strong><span id="products-total">{{ products_total_toman|intcomma }}</span> تومان</strong></div>
-                <div class="ct-row"><span>هزینه ارسال</span><strong id="shipping-total">انتخاب نشده</strong></div>
-                <div class="ct-total"><span>قابل پرداخت</span><strong><span id="payable-total">—</span> تومان</strong></div>
+                <div class="ct-row">
+                    <span>مبلغ کالاها</span>
+                    <strong><span id="products-total">{{ products_total_toman|intcomma }}</span> تومان</strong>
+                </div>
+
+                <div class="ct-row">
+                    <span>هزینه ارسال</span>
+                    <strong id="shipping-total">انتخاب نشده</strong>
+                </div>
+
+                <div class="ct-total">
+                    <span>قابل پرداخت</span>
+                    <strong><span id="payable-total">—</span> تومان</strong>
+                </div>
 
                 <details class="ct-note">
                     <summary>توضیحات سفارش (اختیاری)</summary>
@@ -224,6 +313,7 @@
                     <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
                     پرداخت از طریق درگاه امن بانکی انجام می‌شود
                 </p>
+
                 <p class="ct-hint ct-center">
                     {% if is_authenticated %}بعد از ثبت سفارش به درگاه پرداخت منتقل می‌شوید.{% else %}بعد از تکمیل اطلاعات، برای ورود یا ساخت حساب هدایت می‌شوید و سپس به درگاه پرداخت می‌روید.{% endif %}
                 </p>
@@ -232,24 +322,27 @@
             <div class="ct-cta">
                 <button type="submit" id="pay-button" class="ct-pay">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
-                    <span id="pay-button-label">پرداخت امن</span>
+                    <span id="pay-button-label">ورود به درگاه پرداخت</span>
                     <span id="pay-amount"></span>
                 </button>
             </div>
         </aside>
     </form>
 
-    <!-- مودال افزودن آدرس (بیرون از فرم تا هیچ‌وقت باعث ارسال فرم پرداخت نشود) -->
+    <!-- مودال افزودن آدرس -->
     <div class="ct-modal" id="address-modal" hidden>
         <div class="ct-modal-backdrop" data-close></div>
+
         <div class="ct-sheet" role="dialog" aria-modal="true" aria-labelledby="address-modal-title">
             <div class="ct-grab" aria-hidden="true"></div>
+
             <header class="ct-sheet-head">
                 <h3 id="address-modal-title">افزودن آدرس جدید</h3>
                 <button type="button" class="ct-x" data-close aria-label="بستن">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
                 </button>
             </header>
+
             <div class="ct-sheet-body">
                 <div class="ct-grid">
                     <div class="ct-f h">
@@ -260,6 +353,7 @@
                         </select>
                         <small class="ct-err" role="alert" hidden></small>
                     </div>
+
                     <div class="ct-f h">
                         <label for="m-city">شهر <span class="ct-req" aria-hidden="true">*</span></label>
                         <select id="m-city" disabled>
@@ -267,11 +361,13 @@
                         </select>
                         <small class="ct-err" role="alert" hidden></small>
                     </div>
+
                     <div class="ct-f w">
                         <label for="m-detail">آدرس دقیق <span class="ct-req" aria-hidden="true">*</span></label>
                         <textarea id="m-detail" rows="3" maxlength="2000" placeholder="خیابان، کوچه، پلاک، واحد"></textarea>
                         <small class="ct-err" role="alert" hidden></small>
                     </div>
+
                     <div class="ct-f w">
                         <label for="m-postal">کد پستی (اختیاری)</label>
                         <input id="m-postal" maxlength="20" inputmode="numeric" placeholder="۱۰ رقمی">
@@ -279,12 +375,14 @@
                     </div>
                 </div>
             </div>
+
             <footer class="ct-sheet-foot">
                 <button type="button" class="ct-btn ct-btn--ghost" data-close>انصراف</button>
                 <button type="button" class="ct-btn" id="address-modal-save">ذخیره آدرس</button>
             </footer>
         </div>
     </div>
+
     {% else %}
     <section class="ct-empty">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.1 11.1a2 2 0 0 0 2 1.6h8.8a2 2 0 0 0 1.9-1.4L22 8H6"/><circle cx="10" cy="20" r="1"/><circle cx="18" cy="20" r="1"/></svg>
@@ -299,6 +397,7 @@
 (() => {
     const form = document.getElementById('cart-checkout-form');
     if (!form) return;
+
     const $ = id => document.getElementById(id);
     const isAuth = {{ is_authenticated|yesno:"true,false" }};
     const previewUrl = "{% url 'order:cart_shipping_preview' %}";
@@ -317,46 +416,164 @@
     const pay = $('pay-button'), payLabel = $('pay-button-label'), payAmt = $('pay-amount');
     const fFirst = $('field-first-name'), fLast = $('field-last-name'), fPhone = $('field-phone');
     const bAddr = $('block-address'), bShip = $('block-shipping');
+
     let reqNo = 0, pending = false, busy = false, lastFocus = null;
 
     mode.value = isAuth ? 'saved' : 'new';
 
+    /* ---------- آکاردئون بخش‌های تسویه حساب ---------- */
+    const checkoutAccordions = [...document.querySelectorAll('[data-checkout-accordion]')];
+
+    function setCheckoutAccordion(section, open) {
+        if (!section) return;
+
+        const trigger = section.querySelector('[data-accordion-toggle]');
+        const content = section.querySelector('[data-accordion-content]');
+
+        section.classList.toggle('is-open', open);
+
+        if (trigger) {
+            trigger.setAttribute('aria-expanded', String(open));
+
+            const label = trigger.querySelector('[data-accordion-label]');
+            if (label) label.textContent = open ? 'بستن' : 'مشاهده';
+        }
+
+        if (content) {
+            content.setAttribute('aria-hidden', String(!open));
+
+            if (open) {
+                content.removeAttribute('inert');
+            } else {
+                content.setAttribute('inert', '');
+            }
+        }
+    }
+
+    checkoutAccordions.forEach(section => {
+        const trigger = section.querySelector('[data-accordion-toggle]');
+        const content = section.querySelector('[data-accordion-content]');
+        const isOpen = section.classList.contains('is-open');
+
+        if (trigger) {
+            trigger.setAttribute('aria-expanded', String(isOpen));
+
+            const label = trigger.querySelector('[data-accordion-label]');
+            if (label) label.textContent = isOpen ? 'بستن' : 'مشاهده';
+
+            trigger.addEventListener('click', () => {
+                setCheckoutAccordion(section, !section.classList.contains('is-open'));
+            });
+        }
+
+        if (content) {
+            content.setAttribute('aria-hidden', String(!isOpen));
+
+            if (isOpen) {
+                content.removeAttribute('inert');
+            } else {
+                content.setAttribute('inert', '');
+            }
+        }
+    });
+
     const money = v => Number(v || 0).toLocaleString('en-US');
+
     const normDigits = s => String(s || '')
         .replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d))
         .replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+
     const prov = () => form.querySelector('input[name="logistics_id"]:checked:not(:disabled)');
     const addr = () => form.querySelector('input[name="selected_address"]:checked');
     const hasAddress = () => isAuth ? !!addr() : !!(gSt.value && gCi.value && gDet.value.trim());
-    const setPay = v => { payable.textContent = v; payAmt.textContent = v === '—' ? '' : v + ' تومان'; };
+
+    const setPay = v => {
+        payable.textContent = v;
+        payAmt.textContent = v === '—' ? '' : v + ' تومان';
+    };
 
     const toast = (msg, type = 'ok') => {
         document.querySelectorAll('.ct-toast').forEach(e => e.remove());
+
         const n = document.createElement('div');
-        n.className = 'ct-toast'; n.dataset.t = type; n.textContent = msg;
+        n.className = 'ct-toast';
+        n.dataset.t = type;
+        n.textContent = msg;
         document.body.appendChild(n);
+
         requestAnimationFrame(() => n.classList.add('on'));
-        setTimeout(() => { n.classList.remove('on'); setTimeout(() => n.remove(), 250); }, 3200);
+
+        setTimeout(() => {
+            n.classList.remove('on');
+            setTimeout(() => n.remove(), 250);
+        }, 3200);
     };
 
-    /* ---------- مدیریت خطا: پیام قرمز دقیقاً زیر خود فیلد ---------- */
+    /* ---------- مدیریت خطا ---------- */
     const setErr = (wrap, msg) => {
         if (!wrap) return;
+
         const box = wrap.querySelector(':scope > .ct-err');
-        if (box) { box.textContent = msg || ''; box.hidden = !msg; }
+
+        if (box) {
+            box.textContent = msg || '';
+            box.hidden = !msg;
+        }
+
         wrap.classList.toggle('is-invalid', !!msg);
+
         const input = wrap.querySelector('input:not([type=hidden]), select, textarea');
         if (input) input.setAttribute('aria-invalid', msg ? 'true' : 'false');
     };
 
+    function focusValidationTarget(wrap) {
+        if (!wrap) return null;
+
+        if (wrap.id === 'block-address') {
+            return $('open-address-modal');
+        }
+
+        if (wrap.id === 'block-shipping') {
+            return wrap.querySelector('input[name="logistics_id"]:not(:disabled)');
+        }
+
+        return wrap.querySelector('input:not([type=hidden]), select, textarea, button');
+    }
+
+    function scrollToValidationError(wrap, sectionWasClosed) {
+        const target = focusValidationTarget(wrap);
+
+        const execute = () => {
+            wrap.scrollIntoView({
+                behavior: 'smooth',
+                block: 'center'
+            });
+
+            if (target) {
+                target.focus({ preventScroll: true });
+            }
+        };
+
+        if (sectionWasClosed) {
+            setTimeout(execute, 330);
+        } else {
+            requestAnimationFrame(() => requestAnimationFrame(execute));
+        }
+    }
+
     function validate() {
         let first = null;
-        const mark = (wrap, msg) => { setErr(wrap, msg); if (msg && !first) first = wrap; };
+
+        const mark = (wrap, msg) => {
+            setErr(wrap, msg);
+            if (msg && !first) first = wrap;
+        };
 
         mark(fFirst, $('first-name').value.trim() ? '' : 'نام گیرنده را وارد کنید.');
         mark(fLast, $('last-name').value.trim() ? '' : 'نام خانوادگی گیرنده را وارد کنید.');
 
         const digits = normDigits($('recipient-phone').value).replace(/\D/g, '');
+
         mark(fPhone, !digits ? 'شماره تماس را وارد کنید.'
             : (digits.length < 10 || digits.length > 13) ? 'شماره تماس معتبر نیست.' : '');
 
@@ -364,9 +581,17 @@
         mark(bShip, prov() ? '' : 'روش ارسال را انتخاب کنید.');
 
         if (first) {
-            first.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            first.querySelector('input:not([type=hidden]), button')?.focus({ preventScroll: true });
+            const parentAccordion = first.closest('[data-checkout-accordion]');
+            let sectionWasClosed = false;
+
+            if (parentAccordion) {
+                sectionWasClosed = !parentAccordion.classList.contains('is-open');
+                setCheckoutAccordion(parentAccordion, true);
+            }
+
+            scrollToValidationError(first, sectionWasClosed);
         }
+
         return !first;
     }
 
@@ -379,38 +604,59 @@
     const post = async (url, body) => {
         const r = await fetch(url, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf },
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': csrf
+            },
             body: body ? JSON.stringify(body) : undefined
         });
+
         const d = await r.json();
-        if (!r.ok || !d.success) throw new Error(d.error || 'عملیات انجام نشد.');
+
+        if (!r.ok || !d.success) {
+            throw new Error(d.error || 'عملیات انجام نشد.');
+        }
+
         return d;
     };
 
     function updatePrices(options) {
         const map = new Map(options.map(o => [String(o.logistics_id), o]));
+
         document.querySelectorAll('[data-provider-row]').forEach(row => {
             const o = map.get(String(row.dataset.providerRow));
             if (!o) return;
-            const price = row.querySelector('[data-provider-price]'), radio = row.querySelector('input[name="logistics_id"]');
+
+            const price = row.querySelector('[data-provider-price]');
+            const radio = row.querySelector('input[name="logistics_id"]');
+
             if (price) price.textContent = o.display || '—';
+
             row.dataset.mode = o.mode || '';
+
             if (radio) {
                 radio.disabled = o.available === false;
                 if (radio.disabled && radio.checked) radio.checked = false;
             }
+
             row.classList.toggle('is-off', o.available === false);
         });
+
         if (prov()) return false;
+
         const first = form.querySelector('input[name="logistics_id"]:not(:disabled)');
+
         if (first) first.checked = true;
+
         return !!first;
     }
 
     async function preview() {
         const n = ++reqNo;
+
         pending = true;
         shipMsg.textContent = 'در حال محاسبه هزینه ارسال...';
+
         try {
             const d = await post(previewUrl, {
                 logistics_id: prov()?.value || '',
@@ -419,20 +665,46 @@
                 state_id: gSt?.value || '',
                 city_id: gCi?.value || ''
             });
+
             if (n !== reqNo) return;
+
             $('products-total').textContent = money(d.products_total_toman);
-            if (updatePrices(d.options || [])) { preview(); return; }
+
+            if (updatePrices(d.options || [])) {
+                preview();
+                return;
+            }
+
             const s = d.selected_option;
+
             cod.hidden = true;
-            if (!s) { shipTotal.textContent = 'انتخاب نشده'; setPay('—'); shipMsg.textContent = 'روش ارسال را انتخاب کنید.'; return; }
-            if (s.available === false) { shipTotal.textContent = 'قابل محاسبه نیست'; setPay('—'); shipMsg.textContent = s.message || 'این روش ارسال در دسترس نیست.'; return; }
+
+            if (!s) {
+                shipTotal.textContent = 'انتخاب نشده';
+                setPay('—');
+                shipMsg.textContent = 'روش ارسال را انتخاب کنید.';
+                return;
+            }
+
+            if (s.available === false) {
+                shipTotal.textContent = 'قابل محاسبه نیست';
+                setPay('—');
+                shipMsg.textContent = s.message || 'این روش ارسال در دسترس نیست.';
+                return;
+            }
+
             shipTotal.textContent = s.display || '—';
             setPay(s.payable_total_toman == null ? '—' : money(s.payable_total_toman));
             shipMsg.textContent = s.message || d.message || '';
             cod.hidden = s.mode !== 'cod';
+
         } catch (e) {
             if (n !== reqNo) return;
-            shipTotal.textContent = 'خطا'; setPay('—'); shipMsg.textContent = e.message;
+
+            shipTotal.textContent = 'خطا';
+            setPay('—');
+            shipMsg.textContent = e.message;
+
         } finally {
             if (n === reqNo) pending = false;
         }
@@ -440,41 +712,71 @@
 
     async function loadCities(stEl, ciEl, selected = '') {
         ciEl.disabled = true;
-        if (!stEl.value) { ciEl.innerHTML = '<option value="">ابتدا استان را انتخاب کنید</option>'; return; }
+
+        if (!stEl.value) {
+            ciEl.innerHTML = '<option value="">ابتدا استان را انتخاب کنید</option>';
+            return;
+        }
+
         ciEl.innerHTML = '<option value="">در حال دریافت...</option>';
+
         try {
-            const r = await fetch(cityUrl.replace(/0\/$/, stEl.value + '/'), { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+            const r = await fetch(cityUrl.replace(/0\/$/, stEl.value + '/'), {
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest'
+                }
+            });
+
             const d = await r.json();
-            if (!r.ok || !d.success) throw new Error(d.error || 'دریافت شهرها ناموفق بود.');
+
+            if (!r.ok || !d.success) {
+                throw new Error(d.error || 'دریافت شهرها ناموفق بود.');
+            }
+
             ciEl.innerHTML = '<option value="">انتخاب شهر</option>';
+
             d.cities.forEach(c => ciEl.add(new Option(c.name, c.id)));
+
             ciEl.disabled = false;
+
             if (selected) ciEl.value = String(selected);
+
         } catch (e) {
             ciEl.innerHTML = '<option value="">خطا در دریافت شهرها</option>';
             toast(e.message, 'err');
         }
     }
 
-    /* ---------- آکاردئون یکپارچه فهرست آدرس‌ها ---------- */
+    /* ---------- آکاردئون فهرست آدرس‌ها ---------- */
     function setAddressAccordion(shouldOpen = true) {
         if (!savedAccordion) return;
+
         savedAccordion.classList.toggle('is-open', shouldOpen);
-        if (savedAccordionToggle) savedAccordionToggle.setAttribute('aria-expanded', String(shouldOpen));
-        if (savedAddressPanel) savedAddressPanel.setAttribute('aria-hidden', String(!shouldOpen));
+
+        if (savedAccordionToggle) {
+            savedAccordionToggle.setAttribute('aria-expanded', String(shouldOpen));
+        }
+
+        if (savedAddressPanel) {
+            savedAddressPanel.setAttribute('aria-hidden', String(!shouldOpen));
+        }
     }
 
     function updateSelectedAddressSummary() {
         if (!savedAddressTitle || !savedAddressDetail) return;
+
         const selected = addr();
+
         if (!selected) {
             savedAddressTitle.textContent = 'انتخاب آدرس تحویل';
             savedAddressDetail.textContent = 'برای مشاهده و انتخاب آدرس، این بخش را باز کنید.';
             return;
         }
+
         const option = selected.closest('.ct-address-choice');
         const title = option?.querySelector('.ct-copy strong');
         const detail = option?.querySelector('.ct-copy small');
+
         savedAddressTitle.textContent = title?.textContent.trim() || 'آدرس انتخاب‌شده';
         savedAddressDetail.textContent = detail?.textContent.trim() || '';
     }
@@ -485,9 +787,10 @@
         });
     }
 
-    /* ---------- افزودن آدرس جدید به فهرست یکپارچه ---------- */
+    /* ---------- افزودن آدرس ---------- */
     function addAddressCard(d) {
         const id = String(d.address_id);
+
         let radio = $('saved-address-' + id);
         let option = radio?.closest('.ct-address-choice');
 
@@ -509,18 +812,24 @@
 
             const copy = document.createElement('span');
             copy.className = 'ct-copy';
+
             const title = document.createElement('strong');
             title.textContent = d.state_name + '، ' + d.city_name;
+
             const summary = document.createElement('small');
             summary.textContent = d.address_detail + (d.postal_code ? ' — کد پستی ' + d.postal_code : '');
+
             copy.append(title, summary);
             option.append(radio, radioMark, copy);
             savedList.prepend(option);
         }
 
         radio.checked = true;
+
         if (savedAccordion) savedAccordion.hidden = false;
+
         addrEmpty.hidden = true;
+
         updateSelectedAddressSummary();
         setAddressAccordion(false);
         setErr(bAddr, '');
@@ -530,9 +839,12 @@
     function renderGuest(stName, ciName) {
         $('ga-title').textContent = stName + '، ' + ciName;
         $('ga-detail').textContent = gDet.value + (gPost.value ? ' — کد پستی ' + gPost.value : '');
+
         guestCard.hidden = false;
         addrEmpty.hidden = true;
+
         $('open-address-label').textContent = 'ویرایش آدرس';
+
         setErr(bAddr, '');
     }
 
@@ -540,159 +852,338 @@
     function showModal() {
         modal.hidden = false;
         document.documentElement.style.overflow = 'hidden';
+
         requestAnimationFrame(() => requestAnimationFrame(() => modal.classList.add('on')));
+
         setTimeout(() => (mSt.value ? mDet : mSt).focus(), 260);
     }
+
     function closeModal() {
         modal.classList.remove('on');
         document.documentElement.style.overflow = '';
-        setTimeout(() => { modal.hidden = true; lastFocus?.focus?.(); }, 220);
+
+        setTimeout(() => {
+            modal.hidden = true;
+            lastFocus?.focus?.();
+        }, 220);
     }
+
     async function openModal() {
         lastFocus = document.activeElement;
+
         [mSt, mCi, mDet, mPost].forEach(el => setErr(el.closest('.ct-f'), ''));
+
         if (!isAuth && gSt.value) {
-            mSt.value = gSt.value; mDet.value = gDet.value; mPost.value = gPost.value;
+            mSt.value = gSt.value;
+            mDet.value = gDet.value;
+            mPost.value = gPost.value;
+
             showModal();
+
             await loadCities(mSt, mCi, gCi.value);
+
         } else {
-            mSt.value = ''; mDet.value = ''; mPost.value = '';
-            mCi.innerHTML = '<option value="">ابتدا استان را انتخاب کنید</option>'; mCi.disabled = true;
+            mSt.value = '';
+            mDet.value = '';
+            mPost.value = '';
+
+            mCi.innerHTML = '<option value="">ابتدا استان را انتخاب کنید</option>';
+            mCi.disabled = true;
+
             showModal();
         }
     }
 
     function validateModal() {
         let first = null;
-        const mark = (el, msg) => { setErr(el.closest('.ct-f'), msg); if (msg && !first) first = el; };
+
+        const mark = (el, msg) => {
+            setErr(el.closest('.ct-f'), msg);
+            if (msg && !first) first = el;
+        };
+
         mark(mSt, mSt.value ? '' : 'استان را انتخاب کنید.');
         mark(mCi, mCi.value ? '' : 'شهر را انتخاب کنید.');
         mark(mDet, mDet.value.trim().length >= 5 ? '' : 'آدرس دقیق را (خیابان، کوچه، پلاک) وارد کنید.');
+
         const pc = normDigits(mPost.value).trim();
+
         mark(mPost, !pc || /^\d{10}$/.test(pc) ? '' : 'کد پستی باید ۱۰ رقم باشد.');
+
         first?.focus();
+
         return !first;
     }
 
     async function saveAddress() {
         if (!validateModal()) return;
-        const v = { state: mSt.value, city: mCi.value, detail: mDet.value.trim(), postal: normDigits(mPost.value).trim() };
+
+        const v = {
+            state: mSt.value,
+            city: mCi.value,
+            detail: mDet.value.trim(),
+            postal: normDigits(mPost.value).trim()
+        };
+
         const label = mSave.textContent;
-        mSave.disabled = true; mSave.textContent = 'در حال ذخیره...';
+
+        mSave.disabled = true;
+        mSave.textContent = 'در حال ذخیره...';
+
         try {
             if (isAuth) {
-                if (!createAddressUrl) throw new Error('آدرس سرویس ذخیره آدرس تنظیم نشده است.');
+                if (!createAddressUrl) {
+                    throw new Error('آدرس سرویس ذخیره آدرس تنظیم نشده است.');
+                }
+
                 const fd = new FormData();
-                fd.append('state', v.state); fd.append('city', v.city);
-                fd.append('address_detail', v.detail); fd.append('postal_code', v.postal);
+
+                fd.append('state', v.state);
+                fd.append('city', v.city);
+                fd.append('address_detail', v.detail);
+                fd.append('postal_code', v.postal);
+
                 const r = await fetch(createAddressUrl, {
                     method: 'POST',
-                    headers: { 'X-CSRFToken': csrf, 'X-Requested-With': 'XMLHttpRequest' },
+                    headers: {
+                        'X-CSRFToken': csrf,
+                        'X-Requested-With': 'XMLHttpRequest'
+                    },
                     body: fd
                 });
+
                 let d = {};
-                try { d = await r.json(); } catch (_) {}
-                if (!r.ok || !d.success) throw new Error(d.error || 'ثبت آدرس انجام نشد.');
+
+                try {
+                    d = await r.json();
+                } catch (_) {}
+
+                if (!r.ok || !d.success) {
+                    throw new Error(d.error || 'ثبت آدرس انجام نشد.');
+                }
+
                 addAddressCard(d);
                 toast('آدرس ذخیره شد.');
+
             } else {
-                gSt.value = v.state; gCi.value = v.city; gDet.value = v.detail; gPost.value = v.postal;
+                gSt.value = v.state;
+                gCi.value = v.city;
+                gDet.value = v.detail;
+                gPost.value = v.postal;
+
                 renderGuest(mSt.selectedOptions[0].text, mCi.selectedOptions[0].text);
+
                 preview();
                 toast('آدرس انتخاب شد.');
             }
+
             closeModal();
+
         } catch (e) {
             toast(e.message, 'err');
+
         } finally {
-            mSave.disabled = false; mSave.textContent = label;
+            mSave.disabled = false;
+            mSave.textContent = label;
         }
     }
 
     $('open-address-modal').addEventListener('click', openModal);
+
     mSave.addEventListener('click', saveAddress);
+
     mSt.addEventListener('change', () => loadCities(mSt, mCi));
-    modal.addEventListener('click', e => { if (e.target.closest('[data-close]')) closeModal(); });
-    const clearModalErr = e => { const w = e.target.closest('.ct-f'); if (w?.classList.contains('is-invalid')) setErr(w, ''); };
+
+    modal.addEventListener('click', e => {
+        if (e.target.closest('[data-close]')) closeModal();
+    });
+
+    const clearModalErr = e => {
+        const w = e.target.closest('.ct-f');
+        if (w?.classList.contains('is-invalid')) setErr(w, '');
+    };
+
     modal.addEventListener('input', clearModalErr);
     modal.addEventListener('change', clearModalErr);
+
     modal.addEventListener('keydown', e => {
-        if (e.key === 'Enter' && e.target.tagName === 'INPUT') { e.preventDefault(); saveAddress(); }
+        if (e.key === 'Enter' && e.target.tagName === 'INPUT') {
+            e.preventDefault();
+            saveAddress();
+        }
     });
+
     document.addEventListener('keydown', e => {
         if (modal.hidden) return;
-        if (e.key === 'Escape') { closeModal(); return; }
+
+        if (e.key === 'Escape') {
+            closeModal();
+            return;
+        }
+
         if (e.key !== 'Tab') return;
-        const f = [...modal.querySelectorAll('select:not(:disabled), input, textarea, button')].filter(x => x.offsetParent !== null);
+
+        const f = [...modal.querySelectorAll('select:not(:disabled), input, textarea, button')]
+            .filter(x => x.offsetParent !== null);
+
         if (!f.length) return;
+
         const a = f[0], z = f[f.length - 1];
-        if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus(); }
-        else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); }
+
+        if (e.shiftKey && document.activeElement === a) {
+            e.preventDefault();
+            z.focus();
+        } else if (!e.shiftKey && document.activeElement === z) {
+            e.preventDefault();
+            a.focus();
+        }
     });
 
     /* ---------- تعداد و حذف ---------- */
     const rules = c => {
-        const t = +c.dataset.saleType || 1, min = +c.dataset.minQuantity || 1, lim = +c.dataset.limitedSale || min,
-              car = +c.dataset.memberCarton || 1, max = +c.dataset.maxStock || 999;
-        return { step: t === 2 ? car : t === 3 ? lim : 1, floor: t === 2 ? Math.max(min, lim * car) : t === 3 ? lim : 1, max };
+        const t = +c.dataset.saleType || 1;
+        const min = +c.dataset.minQuantity || 1;
+        const lim = +c.dataset.limitedSale || min;
+        const car = +c.dataset.memberCarton || 1;
+        const max = +c.dataset.maxStock || 999;
+
+        return {
+            step: t === 2 ? car : t === 3 ? lim : 1,
+            floor: t === 2 ? Math.max(min, lim * car) : t === 3 ? lim : 1,
+            max
+        };
     };
+
     const btns = (c, q) => {
         const r = rules(c);
+
         c.querySelector('.decrement').disabled = q <= r.floor;
         c.querySelector('.increment').disabled = q + r.step > r.max;
     };
+
     const totals = d => {
         const el = $('cart-items-count');
+
         if (el) el.textContent = d.cart_count + ' کالا';
+
         document.querySelectorAll('.cart-counter span:last-child, .mobile-cart-counter span:last-child').forEach(e => {
             e.textContent = d.cart_count;
+
             const p = e.closest('.cart-counter, .mobile-cart-counter');
+
             if (p) p.style.display = d.cart_count > 0 ? 'flex' : 'none';
         });
+
         preview();
     };
 
     window.changeQuantity = async (btn, dir) => {
         if (busy) return;
-        const c = btn.closest('[data-quantity-control]'), inp = c?.querySelector('.quantity-input');
+
+        const c = btn.closest('[data-quantity-control]');
+        const inp = c?.querySelector('.quantity-input');
+
         if (!inp) return;
-        const r = rules(c), q = (+inp.value || r.floor) + dir * r.step;
-        if (q < r.floor) return toast(`حداقل تعداد سفارش ${r.floor} عدد است.`, 'err');
-        if (q > r.max) return toast('موجودی این محصول کافی نیست.', 'err');
-        busy = true; c.style.opacity = '.5';
+
+        const r = rules(c);
+        const q = (+inp.value || r.floor) + dir * r.step;
+
+        if (q < r.floor) {
+            return toast(`حداقل تعداد سفارش ${r.floor} عدد است.`, 'err');
+        }
+
+        if (q > r.max) {
+            return toast('موجودی این محصول کافی نیست.', 'err');
+        }
+
+        busy = true;
+        c.style.opacity = '.5';
+
         try {
-            const d = await post("{% url 'order:update_cart_quantity' %}", { product_id: c.dataset.productId, quantity: q, detail: c.dataset.detail, sale_type: c.dataset.saleType });
-            inp.value = q; btns(c, q);
-            const it = (d.items || []).find(x => String(x.id) === c.dataset.productId && String(x.detail || '') === c.dataset.detail && String(x.sale_type || 1) === c.dataset.saleType);
+            const d = await post("{% url 'order:update_cart_quantity' %}", {
+                product_id: c.dataset.productId,
+                quantity: q,
+                detail: c.dataset.detail,
+                sale_type: c.dataset.saleType
+            });
+
+            inp.value = q;
+            btns(c, q);
+
+            const eq = c.closest('[data-cart-item]')?.querySelector('[data-pack-eq]');
+            if (eq) {
+                const car = +c.dataset.memberCarton || 1;
+                eq.textContent = '= ' + Math.floor(q / car) + ' ' + (c.dataset.packTitle || 'بسته');
+            }
+
+            const it = (d.items || []).find(x =>
+                String(x.id) === c.dataset.productId &&
+                String(x.detail || '') === c.dataset.detail &&
+                String(x.sale_type || 1) === c.dataset.saleType
+            );
+
             const line = c.closest('[data-cart-item]')?.querySelector('.item-line-total');
-            if (line && it) line.textContent = money(it.total_price) + ' تومان';
+
+            if (line && it) {
+                line.textContent = money(it.total_price) + ' تومان';
+            }
+
             totals(d);
-        } catch (e) { toast(e.message, 'err'); }
-        finally { c.style.opacity = 1; busy = false; }
+
+        } catch (e) {
+            toast(e.message, 'err');
+
+        } finally {
+            c.style.opacity = 1;
+            busy = false;
+        }
     };
 
     window.removeFromCart = async btn => {
         const a = btn.closest('[data-cart-item]');
+
         if (!a || !confirm('این محصول از سبد خرید حذف شود؟')) return;
+
         try {
-            const d = await post("{% url 'order:remove_from_cart' %}", { product_id: a.dataset.productId, detail: a.dataset.detail, sale_type: a.dataset.saleType });
+            const d = await post("{% url 'order:remove_from_cart' %}", {
+                product_id: a.dataset.productId,
+                detail: a.dataset.detail,
+                sale_type: a.dataset.saleType
+            });
+
             a.remove();
-            if (!document.querySelector('[data-cart-item]')) return location.reload();
+
+            if (!document.querySelector('[data-cart-item]')) {
+                return location.reload();
+            }
+
             totals(d);
             toast('محصول حذف شد.');
-        } catch (e) { toast(e.message, 'err'); }
+
+        } catch (e) {
+            toast(e.message, 'err');
+        }
     };
 
     window.clearCart = async () => {
         if (!confirm('همه محصولات سبد خرید حذف شوند؟')) return;
-        try { await post("{% url 'order:clear_cart' %}"); location.reload(); }
-        catch (e) { toast(e.message, 'err'); }
+
+        try {
+            await post("{% url 'order:clear_cart' %}");
+            location.reload();
+
+        } catch (e) {
+            toast(e.message, 'err');
+        }
     };
 
     /* ---------- رویدادهای فرم ---------- */
     form.addEventListener('change', e => {
-        if (e.target.name === 'logistics_id') { setErr(bShip, ''); preview(); }
-        else if (e.target.name === 'selected_address') {
+        if (e.target.name === 'logistics_id') {
+            setErr(bShip, '');
+            preview();
+
+        } else if (e.target.name === 'selected_address') {
             updateSelectedAddressSummary();
             setAddressAccordion(false);
             setErr(bAddr, '');
@@ -700,72 +1191,169 @@
         }
     });
 
-    // Enter داخل فیلدها هرگز نباید سفارش را ثبت و کاربر را به درگاه ببرد
     form.addEventListener('keydown', e => {
-        if (e.key === 'Enter' && e.target.matches('input')) e.preventDefault();
+        if (e.key === 'Enter' && e.target.matches('input')) {
+            e.preventDefault();
+        }
     });
 
     form.addEventListener('submit', e => {
-        const stop = msg => { e.preventDefault(); toast(msg, 'err'); };
-        if (!validate()) return stop('لطفاً موارد مشخص‌شده را تکمیل کنید.');
-        if (pending) return stop('هزینه ارسال در حال به‌روزرسانی است؛ چند لحظه بعد دوباره بزنید.');
-        if (payable.textContent.trim() === '—') return stop('مبلغ نهایی هنوز محاسبه نشده است. آدرس و روش ارسال را بررسی کنید.');
+        const stop = msg => {
+            e.preventDefault();
+            toast(msg, 'err');
+        };
+
+        if (!validate()) {
+            return stop('لطفاً موارد مشخص‌شده را تکمیل کنید.');
+        }
+
+        if (pending) {
+            return stop('هزینه ارسال در حال به‌روزرسانی است؛ چند لحظه بعد دوباره بزنید.');
+        }
+
+        if (payable.textContent.trim() === '—') {
+            return stop('مبلغ نهایی هنوز محاسبه نشده است. آدرس و روش ارسال را بررسی کنید.');
+        }
+
         $('recipient-phone').value = normDigits($('recipient-phone').value).trim();
-        pay.disabled = true; pay.classList.add('is-loading');
+
+        pay.disabled = true;
+        pay.classList.add('is-loading');
         payLabel.textContent = 'در حال ثبت سفارش...';
     });
 
     window.addEventListener('pageshow', () => {
-        pay.disabled = false; pay.classList.remove('is-loading');
-        payLabel.textContent = 'پرداخت امن';
+        pay.disabled = false;
+        pay.classList.remove('is-loading');
+        payLabel.textContent = 'ورود به درگاه پرداخت';
     });
 
-    /* ---------- مقداردهی اولیه: همیشه یک آدرس و یک روش ارسال انتخاب باشد ---------- */
+    /* ---------- مقداردهی اولیه ---------- */
     if (isAuth && !addr()) {
         const firstAddr = form.querySelector('input[name="selected_address"]');
         if (firstAddr) firstAddr.checked = true;
     }
+
     if (isAuth) {
         updateSelectedAddressSummary();
         setAddressAccordion(false);
     }
+
     if (!prov()) {
         const firstProv = form.querySelector('input[name="logistics_id"]:not(:disabled)');
         if (firstProv) firstProv.checked = true;
     }
-    document.querySelectorAll('[data-quantity-control]').forEach(c => btns(c, +c.querySelector('.quantity-input')?.value || 1));
+
+    document.querySelectorAll('[data-quantity-control]').forEach(c => {
+        btns(c, +c.querySelector('.quantity-input')?.value || 1);
+    });
 
     (async () => {
         if (!isAuth && gSt?.value && gCi?.value) {
             mSt.value = gSt.value;
+
             await loadCities(mSt, mCi, gCi.value);
-            if (mCi.value) renderGuest(mSt.selectedOptions[0].text, mCi.selectedOptions[0].text);
+
+            if (mCi.value) {
+                renderGuest(mSt.selectedOptions[0].text, mCi.selectedOptions[0].text);
+            }
         }
+
         preview();
     })();
+
 })();
 </script>
 
 <style>
 .ct {
-    --b: #2bbccd; --bd: #0f7a88; --ink: #12333a; --mute: #68828a;
-    --card: #f1f9fa; --tint: #d9f2f5; --bad: #d1486a;
-    max-width: 1000px; margin: 0 auto; padding: 12px 12px 36px; color: var(--ink); font-family: inherit;
+    --b: #2bbccd;
+    --bd: #0f7a88;
+    --ink: #12333a;
+    --mute: #68828a;
+    --card: #f1f9fa;
+    --tint: #d9f2f5;
+    --bad: #d1486a;
+
+    max-width: 1000px;
+    margin: 0 auto;
+    padding: 12px 12px 36px;
+    color: var(--ink);
+    font-family: inherit;
 }
-.ct *, .ct *::before, .ct *::after { box-sizing: border-box; }
-.ct [hidden] { display: none !important; }
-.ct h1, .ct h2, .ct h3, .ct p { margin: 0; }
-:where(.ct) button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
-.ct button:disabled { opacity: .4; cursor: not-allowed; }
-.ct svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 
-.ct-head { display: flex; align-items: center; gap: 10px; padding: 4px 2px 14px; }
-.ct-head h1 { font-size: 1.25rem; font-weight: 800; }
-.ct-back { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 50%; background: var(--card); color: var(--bd); }
-.ct-back svg { width: 20px; height: 20px; }
-.ct-chip { margin-inline-start: auto; padding: 5px 12px; border-radius: 20px; background: var(--tint); color: var(--bd); font-size: .78rem; font-weight: 700; }
+.ct *, .ct *::before, .ct *::after {
+    box-sizing: border-box;
+}
 
-/* اطلاع‌رسانی موقعیت اتصال؛ قابل‌مشاهده اما بدون مزاحمت برای روند خرید */
+.ct [hidden] {
+    display: none !important;
+}
+
+.ct h1, .ct h2, .ct h3, .ct p {
+    margin: 0;
+}
+
+:where(.ct) button {
+    font: inherit;
+    color: inherit;
+    background: none;
+    border: 0;
+    padding: 0;
+    cursor: pointer;
+}
+
+.ct button:disabled {
+    opacity: .4;
+    cursor: not-allowed;
+}
+
+.ct svg {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.ct-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 4px 2px 14px;
+}
+
+.ct-head h1 {
+    font-size: 1.25rem;
+    font-weight: 800;
+}
+
+.ct-back {
+    width: 38px;
+    height: 38px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: var(--card);
+    color: var(--bd);
+}
+
+.ct-back svg {
+    width: 20px;
+    height: 20px;
+}
+
+.ct-chip {
+    margin-inline-start: auto;
+    padding: 5px 12px;
+    border-radius: 20px;
+    background: var(--tint);
+    color: var(--bd);
+    font-size: .78rem;
+    font-weight: 700;
+}
+
+/* اطلاع‌رسانی موقعیت اتصال */
 .ct-geoip-notice {
     display: flex;
     align-items: center;
@@ -777,6 +1365,7 @@
     border-radius: 14px;
     background: #f8faf9;
 }
+
 .ct-geoip-notice-icon {
     flex: 0 0 34px;
     width: 34px;
@@ -787,10 +1376,33 @@
     background: #f5eddf;
     color: #9a7137;
 }
-.ct-geoip-notice-icon svg { width: 19px; height: 19px; }
-.ct-geoip-notice-copy { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
-.ct-geoip-notice-copy strong { color: var(--ink); font-size: .81rem; font-weight: 800; line-height: 1.7; }
-.ct-geoip-notice-copy small { color: var(--mute); font-size: .72rem; line-height: 1.8; }
+
+.ct-geoip-notice-icon svg {
+    width: 19px;
+    height: 19px;
+}
+
+.ct-geoip-notice-copy {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.ct-geoip-notice-copy strong {
+    color: var(--ink);
+    font-size: .81rem;
+    font-weight: 800;
+    line-height: 1.7;
+}
+
+.ct-geoip-notice-copy small {
+    color: var(--mute);
+    font-size: .72rem;
+    line-height: 1.8;
+}
+
 .ct-geoip-notice-refresh {
     flex: 0 0 auto;
     padding: 8px 11px !important;
@@ -803,45 +1415,374 @@
     white-space: nowrap;
     transition: background .15s, border-color .15s;
 }
-.ct-geoip-notice-refresh:hover { background: #fbf5e9 !important; border-color: #d3b77f !important; }
 
-.ct-msgs { display: grid; gap: 8px; margin-bottom: 12px; }
-.ct-msg { padding: 10px 14px; border-radius: 14px; background: var(--tint); color: var(--bd); font-size: .85rem; }
-.ct-msg--error { background: #fde8ee; color: #a8324f; }
-.ct-msg--success { background: #e3f6ea; color: #23714a; }
-
-.ct-form { display: grid; gap: 12px; counter-reset: step; }
-.ct-main, .ct-side { display: grid; gap: 12px; min-width: 0; align-content: start; }
-.ct-card { background: var(--card); border-radius: 22px; padding: 16px; }
-.ct-title { display: flex; align-items: center; gap: 9px; margin-bottom: 12px; }
-.ct-title h2 { font-size: .98rem; font-weight: 800; }
-.ct-title h2::before {
-    counter-increment: step; content: counter(step, persian);
-    display: inline-grid; place-items: center; width: 24px; height: 24px; margin-inline-end: 8px;
-    border-radius: 50%; background: var(--b); color: #fff; font-size: .78rem; font-weight: 700; vertical-align: 1px;
+.ct-geoip-notice-refresh:hover {
+    background: #fbf5e9 !important;
+    border-color: #d3b77f !important;
 }
-.ct-title .ct-link { margin-inline-start: auto; }
-.ct-link { color: var(--bd); font-size: .82rem; font-weight: 600; text-align: start; }
-.ct-link.ct-bad, .ct-bad { color: var(--bad); }
 
-.ct-item { display: grid; grid-template-columns: 68px minmax(0, 1fr); gap: 12px; padding: 10px; margin-bottom: 8px; background: #fff; border-radius: 16px; }
-.ct-item:last-child { margin-bottom: 0; }
-.ct-img { width: 68px; height: 68px; display: grid; place-items: center; overflow: hidden; border-radius: 12px; background: var(--card); }
-.ct-img img { width: 100%; height: 100%; object-fit: contain; }
-.ct-top { display: flex; align-items: flex-start; gap: 6px; }
-.ct-top h3 { flex: 1; font-size: .88rem; font-weight: 700; line-height: 1.7; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.ct-del { flex: 0 0 28px; height: 28px; display: grid; place-items: center; border-radius: 8px; color: var(--mute); transition: .15s; }
-.ct-del:hover { color: var(--bad); background: #fde8ee; }
-.ct-del svg { width: 17px; height: 17px; }
-.ct-meta { display: flex; flex-wrap: wrap; gap: 2px 12px; margin-top: 1px; color: var(--mute); font-size: .72rem; }
-.ct-bot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; }
-.ct-line { font-size: .9rem; font-weight: 800; white-space: nowrap; }
-.ct-qty { display: flex; align-items: center; height: 34px; border-radius: 12px; background: var(--card); }
-.ct-qty button { width: 32px; height: 34px; font-size: 1.25rem; color: var(--bd); }
-.ct-qty input { width: 34px; border: 0; outline: 0; background: none; text-align: center; font: inherit; font-size: .95rem; font-weight: 800; color: var(--ink); -moz-appearance: textfield; }
-.ct-qty input::-webkit-outer-spin-button, .ct-qty input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.ct-msgs {
+    display: grid;
+    gap: 8px;
+    margin-bottom: 12px;
+}
 
-/* باکس افزودن محصول: نصف عرض بخش محصولات و وسط‌چین */
+.ct-msg {
+    padding: 10px 14px;
+    border-radius: 14px;
+    background: var(--tint);
+    color: var(--bd);
+    font-size: .85rem;
+}
+
+.ct-msg--error {
+    background: #fde8ee;
+    color: #a8324f;
+}
+
+.ct-msg--success {
+    background: #e3f6ea;
+    color: #23714a;
+}
+
+.ct-form {
+    display: grid;
+    gap: 12px;
+    counter-reset: step;
+}
+
+.ct-main, .ct-side {
+    display: grid;
+    gap: 12px;
+    min-width: 0;
+    align-content: start;
+}
+
+.ct-card {
+    background: var(--card);
+    border-radius: 22px;
+    padding: 16px;
+}
+
+.ct-title {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    margin-bottom: 12px;
+}
+
+.ct-title h2 {
+    font-size: .98rem;
+    font-weight: 800;
+}
+
+.ct-title .ct-link {
+    margin-inline-start: auto;
+}
+
+.ct-link {
+    color: var(--bd);
+    font-size: .82rem;
+    font-weight: 600;
+    text-align: start;
+}
+
+.ct-link.ct-bad, .ct-bad {
+    color: var(--bad);
+}
+
+/* آکاردئون اطلاعات و ارسال */
+.ct-accordion {
+    overflow: hidden;
+}
+
+.ct-accordion-title {
+    margin-bottom: 0;
+}
+
+.ct-accordion-toggle {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 11px;
+    text-align: right;
+}
+
+.ct-accordion-toggle h2 {
+    flex: 1;
+    min-width: 0;
+    font-size: .98rem;
+    font-weight: 800;
+    line-height: 1.8;
+}
+
+.ct-accordion-heading-icon {
+    flex: 0 0 38px;
+    width: 38px;
+    height: 38px;
+    display: grid;
+    place-items: center;
+    border-radius: 12px;
+    background: var(--tint);
+    color: var(--bd);
+}
+
+.ct-accordion-heading-icon svg {
+    width: 21px;
+    height: 21px;
+}
+
+.ct-accordion-indicator {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 7px 10px;
+    border-radius: 10px;
+    background: var(--tint);
+    color: var(--bd);
+    transition: background .2s ease;
+}
+
+.ct-accordion-indicator small {
+    font-size: .72rem;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.ct-accordion-indicator svg {
+    width: 17px;
+    height: 17px;
+    transition: transform .28s ease;
+}
+
+.ct-accordion.is-open .ct-accordion-indicator svg {
+    transform: rotate(180deg);
+}
+
+.ct-accordion-toggle:hover .ct-accordion-indicator {
+    background: rgba(43, 188, 205, .2);
+}
+
+.ct-accordion-content {
+    display: grid;
+    grid-template-rows: 1fr;
+    opacity: 1;
+    overflow: hidden;
+    transition: grid-template-rows .28s ease, opacity .2s ease;
+}
+
+.ct-accordion-inner {
+    min-height: 0;
+    overflow: visible;
+    padding-top: 14px;
+}
+
+.ct-accordion:not(.is-open) .ct-accordion-content {
+    grid-template-rows: 0fr;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.ct-accordion:not(.is-open) .ct-accordion-inner {
+    overflow: hidden;
+}
+
+/* فیلدهای گیرنده */
+.ct-recipient-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px 16px;
+    align-items: start;
+}
+
+.ct-recipient-grid > .ct-f {
+    grid-column: span 1;
+    min-width: 0;
+}
+
+.ct-recipient-grid > .ct-f.p {
+    grid-column: 1 / -1;
+}
+
+.ct-recipient-grid .ct-f input {
+    width: 100%;
+    min-width: 0;
+    min-height: 48px;
+    padding: 12px 14px;
+    text-overflow: ellipsis;
+}
+
+.ct-recipient-grid .ct-f input::placeholder {
+    color: var(--mute);
+    opacity: .75;
+    font-size: .84rem;
+}
+
+.ct-f input[dir="ltr"] {
+    text-align: right; /* مقدار در RTL از سمت راست شروع شود */
+}
+
+.ct-f input[dir="ltr"]::placeholder {
+    text-align: right;
+}
+
+/* محصولات */
+.ct-item {
+    display: grid;
+    grid-template-columns: 68px minmax(0, 1fr);
+    gap: 12px;
+    padding: 10px;
+    margin-bottom: 8px;
+    background: #fff;
+    border-radius: 16px;
+}
+
+.ct-item:last-child {
+    margin-bottom: 0;
+}
+
+.ct-img {
+    width: 68px;
+    height: 68px;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    border-radius: 12px;
+    background: var(--card);
+}
+
+.ct-img img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+.ct-top {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+}
+
+.ct-top h3 {
+    flex: 1;
+    font-size: .88rem;
+    font-weight: 700;
+    line-height: 1.7;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.ct-del {
+    flex: 0 0 28px;
+    height: 28px;
+    display: grid;
+    place-items: center;
+    border-radius: 8px;
+    color: var(--mute);
+    transition: .15s;
+}
+
+.ct-del:hover {
+    color: var(--bad);
+    background: #fde8ee;
+}
+
+.ct-del svg {
+    width: 17px;
+    height: 17px;
+}
+
+.ct-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 12px;
+    margin-top: 1px;
+    color: var(--mute);
+    font-size: .72rem;
+}
+
+.ct-bot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 8px;
+}
+
+.ct-line {
+    font-size: .9rem;
+    font-weight: 800;
+    white-space: nowrap;
+}
+
+.ct-qty {
+    display: flex;
+    align-items: center;
+    height: 34px;
+    border-radius: 12px;
+    background: var(--card);
+}
+
+.ct-qty button {
+    width: 32px;
+    height: 34px;
+    font-size: 1.25rem;
+    color: var(--bd);
+}
+
+.ct-qty input {
+    width: 34px;
+    border: 0;
+    outline: 0;
+    background: none;
+    text-align: center;
+    font: inherit;
+    font-size: .95rem;
+    font-weight: 800;
+    color: var(--ink);
+    -moz-appearance: textfield;
+}
+
+.ct-qty input::-webkit-outer-spin-button,
+.ct-qty input::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+
+/* واحد کنار شمارنده */
+.ct-bot { flex-wrap: wrap; }
+
+.ct-qty-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+
+.ct-unit {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.6;
+}
+
+.ct-unit-main {
+    font-size: .78rem;
+    font-weight: 800;
+    color: var(--ink);
+}
+
+.ct-unit-sub {
+    font-size: .7rem;
+    font-weight: 700;
+    color: var(--bd);
+    white-space: nowrap;
+}
+
+/* افزودن محصول */
 .ct-add-product {
     display: flex;
     flex-direction: column;
@@ -863,8 +1804,16 @@
     text-decoration: none;
     transition: background .2s, border-color .2s, transform .2s;
 }
-.ct-add-product:hover { background: var(--tint); border-color: var(--bd); }
-.ct-add-product:active { transform: scale(.99); }
+
+.ct-add-product:hover {
+    background: var(--tint);
+    border-color: var(--bd);
+}
+
+.ct-add-product:active {
+    transform: scale(.99);
+}
+
 .ct-add-product-icon {
     display: grid;
     place-items: center;
@@ -879,45 +1828,214 @@
     line-height: 1;
 }
 
-.ct-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; }
-.ct-f { grid-column: span 2; display: flex; flex-direction: column; gap: 5px; min-width: 0; }
-.ct-f.h { grid-column: span 3; }
-.ct-f.w { grid-column: 1 / -1; }
-.ct-f label { font-size: .72rem; color: var(--mute); }
-.ct-f input, .ct-f select, .ct-f textarea, .ct-note textarea {
-    width: 100%; min-width: 0; padding: 11px 12px; border: 0; border-radius: 12px; outline: 0; background: #fff; color: var(--ink);
-    font: inherit; font-size: .86rem; box-shadow: 0 1px 2px rgba(18, 51, 58, .07); transition: box-shadow .15s;
+/* فرم‌ها */
+.ct-grid {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 10px;
 }
-.ct-f input:focus, .ct-f select:focus, .ct-f textarea:focus, .ct-note textarea:focus { box-shadow: 0 0 0 3px rgba(43, 188, 205, .35); }
-.ct-f select:disabled { opacity: .55; }
-.ct-f textarea, .ct-note textarea { resize: vertical; min-height: 64px; }
 
-/* ستاره الزامی و خطای فیلد */
-.ct-req { color: var(--bad); font-weight: 800; margin-inline-start: 2px; }
-.ct-err { display: flex; align-items: center; gap: 5px; color: var(--bad); font-size: .74rem; font-weight: 600; line-height: 1.6; }
+.ct-f {
+    grid-column: span 2;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+}
+
+.ct-f.h {
+    grid-column: span 3;
+}
+
+.ct-f.w {
+    grid-column: 1 / -1;
+}
+
+.ct-f label {
+    font-size: .76rem;
+    color: var(--mute);
+    line-height: 1.7;
+}
+
+.ct-f input,
+.ct-f select,
+.ct-f textarea,
+.ct-note textarea {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    padding: 12px 14px;
+    border: 0;
+    border-radius: 12px;
+    outline: 0;
+    background: #fff;
+    color: var(--ink);
+    font: inherit;
+    font-size: .88rem;
+    line-height: 1.7;
+    box-shadow: 0 1px 2px rgba(18, 51, 58, .07);
+    transition: box-shadow .15s;
+}
+
+.ct-f input,
+.ct-f select {
+    min-height: 46px;
+}
+
+.ct-f input:focus,
+.ct-f select:focus,
+.ct-f textarea:focus,
+.ct-note textarea:focus {
+    box-shadow: 0 0 0 3px rgba(43, 188, 205, .35);
+}
+
+.ct-f select:disabled {
+    opacity: .55;
+}
+
+.ct-f textarea,
+.ct-note textarea {
+    resize: vertical;
+    min-height: 64px;
+}
+
+/* خطاها */
+.ct-req {
+    color: var(--bad);
+    font-weight: 800;
+    margin-inline-start: 2px;
+}
+
+.ct-err {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    width: 100%;
+    margin-top: 2px;
+    padding-inline: 2px;
+    color: var(--bad);
+    font-size: .76rem;
+    font-weight: 600;
+    line-height: 1.8;
+    animation: ct-err-in .2s ease-out;
+}
+
 .ct-err::before {
-    content: "!"; flex: 0 0 15px; height: 15px; display: grid; place-items: center;
-    border-radius: 50%; background: var(--bad); color: #fff; font-size: .62rem; font-weight: 800;
+    content: "!";
+    flex: 0 0 16px;
+    width: 16px;
+    height: 16px;
+    margin-top: 3px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: var(--bad);
+    color: #fff;
+    font-size: .64rem;
+    font-weight: 800;
+    line-height: 1;
 }
-.ct-err[hidden] { display: none; }
-.ct-f.is-invalid input, .ct-f.is-invalid select, .ct-f.is-invalid textarea,
-.ct-f.is-invalid input:focus, .ct-f.is-invalid select:focus, .ct-f.is-invalid textarea:focus { box-shadow: 0 0 0 2px var(--bad); }
-.ct-f.is-invalid label { color: var(--bad); }
-.ct-f.is-invalid, .ct-block.is-invalid { animation: ct-shake .35s; }
-@keyframes ct-shake { 20%, 60% { transform: translateX(-4px); } 40%, 80% { transform: translateX(4px); } }
-.ct-block { display: grid; gap: 8px; }
-.ct-block.is-invalid .ct-add, .ct-block.is-invalid .ct-empty-addr { border-color: var(--bad); color: var(--bad); }
-.ct-block.is-invalid .ct-opt { box-shadow: 0 0 0 1.5px rgba(209, 72, 106, .45); }
-.ct-block.is-invalid .ct-address-accordion { box-shadow: 0 0 0 1.5px rgba(209, 72, 106, .45); }
 
-.ct .ct-sub { display: flex; align-items: center; gap: 4px; margin: 18px 0 10px; font-size: .86rem; font-weight: 800; }
-.ct-list { display: grid; gap: 8px; }
-.ct-list:empty { display: none; }
-.ct-empty-addr { padding: 14px; text-align: center; border-radius: 14px; border: 1.5px dashed #c5dde1; background: #fff; color: var(--mute); font-size: .8rem; }
-.ct-add { width: 100%; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 12px; border-radius: 14px; border: 1.5px dashed var(--b); color: var(--bd); font-size: .86rem; font-weight: 700; transition: background .15s; }
-.ct-add:hover { background: var(--tint); }
+.ct-err[hidden] {
+    display: none;
+}
 
-/* آکاردئون یکپارچه همه آدرس‌های ذخیره‌شده */
+@keyframes ct-err-in {
+    from { opacity: 0; transform: translateY(-4px); }
+    to   { opacity: 1; transform: none; }
+}
+
+.ct-f.is-invalid input,
+.ct-f.is-invalid select,
+.ct-f.is-invalid textarea,
+.ct-f.is-invalid input:focus,
+.ct-f.is-invalid select:focus,
+.ct-f.is-invalid textarea:focus {
+    box-shadow: 0 0 0 2px var(--bad);
+}
+
+.ct-f.is-invalid label {
+    color: var(--bad);
+}
+
+.ct-f.is-invalid,
+.ct-block.is-invalid {
+    animation: ct-shake .35s;
+}
+
+@keyframes ct-shake {
+    20%, 60% { transform: translateX(-4px); }
+    40%, 80% { transform: translateX(4px); }
+}
+
+.ct-block {
+    display: grid;
+    gap: 8px;
+}
+
+.ct-block.is-invalid .ct-add,
+.ct-block.is-invalid .ct-empty-addr {
+    border-color: var(--bad);
+    color: var(--bad);
+}
+
+.ct-block.is-invalid .ct-opt {
+    box-shadow: 0 0 0 1.5px rgba(209, 72, 106, .45);
+}
+
+.ct-block.is-invalid .ct-address-accordion {
+    box-shadow: 0 0 0 1.5px rgba(209, 72, 106, .45);
+}
+
+.ct .ct-sub {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin: 18px 0 10px;
+    font-size: .86rem;
+    font-weight: 800;
+}
+
+.ct-list {
+    display: grid;
+    gap: 8px;
+}
+
+.ct-list:empty {
+    display: none;
+}
+
+.ct-empty-addr {
+    padding: 14px;
+    text-align: center;
+    border-radius: 14px;
+    border: 1.5px dashed #c5dde1;
+    background: #fff;
+    color: var(--mute);
+    font-size: .8rem;
+}
+
+.ct-add {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 12px;
+    border-radius: 14px;
+    border: 1.5px dashed var(--b);
+    color: var(--bd);
+    font-size: .86rem;
+    font-weight: 700;
+    transition: background .15s;
+}
+
+.ct-add:hover {
+    background: var(--tint);
+}
+
+/* آدرس‌های ذخیره‌شده */
 .ct-address-accordion {
     overflow: hidden;
     border: 1px solid #e0ecef;
@@ -925,7 +2043,12 @@
     background: #fff;
     transition: background .22s ease, border-color .22s ease, box-shadow .22s ease;
 }
-.ct-address-accordion.is-open { background: var(--tint); border-color: var(--b); }
+
+.ct-address-accordion.is-open {
+    background: var(--tint);
+    border-color: var(--b);
+}
+
 .ct-address-accordion-toggle {
     width: 100%;
     min-height: 66px;
@@ -937,9 +2060,29 @@
     text-align: right;
     background: transparent;
 }
-.ct-address-current { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
-.ct-address-current strong { color: var(--ink); font-size: .86rem; font-weight: 800; }
-.ct-address-current small { color: var(--mute); font-size: .73rem; line-height: 1.7; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.ct-address-current {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.ct-address-current strong {
+    color: var(--ink);
+    font-size: .86rem;
+    font-weight: 800;
+}
+
+.ct-address-current small {
+    color: var(--mute);
+    font-size: .73rem;
+    line-height: 1.7;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
 .ct-address-accordion-icon {
     flex: 0 0 34px;
     width: 34px;
@@ -951,17 +2094,40 @@
     color: var(--bd);
     transition: transform .28s ease, background .2s ease;
 }
-.ct-address-accordion-icon svg { width: 18px; height: 18px; }
-.ct-address-accordion.is-open .ct-address-accordion-icon { transform: rotate(180deg); background: rgba(43, 188, 205, .16); }
+
+.ct-address-accordion-icon svg {
+    width: 18px;
+    height: 18px;
+}
+
+.ct-address-accordion.is-open .ct-address-accordion-icon {
+    transform: rotate(180deg);
+    background: rgba(43, 188, 205, .16);
+}
+
 .ct-address-panel {
     display: grid;
     grid-template-rows: 0fr;
     opacity: 0;
     transition: grid-template-rows .28s ease, opacity .2s ease;
 }
-.ct-address-accordion.is-open .ct-address-panel { grid-template-rows: 1fr; opacity: 1; }
-.ct-address-list { min-height: 0; overflow: hidden; gap: 7px; padding: 0 10px; }
-.ct-address-accordion.is-open .ct-address-list { padding-bottom: 10px; }
+
+.ct-address-accordion.is-open .ct-address-panel {
+    grid-template-rows: 1fr;
+    opacity: 1;
+}
+
+.ct-address-list {
+    min-height: 0;
+    overflow: hidden;
+    gap: 7px;
+    padding: 0 10px;
+}
+
+.ct-address-accordion.is-open .ct-address-list {
+    padding-bottom: 10px;
+}
+
 .ct-address-choice {
     position: relative;
     display: flex;
@@ -975,22 +2141,95 @@
     cursor: pointer;
     transition: background .15s ease, border-color .15s ease;
 }
-.ct-address-choice:has(input:checked) { background: var(--tint); border-color: var(--b); }
-.ct-address-choice input { position: absolute; opacity: 0; pointer-events: none; }
-.ct-address-choice input:checked + .ct-radio { background: var(--b); }
-.ct-address-choice input:checked + .ct-radio::after { transform: scale(1); }
-.ct-address-choice input:focus-visible + .ct-radio { box-shadow: 0 0 0 3px rgba(43, 188, 205, .4); }
-.ct-address-choice .ct-copy small { display: block; overflow-wrap: anywhere; line-height: 1.8; }
 
-.ct-opt { position: relative; display: flex; align-items: center; gap: 11px; padding: 12px; border-radius: 14px; background: #fff; cursor: pointer; transition: background .15s; }
-.ct-opt:has(input:checked) { background: var(--tint); }
-.ct-opt.is-off { opacity: .5; cursor: not-allowed; }
-.ct-opt input { position: absolute; opacity: 0; pointer-events: none; }
-.ct-radio { position: relative; flex: 0 0 20px; height: 20px; border-radius: 50%; background: #d3e4e8; transition: background .15s; }
-.ct-radio::after { content: ""; position: absolute; inset: 6px; border-radius: 50%; background: #fff; transform: scale(0); transition: transform .15s; }
-.ct-opt input:checked + .ct-radio { background: var(--b); }
-.ct-opt input:checked + .ct-radio::after { transform: scale(1); }
-.ct-opt input:focus-visible + .ct-radio { box-shadow: 0 0 0 3px rgba(43, 188, 205, .4); }
+.ct-address-choice:has(input:checked) {
+    background: var(--tint);
+    border-color: var(--b);
+}
+
+.ct-address-choice input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.ct-address-choice input:checked + .ct-radio {
+    background: var(--b);
+}
+
+.ct-address-choice input:checked + .ct-radio::after {
+    transform: scale(1);
+}
+
+.ct-address-choice input:focus-visible + .ct-radio {
+    box-shadow: 0 0 0 3px rgba(43, 188, 205, .4);
+}
+
+.ct-address-choice .ct-copy small {
+    display: block;
+    overflow-wrap: anywhere;
+    line-height: 1.8;
+}
+
+/* روش ارسال */
+.ct-opt {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    padding: 12px;
+    border-radius: 14px;
+    background: #fff;
+    cursor: pointer;
+    transition: background .15s;
+}
+
+.ct-opt:has(input:checked) {
+    background: var(--tint);
+}
+
+.ct-opt.is-off {
+    opacity: .5;
+    cursor: not-allowed;
+}
+
+.ct-opt input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.ct-radio {
+    position: relative;
+    flex: 0 0 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: #d3e4e8;
+    transition: background .15s;
+}
+
+.ct-radio::after {
+    content: "";
+    position: absolute;
+    inset: 6px;
+    border-radius: 50%;
+    background: #fff;
+    transform: scale(0);
+    transition: transform .15s;
+}
+
+.ct-opt input:checked + .ct-radio {
+    background: var(--b);
+}
+
+.ct-opt input:checked + .ct-radio::after {
+    transform: scale(1);
+}
+
+.ct-opt input:focus-visible + .ct-radio {
+    box-shadow: 0 0 0 3px rgba(43, 188, 205, .4);
+}
+
 .ct-logistics-option .ct-checkmark {
     position: relative;
     flex: 0 0 20px;
@@ -1001,7 +2240,12 @@
     background: #e7f0f2;
     transition: background .15s, border-color .15s, box-shadow .15s;
 }
-.ct-logistics-option input:checked + .ct-checkmark { background: var(--b); border-color: var(--b); }
+
+.ct-logistics-option input:checked + .ct-checkmark {
+    background: var(--b);
+    border-color: var(--b);
+}
+
 .ct-logistics-option .ct-checkmark::after {
     content: "";
     position: absolute;
@@ -1014,97 +2258,497 @@
     transform: translate(-50%, -60%) rotate(-45deg) scale(0);
     transition: transform .15s ease;
 }
-.ct-logistics-option input:checked + .ct-checkmark::after { transform: translate(-50%, -60%) rotate(-45deg) scale(1); }
-.ct-logistics-option input:focus-visible + .ct-checkmark { box-shadow: 0 0 0 3px rgba(43, 188, 205, .4); }
-.ct-opt--static { cursor: default; background: var(--tint); }
-.ct-opt--static .ct-radio { background: var(--b); }
-.ct-opt--static .ct-radio::after { transform: scale(1); }
-.ct-copy { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.ct-copy strong { font-size: .88rem; }
-.ct-copy small { color: var(--mute); font-size: .74rem; line-height: 1.8; overflow-wrap: anywhere; }
-.ct-ship-price { flex: 0 0 auto; color: var(--bd); font-size: .82rem; white-space: nowrap; }
-.ct-hint { margin-top: 10px; color: var(--mute); font-size: .74rem; line-height: 1.9; }
-.ct-warn { color: #9a6a1f; }
-.ct-center { text-align: center; }
 
-.ct-row { display: flex; justify-content: space-between; gap: 10px; padding: 6px 0; color: var(--mute); font-size: .86rem; }
-.ct-row strong { color: var(--ink); font-size: .88rem; white-space: nowrap; }
-.ct-total { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 8px; padding: 13px 14px; border-radius: 15px; background: var(--tint); }
-.ct-total span { font-size: .9rem; font-weight: 700; }
-.ct-total strong { font-size: 1.2rem; font-weight: 800; color: var(--ink); white-space: nowrap; }
-.ct-total strong span { font-size: inherit; font-weight: inherit; }
-.ct-note { margin-top: 12px; color: var(--bd); font-size: .8rem; }
-.ct-note summary { cursor: pointer; font-weight: 600; }
-.ct-note textarea { margin-top: 8px; }
-.ct-trust { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 14px; color: var(--bd); font-size: .74rem; font-weight: 600; }
-.ct-trust svg { width: 15px; height: 15px; }
-
-/* دکمه پرداخت در جریان عادی صفحه است و به پایین صفحه نمی‌چسبد */
-.ct-cta { position: static; margin-top: 12px; padding: 0; background: transparent; }
-.ct-pay {
-    width: 100%; height: 54px; display: flex; align-items: center; justify-content: center; gap: 9px; border-radius: 17px;
-    background: linear-gradient(135deg, #2bbccd, #17a2b4); color: #fff; font-size: 1rem; font-weight: 800;
-    box-shadow: 0 12px 24px -12px rgba(23, 162, 180, .95); transition: transform .15s, filter .15s;
+.ct-logistics-option input:checked + .ct-checkmark::after {
+    transform: translate(-50%, -60%) rotate(-45deg) scale(1);
 }
-.ct-pay:hover { filter: brightness(1.04); }
-.ct-pay:active { transform: scale(.98); }
-.ct-pay svg { width: 19px; height: 19px; }
-#pay-amount { padding: 3px 10px; border-radius: 10px; background: rgba(255, 255, 255, .22); font-size: .88rem; }
-#pay-amount:empty, .ct-pay.is-loading #pay-amount { display: none; }
-.ct-pay.is-loading { cursor: wait; }
 
-.ct-empty { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 56px 20px; text-align: center; border-radius: 22px; background: var(--card); }
-.ct-empty svg { width: 52px; height: 52px; color: var(--b); }
-.ct-empty h2 { font-size: 1.1rem; margin-top: 6px; }
-.ct-empty p { color: var(--mute); font-size: .86rem; }
-.ct-empty a { margin-top: 8px; padding: 11px 24px; border-radius: 14px; background: var(--b); color: #fff; font-weight: 700; font-size: .88rem; text-decoration: none; }
+.ct-logistics-option input:focus-visible + .ct-checkmark {
+    box-shadow: 0 0 0 3px rgba(43, 188, 205, .4);
+}
+
+.ct-opt--static {
+    cursor: default;
+    background: var(--tint);
+}
+
+.ct-opt--static .ct-radio {
+    background: var(--b);
+}
+
+.ct-opt--static .ct-radio::after {
+    transform: scale(1);
+}
+
+.ct-copy {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.ct-copy strong {
+    font-size: .88rem;
+}
+
+.ct-copy small {
+    color: var(--mute);
+    font-size: .74rem;
+    line-height: 1.8;
+    overflow-wrap: anywhere;
+}
+
+.ct-ship-price {
+    flex: 0 0 auto;
+    color: var(--bd);
+    font-size: .82rem;
+    white-space: nowrap;
+}
+
+.ct-hint {
+    margin-top: 10px;
+    color: var(--mute);
+    font-size: .74rem;
+    line-height: 1.9;
+}
+
+.ct-warn {
+    color: #9a6a1f;
+}
+
+.ct-center {
+    text-align: center;
+}
+
+/* خلاصه سفارش */
+.ct-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 6px 0;
+    color: var(--mute);
+    font-size: .86rem;
+}
+
+.ct-row strong {
+    color: var(--ink);
+    font-size: .88rem;
+    white-space: nowrap;
+}
+
+.ct-total {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    margin-top: 8px;
+    padding: 13px 14px;
+    border-radius: 15px;
+    background: var(--tint);
+}
+
+.ct-total span {
+    font-size: .9rem;
+    font-weight: 700;
+}
+
+.ct-total strong {
+    font-size: 1.2rem;
+    font-weight: 800;
+    color: var(--ink);
+    white-space: nowrap;
+}
+
+.ct-total strong span {
+    font-size: inherit;
+    font-weight: inherit;
+}
+
+.ct-note {
+    margin-top: 12px;
+    color: var(--bd);
+    font-size: .8rem;
+}
+
+.ct-note summary {
+    cursor: pointer;
+    font-weight: 600;
+}
+
+.ct-note textarea {
+    margin-top: 8px;
+}
+
+.ct-trust {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    margin-top: 14px;
+    color: var(--bd);
+    font-size: .74rem;
+    font-weight: 600;
+}
+
+.ct-trust svg {
+    width: 15px;
+    height: 15px;
+}
+
+/* دکمه ورود به درگاه */
+.ct-cta {
+    position: static;
+    margin-top: 12px;
+    padding: 0;
+    background: transparent;
+}
+
+.ct-pay {
+    width: 100%;
+    min-height: 54px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    border-radius: 17px;
+    background: linear-gradient(135deg, #2bbccd, #17a2b4);
+    color: #fff;
+    font-size: 1rem;
+    font-weight: 800;
+    box-shadow: 0 12px 24px -12px rgba(23, 162, 180, .95);
+    transition: transform .15s, filter .15s;
+}
+
+.ct-pay:hover {
+    filter: brightness(1.04);
+}
+
+.ct-pay:active {
+    transform: scale(.98);
+}
+
+.ct-pay svg {
+    width: 19px;
+    height: 19px;
+}
+
+#pay-amount {
+    padding: 3px 10px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, .22);
+    font-size: .88rem;
+}
+
+#pay-amount:empty,
+.ct-pay.is-loading #pay-amount {
+    display: none;
+}
+
+.ct-pay.is-loading {
+    cursor: wait;
+}
+
+/* سبد خالی */
+.ct-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: 56px 20px;
+    text-align: center;
+    border-radius: 22px;
+    background: var(--card);
+}
+
+.ct-empty svg {
+    width: 52px;
+    height: 52px;
+    color: var(--b);
+}
+
+.ct-empty h2 {
+    font-size: 1.1rem;
+    margin-top: 6px;
+}
+
+.ct-empty p {
+    color: var(--mute);
+    font-size: .86rem;
+}
+
+.ct-empty a {
+    margin-top: 8px;
+    padding: 11px 24px;
+    border-radius: 14px;
+    background: var(--b);
+    color: #fff;
+    font-weight: 700;
+    font-size: .88rem;
+    text-decoration: none;
+}
 
 /* مودال آدرس */
-.ct-modal { position: fixed; inset: 0; z-index: 10000; display: flex; align-items: flex-end; justify-content: center; }
-.ct-modal-backdrop { position: absolute; inset: 0; background: rgba(18, 51, 58, .5); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); opacity: 0; transition: opacity .22s; }
+.ct-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 10000;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+}
+
+.ct-modal-backdrop {
+    position: absolute;
+    inset: 0;
+    background: rgba(18, 51, 58, .5);
+    -webkit-backdrop-filter: blur(3px);
+    backdrop-filter: blur(3px);
+    opacity: 0;
+    transition: opacity .22s;
+}
+
 .ct-sheet {
-    position: relative; width: 100%; max-width: 520px; max-height: 92vh; display: flex; flex-direction: column;
-    background: #fff; border-radius: 24px 24px 0 0; transform: translateY(100%);
-    transition: transform .26s cubic-bezier(.2, .8, .2, 1), opacity .2s; padding-bottom: env(safe-area-inset-bottom, 0px);
+    position: relative;
+    width: 100%;
+    max-width: 520px;
+    max-height: 92vh;
+    display: flex;
+    flex-direction: column;
+    background: #fff;
+    border-radius: 24px 24px 0 0;
+    transform: translateY(100%);
+    transition: transform .26s cubic-bezier(.2, .8, .2, 1), opacity .2s;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
 }
-.ct-modal.on .ct-modal-backdrop { opacity: 1; }
-.ct-modal.on .ct-sheet { transform: none; }
-.ct-grab { width: 40px; height: 4px; margin: 8px auto 0; border-radius: 4px; background: #d3e4e8; }
-.ct-sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 18px 6px; }
-.ct-sheet-head h3 { font-size: 1rem; font-weight: 800; }
-.ct-x { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 50%; background: var(--card); color: var(--mute); }
-.ct-x svg { width: 16px; height: 16px; }
-.ct-sheet-body { padding: 10px 18px 6px; overflow-y: auto; overscroll-behavior: contain; }
-.ct-sheet .ct-f input, .ct-sheet .ct-f select, .ct-sheet .ct-f textarea { background: var(--card); box-shadow: none; }
-.ct-sheet .ct-f input:focus, .ct-sheet .ct-f select:focus, .ct-sheet .ct-f textarea:focus { box-shadow: 0 0 0 3px rgba(43, 188, 205, .35); }
-.ct-sheet .ct-f.is-invalid input, .ct-sheet .ct-f.is-invalid select, .ct-sheet .ct-f.is-invalid textarea { box-shadow: 0 0 0 2px var(--bad); }
-.ct-sheet-foot { display: flex; gap: 10px; padding: 12px 18px 16px; }
-.ct-btn { flex: 1; height: 48px; border-radius: 14px; background: linear-gradient(135deg, #2bbccd, #17a2b4); color: #fff; font-weight: 800; font-size: .92rem; }
-.ct-btn--ghost { flex: 0 0 auto; padding: 0 22px; background: var(--card); color: var(--bd); }
+
+.ct-modal.on .ct-modal-backdrop {
+    opacity: 1;
+}
+
+.ct-modal.on .ct-sheet {
+    transform: none;
+}
+
+.ct-grab {
+    width: 40px;
+    height: 4px;
+    margin: 8px auto 0;
+    border-radius: 4px;
+    background: #d3e4e8;
+}
+
+.ct-sheet-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 12px 18px 6px;
+}
+
+.ct-sheet-head h3 {
+    font-size: 1rem;
+    font-weight: 800;
+}
+
+.ct-x {
+    width: 34px;
+    height: 34px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: var(--card);
+    color: var(--mute);
+}
+
+.ct-x svg {
+    width: 16px;
+    height: 16px;
+}
+
+.ct-sheet-body {
+    padding: 10px 18px 6px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+.ct-sheet .ct-f input,
+.ct-sheet .ct-f select,
+.ct-sheet .ct-f textarea {
+    background: var(--card);
+    box-shadow: none;
+}
+
+.ct-sheet .ct-f input:focus,
+.ct-sheet .ct-f select:focus,
+.ct-sheet .ct-f textarea:focus {
+    box-shadow: 0 0 0 3px rgba(43, 188, 205, .35);
+}
+
+.ct-sheet .ct-f.is-invalid input,
+.ct-sheet .ct-f.is-invalid select,
+.ct-sheet .ct-f.is-invalid textarea {
+    box-shadow: 0 0 0 2px var(--bad);
+}
+
+.ct-sheet-foot {
+    display: flex;
+    gap: 10px;
+    padding: 12px 18px 16px;
+}
+
+.ct-btn {
+    flex: 1;
+    height: 48px;
+    border-radius: 14px;
+    background: linear-gradient(135deg, #2bbccd, #17a2b4);
+    color: #fff;
+    font-weight: 800;
+    font-size: .92rem;
+}
+
+.ct-btn--ghost {
+    flex: 0 0 auto;
+    padding: 0 22px;
+    background: var(--card);
+    color: var(--bd);
+}
+
 @media (min-width: 600px) {
-    .ct-modal { align-items: center; }
-    .ct-sheet { border-radius: 24px; transform: translateY(16px) scale(.97); opacity: 0; padding-bottom: 0; }
-    .ct-modal.on .ct-sheet { opacity: 1; transform: none; }
-    .ct-grab { display: none; }
+    .ct-modal {
+        align-items: center;
+    }
+
+    .ct-sheet {
+        border-radius: 24px;
+        transform: translateY(16px) scale(.97);
+        opacity: 0;
+        padding-bottom: 0;
+    }
+
+    .ct-modal.on .ct-sheet {
+        opacity: 1;
+        transform: none;
+    }
+
+    .ct-grab {
+        display: none;
+    }
 }
 
-.ct-toast { position: fixed; top: 14px; left: 50%; z-index: 20000; max-width: min(92vw, 26rem); padding: 11px 16px; border-radius: 14px; background: #12333a; color: #fff; font-size: .84rem; box-shadow: 0 10px 28px rgba(0, 0, 0, .18); opacity: 0; transform: translate(-50%, -16px); transition: .25s; }
-.ct-toast[data-t="err"] { background: #b83c57; }
-.ct-toast.on { opacity: 1; transform: translate(-50%, 0); }
+.ct-toast {
+    position: fixed;
+    top: 14px;
+    left: 50%;
+    z-index: 20000;
+    max-width: min(92vw, 26rem);
+    padding: 11px 16px;
+    border-radius: 14px;
+    background: #12333a;
+    color: #fff;
+    font-size: .84rem;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, .18);
+    opacity: 0;
+    transform: translate(-50%, -16px);
+    transition: .25s;
+}
 
+.ct-toast[data-t="err"] {
+    background: #b83c57;
+}
+
+.ct-toast.on {
+    opacity: 1;
+    transform: translate(-50%, 0);
+}
+
+/* موبایل */
 @media (max-width: 560px) {
-    .ct-geoip-notice { align-items: flex-start; flex-wrap: wrap; gap: 9px; padding: 10px; }
-    .ct-geoip-notice-copy { flex-basis: calc(100% - 46px); }
-    .ct-geoip-notice-refresh { margin-inline-start: 43px; }
-    .ct-f { grid-column: span 3; }
-    .ct-f.p, .ct-f.w { grid-column: 1 / -1; }
+    .ct-geoip-notice {
+        align-items: flex-start;
+        flex-wrap: wrap;
+        gap: 9px;
+        padding: 10px;
+    }
+
+    .ct-geoip-notice-copy {
+        flex-basis: calc(100% - 46px);
+    }
+
+    .ct-geoip-notice-refresh {
+        margin-inline-start: 43px;
+    }
+
+    .ct-recipient-grid {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 14px;
+    }
+
+    .ct-recipient-grid > .ct-f,
+    .ct-recipient-grid > .ct-f.p {
+        grid-column: 1 / -1;
+    }
+
+    .ct-f {
+        grid-column: span 3;
+    }
+
+    .ct-f.p,
+    .ct-f.w {
+        grid-column: 1 / -1;
+    }
+
+    .ct-accordion-toggle {
+        gap: 8px;
+    }
+
+    .ct-accordion-toggle h2 {
+        font-size: .88rem;
+    }
+
+    .ct-accordion-heading-icon {
+        flex-basis: 34px;
+        width: 34px;
+        height: 34px;
+    }
+
+    .ct-accordion-heading-icon svg {
+        width: 19px;
+        height: 19px;
+    }
+
+    .ct-accordion-indicator {
+        padding: 6px 8px;
+        gap: 5px;
+    }
+
+    .ct-accordion-indicator small {
+        font-size: .68rem;
+    }
 }
+
 @media (min-width: 860px) {
-    .ct { padding-bottom: 40px; }
-    .ct-form { grid-template-columns: minmax(0, 1fr) 340px; align-items: start; }
-    .ct-side { position: sticky; top: 14px; }
+    .ct {
+        padding-bottom: 40px;
+    }
+
+    .ct-form {
+        grid-template-columns: minmax(0, 1fr) 340px;
+        align-items: start;
+    }
+
+    .ct-side {
+        position: sticky;
+        top: 14px;
+    }
 }
-@media (prefers-reduced-motion: reduce) { .ct * { transition: none !important; animation: none !important; } }
+
+@media (prefers-reduced-motion: reduce) {
+    .ct * {
+        transition: none !important;
+        animation: none !important;
+    }
+}
 
 /* ================= DARK MODE ================= */
 .dark .ct {
@@ -1126,10 +2770,22 @@
     background: #202a30;
 }
 
-.dark .ct-item { border: 1px solid #34434b; }
-.dark .ct-img { background: #29363d; }
-.dark .ct-qty { background: #29363d; }
-.dark .ct-qty input { color: #e5edf0; }
+.dark .ct-item {
+    border: 1px solid #34434b;
+}
+
+.dark .ct-img {
+    background: #29363d;
+}
+
+.dark .ct-qty {
+    background: #29363d;
+}
+
+.dark .ct-qty input {
+    color: #e5edf0;
+}
+
 .dark .ct-f input,
 .dark .ct-f select,
 .dark .ct-f textarea,
@@ -1138,95 +2794,350 @@
     color: #e5edf0;
     border: 1px solid #3a4b54;
 }
+
 .dark .ct-f input::placeholder,
 .dark .ct-f textarea::placeholder,
-.dark .ct-note textarea::placeholder { color: #81949d; }
-.dark .ct-f select option { background: #202a30; color: #e5edf0; }
+.dark .ct-note textarea::placeholder {
+    color: #81949d;
+}
 
-.dark .ct-opt { background: #29363d; border: 1px solid #34464f; }
-.dark .ct-opt:has(input:checked) { background: #263e45; border-color: #36b9c8; }
-.dark .ct-opt--static { background: #263e45; }
-.dark .ct-radio { background: #465963; }
-.dark .ct-opt input:checked + .ct-radio { background: #36b9c8; }
+.dark .ct-f select option {
+    background: #202a30;
+    color: #e5edf0;
+}
 
-.dark .ct-address-accordion { background: #29363d; border-color: #34464f; }
-.dark .ct-address-accordion.is-open { background: #263e45; border-color: #36b9c8; }
-.dark .ct-address-current strong { color: #e5edf0; }
-.dark .ct-address-current small { color: #9aadb5; }
-.dark .ct-address-accordion-icon { background: #263e45; color: #65cbd5; }
-.dark .ct-address-accordion.is-open .ct-address-accordion-icon { background: rgba(54, 185, 200, .16); }
-.dark .ct-address-choice { background: #202a30; border-color: #34464f; }
-.dark .ct-address-choice:has(input:checked) { background: #263e45; border-color: #36b9c8; }
-.dark .ct-address-choice input:checked + .ct-radio { background: #36b9c8; }
-.dark .ct-logistics-option .ct-checkmark { background: #465963; border-color: #536873; }
-.dark .ct-logistics-option input:checked + .ct-checkmark { background: #36b9c8; border-color: #36b9c8; }
+.dark .ct-opt {
+    background: #29363d;
+    border: 1px solid #34464f;
+}
 
-.dark .ct-add-product { background: #202a30; border-color: #36b9c8; color: #65cbd5; }
-.dark .ct-add-product:hover { background: #263e45; }
-.dark .ct-add-product-icon { background: #263e45; color: #65cbd5; }
-.dark .ct-add { color: #65cbd5; border-color: #36b9c8; }
-.dark .ct-add:hover { background: #263e45; }
-.dark .ct-back { background: #29363d; color: #65cbd5; }
-.dark .ct-chip { background: #263e45; color: #65cbd5; }
-.dark .ct-geoip-notice { background: #262d30; border-color: #41494b; border-right-color: #bd985e; }
-.dark .ct-geoip-notice-icon { background: #40382b; color: #e5c28a; }
-.dark .ct-geoip-notice-copy strong { color: #e5edf0; }
-.dark .ct-geoip-notice-copy small { color: #a9b5b9; }
-.dark .ct-geoip-notice-refresh { background: #30383b !important; border-color: #61533b !important; color: #e5c28a !important; }
-.dark .ct-geoip-notice-refresh:hover { background: #3a403f !important; border-color: #8a744d !important; }
-.dark .ct-total { background: #263e45; }
+.dark .ct-opt:has(input:checked) {
+    background: #263e45;
+    border-color: #36b9c8;
+}
+
+.dark .ct-opt--static {
+    background: #263e45;
+}
+
+.dark .ct-radio {
+    background: #465963;
+}
+
+.dark .ct-opt input:checked + .ct-radio {
+    background: #36b9c8;
+}
+
+.dark .ct-address-accordion {
+    background: #29363d;
+    border-color: #34464f;
+}
+
+.dark .ct-address-accordion.is-open {
+    background: #263e45;
+    border-color: #36b9c8;
+}
+
+.dark .ct-address-current strong {
+    color: #e5edf0;
+}
+
+.dark .ct-address-current small {
+    color: #9aadb5;
+}
+
+.dark .ct-address-accordion-icon {
+    background: #263e45;
+    color: #65cbd5;
+}
+
+.dark .ct-address-accordion.is-open .ct-address-accordion-icon {
+    background: rgba(54, 185, 200, .16);
+}
+
+.dark .ct-address-choice {
+    background: #202a30;
+    border-color: #34464f;
+}
+
+.dark .ct-address-choice:has(input:checked) {
+    background: #263e45;
+    border-color: #36b9c8;
+}
+
+.dark .ct-address-choice input:checked + .ct-radio {
+    background: #36b9c8;
+}
+
+.dark .ct-logistics-option .ct-checkmark {
+    background: #465963;
+    border-color: #536873;
+}
+
+.dark .ct-logistics-option input:checked + .ct-checkmark {
+    background: #36b9c8;
+    border-color: #36b9c8;
+}
+
+.dark .ct-add-product {
+    background: #202a30;
+    border-color: #36b9c8;
+    color: #65cbd5;
+}
+
+.dark .ct-add-product:hover {
+    background: #263e45;
+}
+
+.dark .ct-add-product-icon {
+    background: #263e45;
+    color: #65cbd5;
+}
+
+.dark .ct-add {
+    color: #65cbd5;
+    border-color: #36b9c8;
+}
+
+.dark .ct-add:hover {
+    background: #263e45;
+}
+
+.dark .ct-back {
+    background: #29363d;
+    color: #65cbd5;
+}
+
+.dark .ct-chip {
+    background: #263e45;
+    color: #65cbd5;
+}
+
+.dark .ct-geoip-notice {
+    background: #262d30;
+    border-color: #41494b;
+    border-right-color: #bd985e;
+}
+
+.dark .ct-geoip-notice-icon {
+    background: #40382b;
+    color: #e5c28a;
+}
+
+.dark .ct-geoip-notice-copy strong {
+    color: #e5edf0;
+}
+
+.dark .ct-geoip-notice-copy small {
+    color: #a9b5b9;
+}
+
+.dark .ct-geoip-notice-refresh {
+    background: #30383b !important;
+    border-color: #61533b !important;
+    color: #e5c28a !important;
+}
+
+.dark .ct-geoip-notice-refresh:hover {
+    background: #3a403f !important;
+    border-color: #8a744d !important;
+}
+
+.dark .ct-total {
+    background: #263e45;
+}
+
 .dark .ct-total strong,
-.dark .ct-total span { color: #e5edf0; }
+.dark .ct-total span {
+    color: #e5edf0;
+}
+
 .dark .ct-row,
-.dark .ct-row strong { color: #c1cfd4; }
-.dark .ct-empty { background: #202a30; }
-.dark .ct-empty svg { color: #36b9c8; }
-.dark .ct-empty h2 { color: #e5edf0; }
-.dark .ct-empty p { color: #9aadb5; }
-.dark .ct-empty a { color: #fff; }
-.dark .ct-cta { background: transparent; border: 0; }
-.dark .ct-pay { background: linear-gradient(135deg, #279eae, #187c8b); color: #fff; }
-.dark .ct-modal-backdrop { background: rgba(0, 0, 0, .72); }
-.dark .ct-sheet { background: #202a30; color: #e5edf0; }
-.dark .ct-sheet-head h3 { color: #e5edf0; }
-.dark .ct-x { background: #29363d; color: #c1cfd4; }
+.dark .ct-row strong {
+    color: #c1cfd4;
+}
+
+.dark .ct-empty {
+    background: #202a30;
+}
+
+.dark .ct-empty svg {
+    color: #36b9c8;
+}
+
+.dark .ct-empty h2 {
+    color: #e5edf0;
+}
+
+.dark .ct-empty p {
+    color: #9aadb5;
+}
+
+.dark .ct-empty a {
+    color: #fff;
+}
+
+.dark .ct-cta {
+    background: transparent;
+    border: 0;
+}
+
+.dark .ct-pay {
+    background: linear-gradient(135deg, #279eae, #187c8b);
+    color: #fff;
+}
+
+.dark .ct-modal-backdrop {
+    background: rgba(0, 0, 0, .72);
+}
+
+.dark .ct-sheet {
+    background: #202a30;
+    color: #e5edf0;
+}
+
+.dark .ct-sheet-head h3 {
+    color: #e5edf0;
+}
+
+.dark .ct-x {
+    background: #29363d;
+    color: #c1cfd4;
+}
+
 .dark .ct-sheet .ct-f input,
 .dark .ct-sheet .ct-f select,
-.dark .ct-sheet .ct-f textarea { background: #29363d; color: #e5edf0; border-color: #3a4b54; }
-.dark .ct-sheet .ct-f select option { background: #29363d; color: #e5edf0; }
-.dark .ct-grab { background: #53666f; }
-.dark .ct-btn--ghost { background: #29363d; color: #65cbd5; }
-.dark .ct-trust { color: #65cbd5; }
-.dark .ct-hint { color: #9aadb5; }
-.dark .ct-warn { color: #e8bd76; }
-.dark .ct-msg { background: #263e45; color: #65cbd5; }
-.dark .ct-msg--error { background: #482a35; color: #ff9bad; }
-.dark .ct-msg--success { background: #203e32; color: #83d9a8; }
+.dark .ct-sheet .ct-f textarea {
+    background: #29363d;
+    color: #e5edf0;
+    border-color: #3a4b54;
+}
+
+.dark .ct-sheet .ct-f select option {
+    background: #29363d;
+    color: #e5edf0;
+}
+
+.dark .ct-grab {
+    background: #53666f;
+}
+
+.dark .ct-btn--ghost {
+    background: #29363d;
+    color: #65cbd5;
+}
+
+.dark .ct-trust {
+    color: #65cbd5;
+}
+
+.dark .ct-hint {
+    color: #9aadb5;
+}
+
+.dark .ct-warn {
+    color: #e8bd76;
+}
+
+.dark .ct-msg {
+    background: #263e45;
+    color: #65cbd5;
+}
+
+.dark .ct-msg--error {
+    background: #482a35;
+    color: #ff9bad;
+}
+
+.dark .ct-msg--success {
+    background: #203e32;
+    color: #83d9a8;
+}
+
 .dark .ct-f.is-invalid input,
 .dark .ct-f.is-invalid select,
-.dark .ct-f.is-invalid textarea { box-shadow: 0 0 0 2px var(--bad); }
-.dark .ct-block.is-invalid .ct-opt { box-shadow: 0 0 0 1.5px rgba(241, 123, 145, .55); }
-.dark .ct-block.is-invalid .ct-address-accordion { box-shadow: 0 0 0 1.5px rgba(241, 123, 145, .55); }
-.dark .ct-link { color: #65cbd5; }
+.dark .ct-f.is-invalid textarea {
+    box-shadow: 0 0 0 2px var(--bad);
+}
+
+.dark .ct-block.is-invalid .ct-opt {
+    box-shadow: 0 0 0 1.5px rgba(241, 123, 145, .55);
+}
+
+.dark .ct-block.is-invalid .ct-address-accordion {
+    box-shadow: 0 0 0 1.5px rgba(241, 123, 145, .55);
+}
+
+.dark .ct-link {
+    color: #65cbd5;
+}
+
 .dark .ct-link.ct-bad,
-.dark .ct-bad { color: #f17b91; }
-.dark .ct-del { color: #9aadb5; }
-.dark .ct-del:hover { background: #482a35; color: #ff9bad; }
-.dark .ct-err { color: #ff91a5; }
-.dark .ct-empty-addr { border-color: #40545e; color: #9aadb5; }
-.dark .ct-toast { background: #293b43; color: #fff; }
-.dark .ct-toast[data-t="err"] { background: #a93852; }
-.dark .ct-pay #pay-amount { background: rgba(255, 255, 255, .18); }
+.dark .ct-bad {
+    color: #f17b91;
+}
+
+.dark .ct-del {
+    color: #9aadb5;
+}
+
+.dark .ct-del:hover {
+    background: #482a35;
+    color: #ff9bad;
+}
+
+.dark .ct-err {
+    color: #ff91a5;
+}
+
+.dark .ct-empty-addr {
+    border-color: #40545e;
+    color: #9aadb5;
+}
+
+.dark .ct-toast {
+    background: #293b43;
+    color: #fff;
+}
+
+.dark .ct-toast[data-t="err"] {
+    background: #a93852;
+}
+
+.dark .ct-pay #pay-amount {
+    background: rgba(255, 255, 255, .18);
+}
+
 .dark .ct-f input:focus,
 .dark .ct-f select:focus,
 .dark .ct-f textarea:focus,
 .dark .ct-note textarea:focus,
 .dark .ct-sheet .ct-f input:focus,
 .dark .ct-sheet .ct-f select:focus,
-.dark .ct-sheet .ct-f textarea:focus { box-shadow: 0 0 0 3px rgba(54, 185, 200, .3); }
-.dark .ct-opt input:focus-visible + .ct-radio { box-shadow: 0 0 0 3px rgba(54, 185, 200, .35); }
-.dark .ct-ship-price { color: #65cbd5; }
-.dark .ct-opt.is-off { opacity: .4; }
+.dark .ct-sheet .ct-f textarea:focus {
+    box-shadow: 0 0 0 3px rgba(54, 185, 200, .3);
+}
 
+.dark .ct-opt input:focus-visible + .ct-radio {
+    box-shadow: 0 0 0 3px rgba(54, 185, 200, .35);
+}
+
+.dark .ct-ship-price {
+    color: #65cbd5;
+}
+
+.dark .ct-opt.is-off {
+    opacity: .4;
+}
+
+.dark .ct-accordion-heading-icon,
+.dark .ct-accordion-indicator {
+    background: #263e45;
+    color: #65cbd5;
+}
+
+.dark .ct-accordion-toggle:hover .ct-accordion-indicator {
+    background: rgba(54, 185, 200, .2);
+}
 </style>
 {% endblock %}

@@ -261,6 +261,8 @@ def latest_products(request):
 
 # views.py
 # views.pyfrom django.shortcuts import render, get_object_or_404, redirect
+# views.py
+from django.shortcuts import render, get_object_or_404, redirect
 from django.http import JsonResponse
 from django.contrib.auth.decorators import login_required
 from django.views.decorators.http import require_POST
@@ -270,6 +272,8 @@ from django.db.models.functions import Floor, Coalesce
 from django.utils import timezone
 import re
 
+# ایمپورت مدل‌ها (Product, ProductGallery, ProductFeature, Comment, ProductSaleType,
+# SaleType, DiscountBasket, SettingShop) را مثل فایل اصلی خودتان نگه دارید.
 
 
 def product_detail(request, slug):
@@ -279,7 +283,7 @@ def product_detail(request, slug):
     """
 
     product = get_object_or_404(
-        Product,
+        Product.objects.select_related("typetitle", "brand"),
         slug=slug,
         isActive=True,
     )
@@ -534,6 +538,18 @@ def product_detail(request, slug):
         else ""
     )
 
+    # برچسب واحد برای نمایش کنار شمارنده (+ / −)
+    # کارتنی: شمارنده = تعداد بسته/کارتن  |  بقیه: شمارنده = تعداد عدد
+    pack_label = (product_type_name or "").strip() or "بسته"
+
+    if (
+        default_sale_type
+        and default_sale_type.typeSale == SaleType.CARTON
+    ):
+        unit_label = pack_label
+    else:
+        unit_label = "عدد"
+
     # اطلاعات ارسالی به تمپلیت
     context = {
         "product": product,
@@ -611,6 +627,10 @@ def product_detail(request, slug):
 
         "product_type_title": product_type_title,
         "product_type_name": product_type_name,
+
+        # برچسب واحد کنار شمارنده
+        "pack_label": pack_label,
+        "unit_label": unit_label,
     }
 
     return render(
@@ -618,6 +638,7 @@ def product_detail(request, slug):
         "product_app/product/product_detail.html",
         context,
     )
+
 
 # ========================
 # درج کامنت (برای AJAX)

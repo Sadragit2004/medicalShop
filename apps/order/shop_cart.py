@@ -3,7 +3,11 @@ from apps.product.models import Product
 from apps.discount.models import DiscountBasket
 from django.utils import timezone
 
+
 class ShopCart:
+    DEFAULT_PACK_TITLE = 'بسته'
+    DEFAULT_UNIT_TITLE = 'عدد'
+
     def __init__(self, request):
         self.session = request.session
         temp = self.session.get('shop_cart')
@@ -11,6 +15,12 @@ class ShopCart:
             temp = self.session['shop_cart'] = {}
         self.shop_cart = temp
         self.count = len(self.shop_cart.keys())
+
+    @classmethod
+    def _pack_title(cls, product):
+        """عنوان بسته‌بندی از TypeProductTitle؛ پیش‌فرض: بسته"""
+        title = product.typetitle.title if product.typetitle_id else None
+        return (title or '').strip() or cls.DEFAULT_PACK_TITLE
 
     def _get_key(self, product_id, detail, sale_type=1):
         """Generate a consistent key that always includes sale_type"""
@@ -103,8 +113,12 @@ class ShopCart:
                 'product_id': product.id,
                 'product_name': product.title,
                 'product_image': product.mainImage.url if product.mainImage else '',
-                'sale_type_title': sale_type.get_typeSale_display() if sale_type else 'تک فروشی'
+                'sale_type_title': sale_type.get_typeSale_display() if sale_type else 'تک فروشی',
             }
+
+        # عنوان بسته‌بندی و واحد شمارنده (برای آیتم‌های جدید و قدیمی)
+        self.shop_cart[key]['pack_title'] = self._pack_title(product)
+        self.shop_cart[key]['unit_title'] = self.DEFAULT_UNIT_TITLE
 
         self.shop_cart[key]['qty'] = new_total_qty
         self.session.modified = True
@@ -156,7 +170,18 @@ class ShopCart:
         for key, item in self.shop_cart.items():
             try:
                 # همیشه محصول را از دیتابیس بگیر
-                product = Product.objects.get(id=item.get('product_id', key.split(':')[0]))
+                product = Product.objects.select_related('typetitle').get(
+                    id=item.get('product_id', key.split(':')[0])
+                )
+
+                # همگام‌سازی عنوان بسته‌بندی در سشن (سبدهای قدیمی هم اصلاح می‌شوند)
+                pack_title = self._pack_title(product)
+                if item.get('pack_title') != pack_title:
+                    item['pack_title'] = pack_title
+                    self.session.modified = True
+                if item.get('unit_title') != self.DEFAULT_UNIT_TITLE:
+                    item['unit_title'] = self.DEFAULT_UNIT_TITLE
+                    self.session.modified = True
 
                 # اگر اطلاعات محصول کامل نیست، بروزرسانی کن
                 if 'product_name' not in item:
@@ -187,6 +212,11 @@ class ShopCart:
                     if sale_type_obj:
                         limited_sale = sale_type_obj.limitedSale or 1
 
+                # معادل بسته/کارتن (فقط برای فروش کارتنی)
+                carton_size = item.get('member_carton') or 1
+                is_carton = item.get('sale_type', 1) == 2 and carton_size > 1
+                pack_count = item['qty'] // carton_size if is_carton else None
+
                 items.append({
                     'id': item.get('product_id', key.split(':')[0]),
                     'title': item.get('product_name', ''),
@@ -203,7 +233,10 @@ class ShopCart:
                     'color': '',  # Default empty color
                     'warranty': 'گارانتی ۱۸ ماهه',  # Default warranty
                     'key': key,  # کلید یکتا برای مدیریت
-                    'max_stock': product.stock  # اضافه کردن حداکثر موجودی برای استفاده در فرانت
+                    'max_stock': product.stock,  # اضافه کردن حداکثر موجودی برای استفاده در فرانت
+                    'pack_title': pack_title,
+                    'unit_title': self.DEFAULT_UNIT_TITLE,
+                    'pack_count': pack_count,
                 })
             except Product.DoesNotExist:
                 # اگر محصول وجود ندارد، این آیتم را رد کن

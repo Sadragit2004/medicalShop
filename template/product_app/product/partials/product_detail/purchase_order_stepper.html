@@ -1,50 +1,494 @@
-{# product_detail / purchase_order_stepper: انتخاب مرحله‌ای تعداد سفارش #}
-
-<!-- انتخاب تعداد به‌صورت مرحله‌ای -->
 {% if not is_call %}
-<div id="pd-order-stepper"
-     class="pd-order-stepper"
-     data-sale-type="{{ default_sale_type.typeSale|default:1 }}"
-     data-step="{% if default_sale_type.typeSale == 2 %}1{% elif default_sale_type.typeSale == 3 %}{{ default_sale_type.limitedSale|default:1 }}{% else %}1{% endif %}"
-     data-max="{% if default_sale_type.typeSale == 2 %}{{ max_cartons|default:0 }}{% elif default_sale_type.typeSale == 3 %}{{ product.stock|default:0 }}{% else %}{{ product_stock|default:product.stock|default:0 }}{% endif %}"
-     data-per-carton="{{ default_sale_type.memberCarton|default:1 }}"
-     data-unit-label="{% if default_sale_type.typeSale == 2 %}{{ product_type_title.title|default:'بسته' }}{% else %}عدد{% endif %}">
+<div
+    id="pd-order-stepper"
+    class="pd-order-stepper"
+    data-sale-type="{{ default_sale_type.typeSale|default:1 }}"
+    data-step="{% if default_sale_type.typeSale == 3 %}{{ default_sale_type.limitedSale|default:1 }}{% else %}1{% endif %}"
+    data-max="{% if default_sale_type.typeSale == 2 %}{{ max_cartons|default:0 }}{% elif default_sale_type.typeSale == 3 %}{{ product.stock|default:0 }}{% else %}{{ product_stock|default:product.stock|default:0 }}{% endif %}"
+    data-per-carton="{{ default_sale_type.memberCarton|default:1 }}"
+    data-unit-label="{{ pack_label|default:unit_label }}"
+>
 
-    <p class="pd-order-summary" aria-live="polite" aria-atomic="true">
-        شما در حال سفارش
-        <strong id="pd-order-count">۰</strong>
-        <span id="pd-order-unit">{% if default_sale_type.typeSale == 2 %}{{ product_type_title.title|default:'بسته' }}{% else %}عدد{% endif %}</span>
-        هستید
-    </p>
-
-    <div class="pd-order-actions">
-        <button type="button"
-                class="pd-order-step-btn pd-order-step-btn--minus"
-                id="pd-order-decrease"
-                aria-label="کاهش تعداد"
-                disabled>−</button>
-
-        <input type="text"
-               inputmode="numeric"
-               pattern="[0-9]*"
-               enterkeyhint="done"
-               autocomplete="off"
-               class="pd-order-input"
-               name="quantity"
-               id="quantity"
-               value="0"
-               aria-label="تعداد سفارش"
-               aria-describedby="pd-order-limit-message">
-
-        <button type="button"
-                class="pd-order-step-btn pd-order-step-btn--plus"
-                id="pd-order-increase"
-                aria-label="افزایش تعداد">+</button>
+    <div class="pd-order-heading">
+        <span>تعداد سفارش</span>
     </div>
 
-    <!-- دکمه‌های انتخاب سریع: توسط جاوااسکریپت و بر اساس پله خرید ساخته می‌شوند -->
-    <div class="pd-order-quick" id="pd-order-quick" aria-label="انتخاب سریع تعداد"></div>
+    <div class="pd-order-control" dir="ltr">
 
-    <p class="pd-order-limit-message" id="pd-order-limit-message" role="status" aria-live="polite" hidden></p>
+        <button
+            type="button"
+            id="pd-order-decrease"
+            class="pd-order-step-btn"
+            aria-label="کاهش تعداد"
+            disabled
+        >−</button>
+
+        <input
+            type="text"
+            inputmode="numeric"
+            pattern="[0-9]*"
+            autocomplete="off"
+            name="quantity"
+            id="quantity"
+            class="pd-order-input"
+            value="0"
+            aria-label="تعداد سفارش"
+            aria-describedby="pd-order-hint pd-order-limit-message"
+        >
+
+        <button
+            type="button"
+            id="pd-order-increase"
+            class="pd-order-step-btn"
+            aria-label="افزایش تعداد"
+        >+</button>
+
+    </div>
+
+    <p class="pd-order-summary" aria-live="polite">
+        شما در حال سفارش
+        <strong id="pd-order-count">۰</strong>
+        <strong id="pd-order-unit">{{ pack_label|default:unit_label }}</strong>
+        هستید
+        {% if default_sale_type.typeSale == 2 %}
+            <span id="pd-order-units" hidden></span>
+        {% endif %}
+    </p>
+
+    <p class="pd-order-hint" id="pd-order-hint">
+        {% if default_sale_type.typeSale == 2 %}
+            هر {{ pack_label|default:"بسته" }}
+            شامل {{ default_sale_type.memberCarton|default:1 }} عدد محصول است.
+        {% elif default_sale_type.typeSale == 3 %}
+            سفارش فقط در مضرب‌های {{ default_sale_type.limitedSale|default:1 }} عدد امکان‌پذیر است.
+        {% else %}
+            تعداد موردنظر خود را وارد کنید.
+        {% endif %}
+    </p>
+
+    <p
+        class="pd-order-limit-message"
+        id="pd-order-limit-message"
+        role="status"
+        aria-live="polite"
+        hidden
+    ></p>
+
 </div>
+
+<style>
+.pd-order-stepper {
+    --pd-order-accent: #6e91a5;
+    --pd-order-accent-dark: #405c6b;
+    --pd-order-border: #dce7ec;
+    --pd-order-control-bg: #ffffff;
+    --pd-order-button-bg: #edf3f6;
+    --pd-order-button-hover: #dfeaf0;
+    --pd-order-text: #344956;
+    --pd-order-muted: #748995;
+
+    width: 100%;
+    direction: rtl;
+    margin: 16px 0;
+    color: var(--pd-order-text);
+    font-family: inherit;
+}
+
+/* Heading */
+
+.pd-order-heading {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 12px;
+    font-size: 14px;
+    font-weight: 750;
+    color: var(--pd-order-text);
+    line-height: 1.8;
+}
+
+.pd-order-heading::before {
+    content: "";
+    display: block;
+    width: 4px;
+    height: 17px;
+    border-radius: 5px;
+    background: var(--pd-order-accent);
+}
+
+/* Quantity control */
+
+.pd-order-control {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 5px;
+
+    width: 184px;
+    height: 56px;
+    margin: 0;
+    padding: 4px;
+
+    border: 1px solid var(--pd-order-border);
+    border-radius: 14px;
+
+    background: var(--pd-order-control-bg);
+    box-sizing: border-box;
+
+    transition:
+        border-color .2s ease,
+        box-shadow .2s ease,
+        background .2s ease;
+}
+
+.pd-order-control:focus-within {
+    border-color: var(--pd-order-accent);
+    box-shadow: 0 0 0 3px rgba(110, 145, 165, .12);
+}
+
+/* Plus and minus buttons */
+
+.pd-order-control .pd-order-step-btn {
+    display: flex;
+    flex: 0 0 46px;
+    align-items: center;
+    justify-content: center;
+
+    width: 46px;
+    height: 46px;
+    min-width: 46px;
+    padding: 0;
+    margin: 0;
+
+    border: 0;
+    border-radius: 11px;
+
+    background: var(--pd-order-button-bg);
+    color: var(--pd-order-accent-dark);
+
+    font-family: inherit;
+    font-size: 27px;
+    font-weight: 500;
+    line-height: 1;
+
+    cursor: pointer;
+    box-shadow: none;
+
+    -webkit-tap-highlight-color: transparent;
+
+    transition:
+        background .18s ease,
+        color .18s ease,
+        transform .15s ease,
+        opacity .18s ease;
+}
+
+.pd-order-control .pd-order-step-btn:hover:not(:disabled) {
+    background: var(--pd-order-button-hover);
+    color: var(--pd-order-accent-dark);
+}
+
+.pd-order-control .pd-order-step-btn:active:not(:disabled) {
+    transform: scale(.94);
+    background: #d5e3eb;
+}
+
+.pd-order-control .pd-order-step-btn:focus-visible {
+    outline: 2px solid var(--pd-order-accent);
+    outline-offset: 2px;
+}
+
+.pd-order-control .pd-order-step-btn:disabled {
+    opacity: .35;
+    cursor: not-allowed;
+}
+
+/* Center input */
+
+.pd-order-control .pd-order-input {
+    display: block;
+    flex: 1;
+
+    width: 70px;
+    min-width: 0;
+    height: 46px;
+
+    padding: 0;
+    margin: 0;
+
+    border: 0 !important;
+    outline: 0 !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+
+    background: transparent !important;
+    color: var(--pd-order-text) !important;
+
+    font-family: inherit;
+    font-size: 19px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+
+    text-align: center;
+    direction: ltr;
+
+    appearance: textfield;
+    -moz-appearance: textfield;
+
+    caret-color: var(--pd-order-accent);
+}
+
+.pd-order-control .pd-order-input::-webkit-inner-spin-button,
+.pd-order-control .pd-order-input::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+
+.pd-order-control .pd-order-input::selection {
+    background: rgba(110, 145, 165, .2);
+}
+
+/* Order summary */
+
+.pd-order-summary {
+    margin: 13px 0 0;
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 2.1;
+    color: var(--pd-order-muted);
+}
+
+.pd-order-summary strong {
+    color: var(--pd-order-text);
+    font-weight: 800;
+}
+
+.pd-order-summary #pd-order-count {
+    display: inline-block;
+    margin: 0 4px;
+    font-size: 15px;
+    font-variant-numeric: tabular-nums;
+}
+
+.pd-order-summary #pd-order-unit {
+    font-size: 13px;
+}
+
+/* Description */
+
+.pd-order-hint {
+    margin: 5px 0 0;
+    font-size: 11px;
+    font-weight: 450;
+    line-height: 2;
+    color: var(--pd-order-muted);
+}
+
+/* Quick options */
+
+.pd-order-quick {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+}
+
+.pd-order-quick button {
+    min-height: 32px;
+    padding: 5px 12px;
+
+    border: 1px solid var(--pd-order-border);
+    border-radius: 9px;
+
+    background: var(--pd-order-control-bg);
+    color: var(--pd-order-accent-dark);
+
+    font-family: inherit;
+    font-size: 12px;
+    cursor: pointer;
+
+    transition:
+        border-color .18s ease,
+        background .18s ease,
+        color .18s ease;
+}
+
+.pd-order-quick button:hover {
+    border-color: var(--pd-order-accent);
+    background: var(--pd-order-button-bg);
+    color: var(--pd-order-accent-dark);
+}
+
+/* Limit message */
+
+.pd-order-limit-message {
+    margin: 9px 0 0;
+    padding: 8px 11px;
+
+    border-radius: 9px;
+    background: #fff1f0;
+
+    color: #c84b45;
+    font-size: 12px;
+    line-height: 1.8;
+}
+
+/* Dark mode */
+
+.dark .pd-order-stepper {
+    --pd-order-border: #354751;
+    --pd-order-control-bg: #1b272e;
+    --pd-order-button-bg: #293b45;
+    --pd-order-button-hover: #354d59;
+    --pd-order-text: #dce7ec;
+    --pd-order-muted: #9aadb8;
+}
+
+.dark .pd-order-control:focus-within {
+    border-color: var(--pd-order-accent);
+    box-shadow: 0 0 0 3px rgba(110, 145, 165, .16);
+}
+
+.dark .pd-order-control .pd-order-step-btn {
+    color: #b7cbd5;
+}
+
+.dark .pd-order-control .pd-order-step-btn:hover:not(:disabled) {
+    background: var(--pd-order-button-hover);
+    color: #ffffff;
+}
+
+.dark .pd-order-control .pd-order-step-btn:active:not(:disabled) {
+    background: #405c6b;
+}
+
+.dark .pd-order-control .pd-order-input {
+    color: #edf3f6 !important;
+}
+
+.dark .pd-order-summary {
+    color: var(--pd-order-muted);
+}
+
+.dark .pd-order-summary strong {
+    color: var(--pd-order-text);
+}
+
+.dark .pd-order-hint {
+    color: var(--pd-order-muted);
+}
+
+.dark .pd-order-quick button {
+    background: var(--pd-order-control-bg);
+    border-color: var(--pd-order-border);
+    color: #b8ced9;
+}
+
+.dark .pd-order-quick button:hover {
+    border-color: var(--pd-order-accent);
+    background: var(--pd-order-button-bg);
+}
+
+.dark .pd-order-limit-message {
+    background: rgba(201, 75, 69, .13);
+    color: #ff9992;
+}
+
+/* Mobile */
+
+@media (max-width: 480px) {
+    .pd-order-stepper {
+        margin: 14px 0;
+    }
+
+    .pd-order-heading {
+        margin-bottom: 11px;
+        font-size: 13px;
+    }
+
+    .pd-order-control {
+        width: 184px;
+        height: 56px;
+    }
+
+    .pd-order-control .pd-order-step-btn {
+        flex-basis: 46px;
+        width: 46px;
+        height: 46px;
+        min-width: 46px;
+    }
+
+    .pd-order-control .pd-order-input {
+        font-size: 19px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .pd-order-control,
+    .pd-order-control .pd-order-step-btn,
+    .pd-order-quick button {
+        transition: none;
+    }
+}
+</style>
+
+<script>
+(function () {
+    var root = document.getElementById('pd-order-stepper');
+    if (!root) return;
+
+    var qty = document.getElementById('quantity');
+    var count = document.getElementById('pd-order-count');
+    var unit = document.getElementById('pd-order-unit');
+    var units = document.getElementById('pd-order-units');
+
+    if (!qty) return;
+
+    var perCarton = parseInt(root.dataset.perCarton, 10) || 1;
+    var saleType = String(root.dataset.saleType || '1');
+
+    function toInt(value) {
+        var normalized = String(value)
+            .replace(/[۰-۹]/g, function (c) {
+                return c.charCodeAt(0) - 1776;
+            })
+            .replace(/[٠-٩]/g, function (c) {
+                return c.charCodeAt(0) - 1632;
+            })
+            .replace(/\D/g, '');
+
+        return normalized ? parseInt(normalized, 10) : 0;
+    }
+
+    function updateSummary() {
+        var q = toInt(qty.value);
+
+        if (count) {
+            count.textContent = q.toLocaleString('fa-IR');
+        }
+
+        if (unit) {
+            unit.textContent = root.dataset.unitLabel || '';
+        }
+
+        if (units && saleType === '2') {
+            units.textContent =
+                '(معادل ' +
+                (q * perCarton).toLocaleString('fa-IR') +
+                ' عدد محصول)';
+
+            units.hidden = q <= 0;
+        }
+    }
+
+    qty.addEventListener('input', updateSummary);
+    qty.addEventListener('change', updateSummary);
+
+    root.addEventListener('click', function () {
+        requestAnimationFrame(updateSummary);
+    });
+
+    updateSummary();
+})();
+</script>
 {% endif %}
