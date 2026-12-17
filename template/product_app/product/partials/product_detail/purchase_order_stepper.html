@@ -61,7 +61,7 @@
             هر {{ pack_label|default:"بسته" }}
             شامل {{ default_sale_type.memberCarton|default:1 }} عدد محصول است.
         {% elif default_sale_type.typeSale == 3 %}
-           
+            سفارش فقط در مضرب‌های {{ default_sale_type.limitedSale|default:1 }} عدد امکان‌پذیر است.
         {% else %}
             تعداد موردنظر خود را وارد کنید.
         {% endif %}
