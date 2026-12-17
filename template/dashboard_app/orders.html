@@ -1,9 +1,5 @@
-
-
 {% extends "dashboard_template.html" %}
-
 {% load static %}
-
 {% load humanize %}
 
 {% block dashboard_content %}
@@ -20,1266 +16,1327 @@
     --orders-border: #e2ebe8;
     --orders-surface: #ffffff;
     --orders-soft: #f5f9f7;
-    --orders-shadow: 0 10px 35px rgba(20, 54, 48, .055);
+    --orders-shadow: 0 5px 20px rgba(20,54,48,.035);
     color: var(--orders-text);
     color-scheme: light;
 }
+
 .dark .orders-page,
 .dark .orders-modal {
     --orders-primary: #5eead4;
     --orders-primary-hover: #99f6e4;
-    --orders-primary-soft: rgba(20, 184, 166, .12);
-    --orders-primary-border: rgba(45, 212, 191, .24);
+    --orders-primary-soft: rgba(20,184,166,.12);
+    --orders-primary-border: rgba(45,212,191,.24);
     --orders-text: #e6f0ed;
     --orders-muted: #9aada8;
     --orders-border: #304541;
     --orders-surface: #172522;
     --orders-soft: #1d302c;
-    --orders-shadow: 0 12px 35px rgba(0, 0, 0, .18);
+    --orders-shadow: 0 8px 25px rgba(0,0,0,.12);
     color: var(--orders-text);
     color-scheme: dark;
 }
-.orders-page, .orders-page * { box-sizing: border-box; }
-.orders-page button, .orders-page input, .orders-page select { font: inherit; }
-.orders-panel, .orders-filter {
+
+.orders-page,
+.orders-page *,
+.orders-modal,
+.orders-modal * {
+    box-sizing: border-box;
+}
+
+.orders-page button,
+.orders-page input,
+.orders-page select {
+    font: inherit;
+}
+
+.orders-panel,
+.orders-filter {
     background: var(--orders-surface);
     border: 1px solid var(--orders-border);
-    border-radius: 20px;
+    border-radius: 16px;
     box-shadow: var(--orders-shadow);
 }
+
 .orders-heading-icon {
-    width: 44px; height: 44px; display: inline-flex; align-items: center;
-    justify-content: center; flex-shrink: 0; border-radius: 15px;
-    background: var(--orders-primary-soft); color: var(--orders-primary);
+    width: 40px;
+    height: 40px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    border-radius: 12px;
+    background: var(--orders-primary-soft);
+    color: var(--orders-primary);
     border: 1px solid var(--orders-primary-border);
 }
-.orders-heading-icon svg { width: 21px; height: 21px; }
-.orders-filter { overflow: hidden; }
+
+.orders-heading-icon svg {
+    width: 19px;
+    height: 19px;
+}
+
+.orders-filter {
+    overflow: hidden;
+}
+
 .orders-filter-toggle {
-    min-height: 68px; display: flex; align-items: center; justify-content: space-between;
-    gap: 12px; width: 100%; padding: 12px 17px; text-align: right;
-    color: inherit; transition: background .2s ease;
+    min-height: 58px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    width: 100%;
+    padding: 10px 14px;
+    text-align: right;
+    color: inherit;
+    transition: background .2s;
 }
-.orders-filter-toggle:hover { background: var(--orders-soft); }
-.orders-filter-content { border-top: 1px solid var(--orders-border); padding: 20px; }
-.orders-field-label {
-    display: block; margin-bottom: 8px; color: var(--orders-muted);
-    font-size: 12px; font-weight: 700;
-}
-.orders-input {
-    width: 100%; min-width: 0; height: 46px; padding: 0 13px;
-    border: 1px solid var(--orders-border); border-radius: 12px;
-    outline: none; background: var(--orders-soft); color: var(--orders-text);
-    font-size: 13px; transition: border-color .2s, box-shadow .2s, background .2s;
-}
-.orders-input:focus {
-    border-color: var(--orders-primary);
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--orders-primary) 16%, transparent);
-    background: var(--orders-surface);
-}
-.orders-input::placeholder { color: #94a3a0; }
-.orders-stat {
-    padding: 17px; min-width: 0; border: 1px solid var(--orders-border);
-    border-radius: 17px; background: var(--orders-surface);
-    box-shadow: 0 4px 16px rgba(20, 54, 48, .035);
-}
-.orders-stat-label { color: var(--orders-muted); font-size: 11px; line-height: 1.8; }
-.orders-stat-value {
-    margin-top: 7px; color: var(--orders-text); font-size: clamp(18px, 2vw, 23px);
-    font-weight: 800; line-height: 1.5; overflow-wrap: anywhere;
-}
-.orders-card {
-    position: relative; padding: 19px; border: 1px solid var(--orders-border);
-    border-radius: 17px; background: var(--orders-surface);
-    transition: border-color .2s, box-shadow .2s, transform .2s;
-}
-.orders-card:hover {
-    border-color: var(--orders-primary-border);
-    box-shadow: 0 10px 28px rgba(15, 118, 110, .075);
-    transform: translateY(-1px);
-}
-.orders-card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; }
-.orders-code {
-    direction: ltr; display: inline-block; max-width: 100%; overflow-wrap: anywhere;
-    color: var(--orders-text); font-size: 13px; font-weight: 800; letter-spacing: .02em;
-}
-.orders-status {
-    display: inline-flex; align-items: center; justify-content: center; gap: 7px;
-    flex-shrink: 0; padding: 7px 11px; border: 1px solid transparent;
-    border-radius: 999px; font-size: 11px; font-weight: 800; white-space: nowrap;
-}
-.orders-status::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
-.orders-status-delivered { color: #15803d; background: #f0fdf4; border-color: #bbf7d0; }
-.orders-status-shipped { color: #1d4ed8; background: #eff6ff; border-color: #bfdbfe; }
-.orders-status-paid { color: #0e7490; background: #ecfeff; border-color: #a5f3fc; }
-.orders-status-processing { color: #a16207; background: #fffbeb; border-color: #fde68a; }
-.orders-status-pending { color: #a16207; background: #fefce8; border-color: #fde68a; }
-.orders-status-canceled { color: #b91c1c; background: #fef2f2; border-color: #fecaca; }
-.dark .orders-status-delivered { color: #86efac; background: rgba(22,163,74,.13); border-color: rgba(74,222,128,.2); }
-.dark .orders-status-shipped { color: #93c5fd; background: rgba(37,99,235,.14); border-color: rgba(96,165,250,.2); }
-.dark .orders-status-paid { color: #67e8f9; background: rgba(8,145,178,.14); border-color: rgba(34,211,238,.2); }
-.dark .orders-status-processing, .dark .orders-status-pending { color: #fcd34d; background: rgba(217,119,6,.13); border-color: rgba(251,191,36,.2); }
-.dark .orders-status-canceled { color: #fca5a5; background: rgba(220,38,38,.13); border-color: rgba(248,113,113,.2); }
-.orders-card-divider { height: 1px; margin: 17px 0; background: var(--orders-border); }
-.orders-card-info { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
-.orders-info-label { color: var(--orders-muted); font-size: 11px; line-height: 1.8; }
-.orders-info-value { margin-top: 6px; color: var(--orders-text); font-size: 13px; font-weight: 800; overflow-wrap: anywhere; }
-.orders-detail-button {
-    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-    min-height: 42px; padding: 0 16px; border: 1px solid var(--orders-primary-border);
-    border-radius: 12px; background: var(--orders-primary-soft); color: var(--orders-primary);
-    font-size: 12px; font-weight: 800; transition: .2s;
-}
-.orders-detail-button:hover { background: var(--orders-primary); color: #fff; border-color: var(--orders-primary); }
-.orders-detail-button svg { width: 17px; height: 17px; }
-.orders-empty {
-    display: flex; flex-direction: column; align-items: center; justify-content: center;
-    padding: 58px 20px; text-align: center; border: 1px dashed var(--orders-border);
-    border-radius: 17px; background: var(--orders-soft);
-}
-.orders-empty-icon {
-    width: 62px; height: 62px; display: flex; align-items: center; justify-content: center;
-    margin-bottom: 17px; border-radius: 20px; background: var(--orders-primary-soft);
-    color: var(--orders-primary); border: 1px solid var(--orders-primary-border);
-}
-.orders-empty-icon svg { width: 28px; height: 28px; }
-.orders-modal {
-    position: fixed; inset: 0; z-index: 120; display: none; align-items: center;
-    justify-content: center; padding: 22px; background: rgba(8, 20, 18, .66);
-    backdrop-filter: blur(7px); -webkit-backdrop-filter: blur(7px);
-}
-.orders-modal.is-open { display: flex; }
-.orders-modal-box {
-    display: flex; flex-direction: column; width: min(100%, 760px);
-    max-height: min(90dvh, 920px); overflow: hidden;
-    border: 1px solid var(--orders-border); border-radius: 23px;
-    background: var(--orders-surface); color: var(--orders-text);
-    box-shadow: 0 28px 90px rgba(0,0,0,.28);
-    animation: ordersModalIn .22s cubic-bezier(.2,.8,.2,1);
-}
-.orders-modal-header {
-    display: flex; align-items: center; justify-content: space-between; gap: 14px;
-    flex-shrink: 0; padding: 18px 22px; border-bottom: 1px solid var(--orders-border);
-    background: var(--orders-surface);
-}
-.orders-modal-header-copy { min-width: 0; }
-.orders-modal-kicker { color: var(--orders-primary); font-size: 10px; font-weight: 900; letter-spacing: .08em; }
-.orders-modal-title { margin-top: 5px; color: var(--orders-text); font-size: 16px; font-weight: 900; }
-.orders-modal-subtitle { margin-top: 4px; color: var(--orders-muted); font-size: 11px; line-height: 1.8; }
-.orders-modal-body {
-    min-height: 0; overflow-y: auto; overscroll-behavior: contain;
-    padding: 22px; scrollbar-width: thin; scrollbar-color: var(--orders-border) transparent;
-}
-.orders-modal-body::-webkit-scrollbar { width: 7px; }
-.orders-modal-body::-webkit-scrollbar-thumb { background: var(--orders-border); border-radius: 10px; }
-.orders-modal-close {
-    display: flex; align-items: center; justify-content: center; width: 41px; height: 41px;
-    flex-shrink: 0; border: 1px solid var(--orders-border); border-radius: 13px;
-    background: var(--orders-soft); color: var(--orders-muted); transition: .2s;
-}
-.orders-modal-close:hover { background: #fee2e2; color: #b91c1c; border-color: #fecaca; }
-.dark .orders-modal-close:hover { background: rgba(220,38,38,.16); color: #fca5a5; border-color: rgba(248,113,113,.25); }
-.orders-modal-close svg { width: 19px; height: 19px; }
-.orders-modal-content { display: grid; gap: 19px; }
-.orders-modal-section {
-    padding: 17px; border: 1px solid var(--orders-border); border-radius: 16px;
+
+.orders-filter-toggle:hover {
     background: var(--orders-soft);
 }
-.orders-modal-section-title {
-    display: flex; align-items: center; gap: 9px; margin-bottom: 14px;
-    color: var(--orders-text); font-size: 13px; font-weight: 900;
+
+.orders-filter-content {
+    border-top: 1px solid var(--orders-border);
+    padding: 16px;
 }
+
+.orders-field-label {
+    display: block;
+    margin-bottom: 6px;
+    color: var(--orders-muted);
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.orders-input {
+    width: 100%;
+    min-width: 0;
+    height: 42px;
+    padding: 0 11px;
+    border: 1px solid var(--orders-border);
+    border-radius: 10px;
+    outline: none;
+    background: var(--orders-soft);
+    color: var(--orders-text);
+    font-size: 12px;
+    transition: border-color .2s, box-shadow .2s;
+}
+
+.orders-input:focus {
+    border-color: var(--orders-primary);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--orders-primary) 15%, transparent);
+    background: var(--orders-surface);
+}
+
+.orders-input::placeholder {
+    color: #94a3a0;
+}
+
+/* Compact statistics */
+
+.orders-stat {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-width: 0;
+    min-height: 75px;
+    padding: 11px 13px;
+    border: 1px solid var(--orders-border);
+    border-radius: 13px;
+    background: var(--orders-surface);
+    box-shadow: none;
+}
+
+.orders-stat-label {
+    color: var(--orders-muted);
+    font-size: 11px;
+    line-height: 1.5;
+}
+
+.orders-stat-value {
+    margin-top: 4px;
+    color: var(--orders-text);
+    font-size: clamp(17px, 2vw, 22px);
+    font-weight: 800;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+}
+
+/* Order cards */
+
+.orders-card {
+    position: relative;
+    padding: 16px;
+    border: 1px solid var(--orders-border);
+    border-radius: 15px;
+    background: var(--orders-surface);
+    transition: border-color .2s, box-shadow .2s;
+}
+
+.orders-card:hover {
+    border-color: var(--orders-primary-border);
+    box-shadow: 0 5px 18px rgba(15,118,110,.045);
+}
+
+.orders-card-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.orders-code {
+    direction: ltr;
+    display: inline-block;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    color: var(--orders-text);
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: .02em;
+}
+
+.orders-status {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    flex-shrink: 0;
+    padding: 6px 10px;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    font-size: 10px;
+    font-weight: 800;
+    white-space: nowrap;
+}
+
+.orders-status::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+}
+
+.orders-status-delivered {
+    color: #15803d;
+    background: #f0fdf4;
+    border-color: #bbf7d0;
+}
+
+.orders-status-shipped {
+    color: #1d4ed8;
+    background: #eff6ff;
+    border-color: #bfdbfe;
+}
+
+.orders-status-paid {
+    color: #0e7490;
+    background: #ecfeff;
+    border-color: #a5f3fc;
+}
+
+.orders-status-processing,
+.orders-status-pending {
+    color: #a16207;
+    background: #fffbeb;
+    border-color: #fde68a;
+}
+
+.orders-status-canceled {
+    color: #b91c1c;
+    background: #fef2f2;
+    border-color: #fecaca;
+}
+
+.dark .orders-status-delivered {
+    color: #86efac;
+    background: rgba(22,163,74,.13);
+    border-color: rgba(74,222,128,.2);
+}
+
+.dark .orders-status-shipped {
+    color: #93c5fd;
+    background: rgba(37,99,235,.14);
+    border-color: rgba(96,165,250,.2);
+}
+
+.dark .orders-status-paid {
+    color: #67e8f9;
+    background: rgba(8,145,178,.14);
+    border-color: rgba(34,211,238,.2);
+}
+
+.dark .orders-status-processing,
+.dark .orders-status-pending {
+    color: #fcd34d;
+    background: rgba(217,119,6,.13);
+    border-color: rgba(251,191,36,.2);
+}
+
+.dark .orders-status-canceled {
+    color: #fca5a5;
+    background: rgba(220,38,38,.13);
+    border-color: rgba(248,113,113,.2);
+}
+
+.orders-card-divider {
+    height: 1px;
+    margin: 13px 0;
+    background: var(--orders-border);
+}
+
+.orders-card-info {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0,1fr));
+    gap: 12px;
+}
+
+.orders-info-label {
+    color: var(--orders-muted);
+    font-size: 10px;
+    line-height: 1.7;
+}
+
+.orders-info-value {
+    margin-top: 4px;
+    color: var(--orders-text);
+    font-size: 12px;
+    font-weight: 800;
+    overflow-wrap: anywhere;
+}
+
+.orders-detail-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    min-height: 40px;
+    padding: 0 14px;
+    border: 1px solid var(--orders-primary-border);
+    border-radius: 11px;
+    background: var(--orders-primary-soft);
+    color: var(--orders-primary);
+    font-size: 11px;
+    font-weight: 800;
+    transition: .2s;
+}
+
+.orders-detail-button:hover {
+    background: var(--orders-primary);
+    color: #fff;
+    border-color: var(--orders-primary);
+}
+
+.orders-detail-button svg {
+    width: 16px;
+    height: 16px;
+}
+
+/* Empty state */
+
+.orders-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 42px 18px;
+    text-align: center;
+    border: 1px dashed var(--orders-border);
+    border-radius: 15px;
+    background: var(--orders-soft);
+}
+
+.orders-empty-icon {
+    width: 54px;
+    height: 54px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 14px;
+    border-radius: 17px;
+    background: var(--orders-primary-soft);
+    color: var(--orders-primary);
+    border: 1px solid var(--orders-primary-border);
+}
+
+.orders-empty-icon svg {
+    width: 25px;
+    height: 25px;
+}
+
+/* Modal */
+
+.orders-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 120;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+    background: rgba(8,20,18,.62);
+    backdrop-filter: blur(5px);
+    -webkit-backdrop-filter: blur(5px);
+}
+
+.orders-modal.is-open {
+    display: flex;
+}
+
+.orders-modal-box {
+    display: flex;
+    flex-direction: column;
+    width: min(100%, 720px);
+    max-height: min(90dvh, 850px);
+    overflow: hidden;
+    border: 1px solid var(--orders-border);
+    border-radius: 20px;
+    background: var(--orders-surface);
+    color: var(--orders-text);
+    box-shadow: 0 25px 70px rgba(0,0,0,.24);
+    animation: ordersModalIn .2s ease-out;
+}
+
+.orders-modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-shrink: 0;
+    padding: 15px 19px;
+    border-bottom: 1px solid var(--orders-border);
+    background: var(--orders-surface);
+}
+
+.orders-modal-header-copy {
+    min-width: 0;
+}
+
+.orders-modal-kicker {
+    color: var(--orders-primary);
+    font-size: 9px;
+    font-weight: 900;
+    letter-spacing: .08em;
+}
+
+.orders-modal-title {
+    margin-top: 4px;
+    color: var(--orders-text);
+    font-size: 15px;
+    font-weight: 900;
+}
+
+.orders-modal-subtitle {
+    margin-top: 3px;
+    color: var(--orders-muted);
+    font-size: 10px;
+    line-height: 1.7;
+}
+
+.orders-modal-body {
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 18px;
+    scrollbar-width: thin;
+    scrollbar-color: var(--orders-border) transparent;
+}
+
+.orders-modal-body::-webkit-scrollbar {
+    width: 6px;
+}
+
+.orders-modal-body::-webkit-scrollbar-thumb {
+    background: var(--orders-border);
+    border-radius: 10px;
+}
+
+.orders-modal-close {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    flex-shrink: 0;
+    border: 1px solid var(--orders-border);
+    border-radius: 11px;
+    background: var(--orders-soft);
+    color: var(--orders-muted);
+    transition: .2s;
+}
+
+.orders-modal-close:hover {
+    background: #fee2e2;
+    color: #b91c1c;
+    border-color: #fecaca;
+}
+
+.dark .orders-modal-close:hover {
+    background: rgba(220,38,38,.16);
+    color: #fca5a5;
+    border-color: rgba(248,113,113,.25);
+}
+
+.orders-modal-close svg {
+    width: 18px;
+    height: 18px;
+}
+
+.orders-modal-content {
+    display: grid;
+    gap: 15px;
+}
+
+.orders-modal-section {
+    padding: 14px;
+    border: 1px solid var(--orders-border);
+    border-radius: 14px;
+    background: var(--orders-soft);
+}
+
+.orders-modal-section-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 12px;
+    color: var(--orders-text);
+    font-size: 12px;
+    font-weight: 900;
+}
+
 .orders-modal-section-title::before {
-    content: ""; width: 4px; height: 17px; flex-shrink: 0; border-radius: 5px;
+    content: "";
+    width: 4px;
+    height: 15px;
+    flex-shrink: 0;
+    border-radius: 5px;
     background: var(--orders-primary);
 }
+
 .orders-modal-row {
-    display: flex; align-items: flex-start; justify-content: space-between; gap: 16px;
-    font-size: 12px; line-height: 1.9;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 11px;
+    line-height: 1.9;
 }
-.orders-modal-row + .orders-modal-row { margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--orders-border); }
-.orders-modal-row > :last-child { max-width: 68%; text-align: left; overflow-wrap: anywhere; }
-.orders-muted { color: var(--orders-muted); }
-.orders-product-list { display: grid; gap: 11px; }
+
+.orders-modal-row + .orders-modal-row {
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px dashed var(--orders-border);
+}
+
+.orders-modal-row > :last-child {
+    max-width: 68%;
+    text-align: left;
+    overflow-wrap: anywhere;
+}
+
+.orders-muted {
+    color: var(--orders-muted);
+}
+
+.orders-product-list {
+    display: grid;
+    gap: 9px;
+}
+
 .orders-product {
-    display: flex; align-items: flex-start; gap: 14px; padding: 13px;
-    border: 1px solid var(--orders-border); border-radius: 15px;
-    background: var(--orders-surface); transition: border-color .2s;
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 11px;
+    border: 1px solid var(--orders-border);
+    border-radius: 13px;
+    background: var(--orders-surface);
 }
-.orders-product:hover { border-color: var(--orders-primary-border); }
+
 .orders-product-image {
-    width: 76px; height: 76px; flex-shrink: 0; border: 1px solid var(--orders-border);
-    border-radius: 12px; object-fit: cover; background: var(--orders-soft);
+    width: 68px;
+    height: 68px;
+    flex-shrink: 0;
+    border: 1px solid var(--orders-border);
+    border-radius: 10px;
+    object-fit: cover;
+    background: var(--orders-soft);
 }
+
 .orders-product-placeholder {
-    display: flex; align-items: center; justify-content: center; color: var(--orders-muted);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--orders-muted);
 }
-.orders-product-placeholder svg { width: 27px; height: 27px; }
-.orders-product-title { color: var(--orders-text); font-size: 13px; font-weight: 900; line-height: 1.9; }
-.orders-product-meta { margin-top: 3px; color: var(--orders-muted); font-size: 11px; line-height: 1.9; }
+
+.orders-product-placeholder svg {
+    width: 25px;
+    height: 25px;
+}
+
+.orders-product-title {
+    color: var(--orders-text);
+    font-size: 12px;
+    font-weight: 900;
+    line-height: 1.8;
+}
+
+.orders-product-meta {
+    margin-top: 2px;
+    color: var(--orders-muted);
+    font-size: 10px;
+    line-height: 1.8;
+}
+
 .orders-product-bottom {
-    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
-    gap: 8px; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--orders-border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 7px;
+    margin-top: 9px;
+    padding-top: 8px;
+    border-top: 1px solid var(--orders-border);
 }
-.orders-product-qty { color: var(--orders-muted); font-size: 11px; }
-.orders-product-price { color: var(--orders-primary); font-size: 12px; font-weight: 900; }
+
+.orders-product-qty {
+    color: var(--orders-muted);
+    font-size: 10px;
+}
+
+.orders-product-price {
+    color: var(--orders-primary);
+    font-size: 11px;
+    font-weight: 900;
+}
+
 .orders-total-card {
-    padding: 17px; border: 1px solid var(--orders-primary-border);
-    border-radius: 16px; background: var(--orders-primary-soft);
+    padding: 14px;
+    border: 1px solid var(--orders-primary-border);
+    border-radius: 14px;
+    background: var(--orders-primary-soft);
 }
-.orders-total-card .orders-modal-row { font-size: 13px; font-weight: 800; }
-.orders-total-value { color: var(--orders-primary); font-size: 17px; font-weight: 950; }
-.orders-payment-item + .orders-payment-item { margin-top: 15px; padding-top: 15px; border-top: 1px dashed var(--orders-border); }
-.orders-payment-state { display: inline-flex; align-items: center; gap: 6px; font-weight: 900; }
-.orders-payment-state::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+
+.orders-total-card .orders-modal-row {
+    font-size: 12px;
+    font-weight: 800;
+}
+
+.orders-total-value {
+    color: var(--orders-primary);
+    font-size: 15px;
+    font-weight: 950;
+}
+
+.orders-payment-item + .orders-payment-item {
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px dashed var(--orders-border);
+}
+
+.orders-payment-state {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 900;
+}
+
+.orders-payment-state::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+}
+
 .orders-load-button {
-    display: inline-flex; align-items: center; justify-content: center; gap: 9px;
-    min-width: 190px; min-height: 45px; padding: 0 21px; border: 1px solid var(--orders-primary);
-    border-radius: 13px; background: var(--orders-primary); color: #fff;
-    font-size: 12px; font-weight: 900; transition: .2s;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    min-width: 185px;
+    min-height: 43px;
+    padding: 0 18px;
+    border: 1px solid var(--orders-primary);
+    border-radius: 12px;
+    background: var(--orders-primary);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 900;
+    transition: .2s;
 }
-.orders-load-button:hover { background: var(--orders-primary-hover); border-color: var(--orders-primary-hover); }
-.orders-load-button:disabled { cursor: wait; opacity: .65; }
-.orders-page button:focus-visible, .orders-page a:focus-visible, .orders-modal button:focus-visible {
+
+.orders-load-button:hover {
+    background: var(--orders-primary-hover);
+    border-color: var(--orders-primary-hover);
+}
+
+.orders-load-button:disabled {
+    cursor: wait;
+    opacity: .65;
+}
+
+.orders-page button:focus-visible,
+.orders-page a:focus-visible,
+.orders-modal button:focus-visible {
     outline: 3px solid color-mix(in srgb, var(--orders-primary) 35%, transparent);
     outline-offset: 3px;
 }
-@keyframes ordersModalIn { from { opacity: 0; transform: translateY(14px) scale(.985); } to { opacity: 1; transform: translateY(0) scale(1); } }
-@media (max-width: 640px) {
-    .orders-panel { border-radius: 16px; }
-    .orders-card { padding: 15px; border-radius: 15px; }
-    .orders-card-top { flex-direction: column; align-items: flex-start; gap: 10px; }
-    .orders-card-info { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 10px; }
-    .orders-detail-button { width: 100%; min-height: 44px; }
-    .orders-modal { align-items: flex-end; padding: 0; }
-    .orders-modal-box {
-        width: 100%; max-height: 94dvh; border-radius: 23px 23px 0 0;
-        border-bottom: 0; animation: ordersSheetIn .24s cubic-bezier(.2,.8,.2,1);
-    }
-    .orders-modal-header { padding: 15px 16px; }
-    .orders-modal-body { padding: 15px 14px calc(18px + env(safe-area-inset-bottom)); }
-    .orders-modal-section { padding: 14px; }
-    .orders-product { gap: 11px; padding: 10px; }
-    .orders-product-image { width: 66px; height: 66px; }
-    .orders-product-title { font-size: 12px; }
-    .orders-modal-row { gap: 10px; }
-    .orders-modal-row > :last-child { max-width: 62%; }
-    .orders-filter-content { padding: 15px; }
-    .orders-stat { padding: 13px; }
+
+@keyframes ordersModalIn {
+    from { opacity: 0; transform: translateY(10px) scale(.99); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
 }
-@keyframes ordersSheetIn { from { opacity: .7; transform: translateY(35px); } to { opacity: 1; transform: translateY(0); } }
+
+@media (max-width: 640px) {
+    .orders-panel {
+        border-radius: 14px;
+    }
+
+    .orders-card {
+        padding: 13px;
+        border-radius: 13px;
+    }
+
+    .orders-card-top {
+        flex-direction: row;
+        align-items: flex-start;
+        gap: 8px;
+    }
+
+    .orders-card-info {
+        grid-template-columns: repeat(2, minmax(0,1fr));
+        gap: 11px 9px;
+    }
+
+    .orders-detail-button {
+        width: 100%;
+        min-height: 42px;
+    }
+
+    .orders-modal {
+        align-items: flex-end;
+        padding: 0;
+    }
+
+    .orders-modal-box {
+        width: 100%;
+        max-height: 94dvh;
+        border-radius: 20px 20px 0 0;
+        border-bottom: 0;
+        animation: ordersSheetIn .22s ease-out;
+    }
+
+    .orders-modal-header {
+        padding: 13px 15px;
+    }
+
+    .orders-modal-body {
+        padding: 13px 12px calc(16px + env(safe-area-inset-bottom));
+    }
+
+    .orders-modal-section {
+        padding: 12px;
+    }
+
+    .orders-product {
+        gap: 10px;
+        padding: 9px;
+    }
+
+    .orders-product-image {
+        width: 60px;
+        height: 60px;
+    }
+
+    .orders-product-title {
+        font-size: 11px;
+    }
+
+    .orders-modal-row {
+        gap: 9px;
+    }
+
+    .orders-modal-row > :last-child {
+        max-width: 62%;
+    }
+
+    .orders-filter-content {
+        padding: 13px;
+    }
+
+    .orders-stat {
+        min-height: 66px;
+        padding: 9px 11px;
+        border-radius: 11px;
+    }
+
+    .orders-stat-label {
+        font-size: 10px;
+    }
+
+    .orders-stat-value {
+        font-size: 17px;
+        margin-top: 3px;
+    }
+}
+
+@keyframes ordersSheetIn {
+    from { opacity: .7; transform: translateY(25px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
 @media (prefers-reduced-motion: reduce) {
-    .orders-page *, .orders-page *::before, .orders-page *::after, .orders-modal-box {
-        animation-duration: .01ms !important; transition-duration: .01ms !important;
+    .orders-page *,
+    .orders-page *::before,
+    .orders-page *::after,
+    .orders-modal-box {
+        animation-duration: .01ms !important;
+        transition-duration: .01ms !important;
     }
 }
 </style>
 
-<div class="orders-page space-y-5 mt-4 lg:mt-0">
+<div class="orders-page space-y-4 mt-4 lg:mt-0">
 
-    <!-- Page Header -->
-
+    <!-- Header -->
     <div class="flex items-center justify-between gap-3 flex-wrap">
-
         <div>
-
-            <h1 class="text-xl sm:text-2xl font-DanaDemiBold">
-
-                سفارش‌های من
-
-            </h1>
-
-            <p class="text-xs sm:text-sm text-gray-500 dark:text-gray-400 mt-2">
-
-                مشاهده و پیگیری تمام سفارش‌های ثبت‌شده
-
+            <h1 class="text-xl sm:text-2xl font-DanaDemiBold">سفارش‌های من</h1>
+            <p class="text-xs sm:text-sm text-gray-500 dark:text-gray-400 mt-1.5">
+                مشاهده و پیگیری سفارش‌های ثبت‌شده
             </p>
-
         </div>
 
         <a href="{% url 'dashboard:home' %}"
-
-           class="inline-flex items-center gap-2 text-xs sm:text-sm text-teal-700 dark:text-teal-300 hover:text-blue-700 font-DanaMedium">
-
+           class="inline-flex items-center gap-2 text-xs text-teal-700 dark:text-teal-300 hover:text-teal-800 font-DanaMedium">
             <svg class="w-4 h-4"><use href="#arrow-right"></use></svg>
-
             بازگشت به داشبورد
-
         </a>
-
     </div>
 
     <!-- Statistics -->
-
-    <div class="grid grid-cols-2 xl:grid-cols-4 gap-3">
-
-        <div class="orders-stat">
-
-            <p class="orders-stat-label">کل سفارش‌ها</p>
-
-            <p class="orders-stat-value">
-
-                {{ statistics.total_orders|default:0|intcomma }}
-
-            </p>
-
-        </div>
-
-        <div class="orders-stat">
-
-            <p class="orders-stat-label">سفارش‌های تحویل‌شده</p>
-
-            <p class="orders-stat-value text-green-600 dark:text-green-400">
-
-                {{ statistics.delivered_orders|default:0|intcomma }}
-
-            </p>
-
-        </div>
-
-        <div class="orders-stat">
-
-            <p class="orders-stat-label">مجموع کالاهای سفارش‌داده‌شده</p>
-
-            <p class="orders-stat-value">
-
-                {{ statistics.total_items|default:0|intcomma }}
-
-            </p>
-
-        </div>
-
-        <div class="orders-stat">
-
-            <p class="orders-stat-label">مجموع پرداخت موفق</p>
-
-            <p class="orders-stat-value text-teal-700 dark:text-teal-300">
-
-                {{ statistics.total_paid_amount|default:0|intcomma }}
-
-            </p>
-
-            <p class="text-[10px] text-gray-400 mt-1">تومان</p>
-
-        </div>
-
-    </div>
+   
 
     <!-- Filters -->
-
     <section class="orders-filter">
-
         <button type="button"
-
                 id="filterToggle"
-
                 class="orders-filter-toggle"
                 aria-expanded="{% if has_active_filters %}true{% else %}false{% endif %}"
                 aria-controls="filterForm">
 
             <span class="flex items-center gap-3">
-
                 <span class="orders-heading-icon">
-
                     <svg><use href="#funnel"></use></svg>
-
                 </span>
 
                 <span>
-
                     <span class="block text-sm font-DanaDemiBold">فیلتر سفارش‌ها</span>
-
-                    <span class="block text-[11px] text-gray-400 mt-1">
-
+                    <span class="block text-[11px] text-gray-400 mt-0.5">
                         جستجو بر اساس تاریخ، مبلغ و وضعیت
-
                     </span>
-
                 </span>
-
             </span>
 
             <span class="flex items-center gap-2">
-
                 {% if has_active_filters %}
-
-                <span class="text-[10px] rounded-full bg-teal-50 dark:bg-teal-500/10 text-teal-700 dark:text-teal-300 px-2.5 py-1">
-
-                    فیلتر فعال
-
-                </span>
-
+                    <span class="text-[10px] rounded-full bg-teal-50 dark:bg-teal-500/10 text-teal-700 dark:text-teal-300 px-2 py-1">
+                        فیلتر فعال
+                    </span>
                 {% endif %}
 
-                <svg id="filterIcon"
-
-                     class="w-5 h-5 text-gray-400 transition-transform duration-200">
-
+                <svg id="filterIcon" class="w-5 h-5 text-gray-400 transition-transform duration-200">
                     <use href="#chevron-down"></use>
-
                 </svg>
-
             </span>
-
         </button>
 
         <form method="get"
-
               id="filterForm"
-
               class="orders-filter-content {% if not has_active_filters %}hidden{% endif %}">
 
-            <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
 
                 <div>
-
                     <label class="orders-field-label">از تاریخ</label>
-
-                    <input type="date"
-
-                           name="date_from"
-
-                           value="{{ date_from }}"
-
-                           class="orders-input">
-
+                    <input type="date" name="date_from" value="{{ date_from }}" class="orders-input">
                 </div>
 
                 <div>
-
                     <label class="orders-field-label">تا تاریخ</label>
-
-                    <input type="date"
-
-                           name="date_to"
-
-                           value="{{ date_to }}"
-
-                           class="orders-input">
-
+                    <input type="date" name="date_to" value="{{ date_to }}" class="orders-input">
                 </div>
 
                 <div>
-
                     <label class="orders-field-label">حداقل مبلغ (تومان)</label>
-
-                    <input type="number"
-
-                           name="price_min"
-
-                           min="0"
-
-                           step="1"
-
-                           value="{{ price_min }}"
-
-                           placeholder="مثلاً ۱۰۰۰۰۰"
-
-                           class="orders-input">
-
+                    <input type="number" name="price_min" min="0" step="1"
+                           value="{{ price_min }}" placeholder="مثلاً ۱۰۰۰۰۰" class="orders-input">
                 </div>
 
                 <div>
-
                     <label class="orders-field-label">حداکثر مبلغ (تومان)</label>
-
-                    <input type="number"
-
-                           name="price_max"
-
-                           min="0"
-
-                           step="1"
-
-                           value="{{ price_max }}"
-
-                           placeholder="مثلاً ۵۰۰۰۰۰۰"
-
-                           class="orders-input">
-
+                    <input type="number" name="price_max" min="0" step="1"
+                           value="{{ price_max }}" placeholder="مثلاً ۵۰۰۰۰۰۰" class="orders-input">
                 </div>
 
                 <div class="sm:col-span-2 xl:col-span-4">
-
                     <label class="orders-field-label">وضعیت سفارش</label>
-
                     <select name="status" class="orders-input">
-
                         <option value="">تمام وضعیت‌ها</option>
-
                         {% for item in order_statuses %}
-
-                        <option value="{{ item.value }}"
-
-                            {% if status_filter == item.value %}selected{% endif %}>
-
-                            {{ item.label }}
-
-                        </option>
-
+                            <option value="{{ item.value }}"
+                                {% if status_filter == item.value %}selected{% endif %}>
+                                {{ item.label }}
+                            </option>
                         {% endfor %}
-
                     </select>
-
                 </div>
-
             </div>
 
-            <div class="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2 mt-5 pt-4 border-t border-gray-100 dark:border-gray-700">
-
+            <div class="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2 mt-4 pt-3 border-t border-gray-100 dark:border-gray-700">
                 <a href="{% url 'dashboard:orders' %}"
-
-                   class="inline-flex items-center justify-center min-h-[42px] px-5 rounded-xl bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-200 text-xs font-DanaMedium hover:bg-gray-200 dark:hover:bg-gray-600 transition">
-
+                   class="inline-flex items-center justify-center min-h-[40px] px-5 rounded-xl bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-200 text-xs font-DanaMedium hover:bg-gray-200 dark:hover:bg-gray-600 transition">
                     پاک کردن فیلترها
-
                 </a>
 
                 <button type="submit"
-
-                        class="inline-flex items-center justify-center gap-2 min-h-[42px] px-6 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-DanaDemiBold transition">
-
+                        class="inline-flex items-center justify-center gap-2 min-h-[40px] px-6 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-DanaDemiBold transition">
                     <svg class="w-4 h-4"><use href="#funnel"></use></svg>
-
                     اعمال فیلترها
-
                 </button>
-
             </div>
-
         </form>
-
     </section>
 
     <!-- Orders -->
+    <section class="orders-panel p-3 sm:p-4">
 
-    <section class="orders-panel p-3 sm:p-5">
-
-        <div class="flex items-center justify-between gap-3 mb-5">
-
+        <div class="flex items-center justify-between gap-3 mb-4">
             <div class="flex items-center gap-3 min-w-0">
-
                 <span class="orders-heading-icon">
-
                     <svg><use href="#shopping-bag"></use></svg>
-
                 </span>
 
                 <div class="min-w-0">
-
-                    <h2 class="text-sm sm:text-base font-DanaDemiBold">
-
-                        فهرست سفارش‌ها
-
-                    </h2>
-
-                    <p class="text-[11px] text-gray-400 mt-1">
-
+                    <h2 class="text-sm sm:text-base font-DanaDemiBold">فهرست سفارش‌ها</h2>
+                    <p class="text-[11px] text-gray-400 mt-0.5">
                         {{ total_results|default:0|intcomma }} سفارش پیدا شد
-
                     </p>
-
                 </div>
-
             </div>
 
             {% if has_active_filters %}
-
-            <span class="text-[10px] text-teal-700 dark:text-teal-300 bg-teal-50 dark:bg-teal-500/10 rounded-lg px-2.5 py-2">
-
-                نتایج فیلترشده
-
-            </span>
-
+                <span class="text-[10px] text-teal-700 dark:text-teal-300 bg-teal-50 dark:bg-teal-500/10 rounded-lg px-2 py-1.5">
+                    نتایج فیلترشده
+                </span>
             {% endif %}
-
         </div>
 
-        <div id="ordersList" class="space-y-3">
+        <div id="ordersList" class="space-y-2.5">
 
             {% for order in orders %}
-
-            <article class="orders-card">
-
-                <div class="orders-card-top">
-
-                    <div class="min-w-0 flex-1">
-
-                        <p class="text-xs text-gray-400 mb-2">
-
-                            کد سفارش
-
-                        </p>
-
-                        <span class="orders-code">
-
-                            {{ order.orderCode }}
-
-                        </span>
-
-                        <p class="text-xs text-gray-500 dark:text-gray-400 mt-3">
-
-                            تاریخ ثبت:
-
-                            {{ order.get_jalali_register_datetime|default:"-" }}
-
-                        </p>
-
-                    </div>
-
-                    <div>
-
-                        {% if order.status == "delivered" %}
-
-                        <span class="orders-status orders-status-delivered">
-
-                            تحویل داده شده
-
-                        </span>
-
-                        {% elif order.status == "shipped" %}
-
-                        <span class="orders-status orders-status-shipped">
-
-                            ارسال شده
-
-                        </span>
-
-                        {% elif order.status == "paid" %}
-
-                        <span class="orders-status orders-status-paid">
-
-                            پرداخت شده
-
-                        </span>
-
-                        {% elif order.status == "processing" %}
-
-                        <span class="orders-status orders-status-processing">
-
-                            در حال پردازش
-
-                        </span>
-
-                        {% elif order.status == "pending" %}
-
-                        <span class="orders-status orders-status-pending">
-
-                            در انتظار بررسی
-
-                        </span>
-
-                        {% else %}
-
-                        <span class="orders-status orders-status-canceled">
-
-                            لغو شده
-
-                        </span>
-
-                        {% endif %}
-
-                    </div>
-
-                </div>
-
-                <div class="orders-card-divider"></div>
-
-                <div class="orders-card-info">
-
-                    <div>
-
-                        <p class="orders-info-label">مبلغ سفارش</p>
-
-                        <p class="orders-info-value">
-
-                            {{ order.get_order_total_price|default:0|intcomma }}
-
-                            <span class="text-[10px] font-normal text-gray-400">تومان</span>
-
-                        </p>
-
-                    </div>
-
-                    <div>
-
-                        <p class="orders-info-label">تعداد اقلام</p>
-
-                        <p class="orders-info-value">
-
-                            {{ order.items_count|default:0|intcomma }}
-
-                            <span class="text-[10px] font-normal text-gray-400">قلم</span>
-
-                        </p>
-
-                    </div>
-
-                    <div>
-
-                        <p class="orders-info-label">آدرس تحویل</p>
-
-                        <p class="orders-info-value">
-
-                            {% if order.address %}
-
-                                {{ order.address.city.name }}
-
+                <article class="orders-card">
+
+                    <div class="orders-card-top">
+                        <div class="min-w-0 flex-1">
+                            <p class="text-[11px] text-gray-400 mb-1">کد سفارش</p>
+                            <span class="orders-code">{{ order.orderCode }}</span>
+
+                            <p class="text-[11px] text-gray-500 dark:text-gray-400 mt-2">
+                                تاریخ ثبت: {{ order.get_jalali_register_datetime|default:"-" }}
+                            </p>
+                        </div>
+
+                        <div>
+                            {% if order.status == "delivered" %}
+                                <span class="orders-status orders-status-delivered">تحویل داده شده</span>
+                            {% elif order.status == "shipped" %}
+                                <span class="orders-status orders-status-shipped">ارسال شده</span>
+                            {% elif order.status == "paid" %}
+                                <span class="orders-status orders-status-paid">پرداخت شده</span>
+                            {% elif order.status == "processing" %}
+                                <span class="orders-status orders-status-processing">در حال پردازش</span>
+                            {% elif order.status == "pending" %}
+                                <span class="orders-status orders-status-pending">در انتظار بررسی</span>
                             {% else %}
-
-                                <span class="text-gray-400 font-normal">ثبت نشده</span>
-
+                                <span class="orders-status orders-status-canceled">لغو شده</span>
                             {% endif %}
-
-                        </p>
-
+                        </div>
                     </div>
 
-                </div>
+                    <div class="orders-card-divider"></div>
 
-                <div class="flex justify-end mt-4 pt-4 border-t border-gray-100 dark:border-gray-700">
+                    <div class="orders-card-info">
+                        <div>
+                            <p class="orders-info-label">مبلغ سفارش</p>
+                            <p class="orders-info-value">
+                                {{ order.get_order_total_price|default:0|intcomma }}
+                                <span class="text-[10px] font-normal text-gray-400">تومان</span>
+                            </p>
+                        </div>
 
-                    <button type="button"
+                        <div>
+                            <p class="orders-info-label">تعداد اقلام</p>
+                            <p class="orders-info-value">
+                                {{ order.items_count|default:0|intcomma }}
+                                <span class="text-[10px] font-normal text-gray-400">قلم</span>
+                            </p>
+                        </div>
 
-                            class="view-order-details orders-detail-button"
+                        <div>
+                            <p class="orders-info-label">آدرس تحویل</p>
+                            <p class="orders-info-value">
+                                {% if order.address %}
+                                    {{ order.address.city.name }}
+                                {% else %}
+                                    <span class="text-gray-400 font-normal">ثبت نشده</span>
+                                {% endif %}
+                            </p>
+                        </div>
+                    </div>
 
-                            data-target="order-details-{{ order.id }}">
+                    <div class="flex justify-end mt-3 pt-3 border-t border-gray-100 dark:border-gray-700">
+                        <button type="button"
+                                class="view-order-details orders-detail-button"
+                                data-target="order-details-{{ order.id }}">
+                            <svg><use href="#eye"></use></svg>
+                            مشاهده جزئیات سفارش
+                        </button>
+                    </div>
 
-                        <svg><use href="#eye"></use></svg>
-
-                        مشاهده جزئیات سفارش
-
-                    </button>
-
-                </div>
-
-            </article>
-
+                </article>
             {% empty %}
+                <div class="orders-empty">
+                    <span class="orders-empty-icon">
+                        <svg><use href="#shopping-bag"></use></svg>
+                    </span>
 
-            <div class="orders-empty">
+                    <p class="text-sm font-DanaDemiBold">
+                        {% if has_active_filters %}
+                            سفارشی با این مشخصات پیدا نشد
+                        {% else %}
+                            هنوز سفارشی ثبت نکرده‌اید
+                        {% endif %}
+                    </p>
 
-                <span class="orders-empty-icon">
-
-                    <svg><use href="#shopping-bag"></use></svg>
-
-                </span>
-
-                <p class="text-sm font-DanaDemiBold">
-
-                    {% if has_active_filters %}
-
-                        سفارشی با این مشخصات پیدا نشد
-
-                    {% else %}
-
-                        هنوز سفارشی ثبت نکرده‌اید
-
-                    {% endif %}
-
-                </p>
-
-                <p class="text-xs text-gray-400 mt-2 leading-6">
+                    <p class="text-xs text-gray-400 mt-2 leading-6">
+                        {% if has_active_filters %}
+                            فیلترها را تغییر دهید یا آن‌ها را پاک کنید.
+                        {% else %}
+                            پس از ثبت سفارش، اطلاعات آن در این قسمت نمایش داده می‌شود.
+                        {% endif %}
+                    </p>
 
                     {% if has_active_filters %}
-
-                        فیلترها را تغییر دهید یا آن‌ها را پاک کنید.
-
-                    {% else %}
-
-                        پس از ثبت سفارش، اطلاعات آن در این قسمت نمایش داده می‌شود.
-
+                        <a href="{% url 'dashboard:orders' %}"
+                           class="mt-3 text-xs text-teal-700 dark:text-teal-300 font-DanaDemiBold">
+                            حذف فیلترها
+                        </a>
                     {% endif %}
-
-                </p>
-
-                {% if has_active_filters %}
-
-                <a href="{% url 'dashboard:orders' %}"
-
-                   class="mt-4 text-xs text-teal-700 dark:text-teal-300 font-DanaDemiBold">
-
-                    حذف فیلترها
-
-                </a>
-
-                {% endif %}
-
-            </div>
-
+                </div>
             {% endfor %}
 
         </div>
 
-        <!-- Load More -->
-
         {% if orders.has_next %}
+            <div class="flex justify-center mt-5 pt-4 border-t border-gray-100 dark:border-gray-700"
+                 id="loadMoreContainer">
+                <button type="button"
+                        id="loadMoreBtn"
+                        data-next-page="{{ orders.next_page_number }}"
+                        class="orders-load-button">
+                    <span id="loadMoreText">مشاهده سفارش‌های بیشتر</span>
 
-        <div class="flex justify-center mt-6 pt-5 border-t border-gray-100 dark:border-gray-700"
-
-             id="loadMoreContainer">
-
-            <button type="button"
-
-                    id="loadMoreBtn"
-
-                    data-next-page="{{ orders.next_page_number }}"
-
-                    class="orders-load-button">
-
-                <span id="loadMoreText">مشاهده سفارش‌های بیشتر</span>
-
-                <svg id="loadMoreSpinner"
-
-                     class="hidden w-4 h-4 animate-spin"
-
-                     viewBox="0 0 24 24"
-
-                     fill="none">
-
-                    <circle cx="12" cy="12" r="9"
-
-                            stroke="currentColor"
-
-                            stroke-width="3"
-
-                            opacity=".25"></circle>
-
-                    <path d="M21 12a9 9 0 0 0-9-9"
-
-                          stroke="currentColor"
-
-                          stroke-width="3"
-
-                          stroke-linecap="round"></path>
-
-                </svg>
-
-            </button>
-
-        </div>
-
+                    <svg id="loadMoreSpinner"
+                         class="hidden w-4 h-4 animate-spin"
+                         viewBox="0 0 24 24"
+                         fill="none">
+                        <circle cx="12" cy="12" r="9"
+                                stroke="currentColor"
+                                stroke-width="3"
+                                opacity=".25"></circle>
+                        <path d="M21 12a9 9 0 0 0-9-9"
+                              stroke="currentColor"
+                              stroke-width="3"
+                              stroke-linecap="round"></path>
+                    </svg>
+                </button>
+            </div>
         {% endif %}
 
-        <div id="loadMoreError"
-
-             class="hidden text-center text-xs text-red-500 mt-4">
-
+        <div id="loadMoreError" class="hidden text-center text-xs text-red-500 mt-4">
             بارگذاری سفارش‌ها انجام نشد. دوباره تلاش کنید.
-
         </div>
-
     </section>
-
 </div>
 
 <!-- Order Details Templates -->
-
 <div id="orderTemplates" class="hidden">
-
     {% for order in orders %}
-
-    <template id="order-details-{{ order.id }}">
-
-        <div class="orders-modal-content">
-
-            <!-- Order Information -->
-
-            <div class="orders-modal-section">
-                <h4 class="orders-modal-section-title">اطلاعات سفارش</h4>
-
-                <div class="orders-modal-row">
-
-                    <span class="orders-muted">کد سفارش</span>
-
-                    <span class="font-mono text-xs text-left break-all">
-
-                        {{ order.orderCode }}
-
-                    </span>
-
-                </div>
-
-                <div class="orders-modal-row">
-
-                    <span class="orders-muted">تاریخ ثبت</span>
-
-                    <span class="text-left">
-
-                        {{ order.get_jalali_register_datetime|default:"-" }}
-
-                    </span>
-
-                </div>
-
-                <div class="orders-modal-row">
-
-                    <span class="orders-muted">وضعیت</span>
-
-                    <span class="font-DanaDemiBold">
-
-                        {% if order.status == "delivered" %}
-
-                            تحویل داده شده
-
-                        {% elif order.status == "shipped" %}
-
-                            ارسال شده
-
-                        {% elif order.status == "paid" %}
-
-                            پرداخت شده
-
-                        {% elif order.status == "processing" %}
-
-                            در حال پردازش
-
-                        {% elif order.status == "pending" %}
-
-                            در انتظار بررسی
-
-                        {% else %}
-
-                            لغو شده
-
-                        {% endif %}
-
-                    </span>
-
-                </div>
-
-            </div>
-
-            <!-- Products -->
-
-            <div>
-                <h4 class="orders-modal-section-title">محصولات سفارش</h4>
-
-
-
-                <div class="orders-product-list">
-
-                    {% for item in order.details.all %}
-
-                    <div class="orders-product">
-
-                        {% if item.product.mainImage %}
-
-                        <img src="{{ item.product.mainImage.url }}"
-
-                             alt="{{ item.product.title }}"
-
-                             class="orders-product-image"
-
-                             loading="lazy">
-
-                        {% else %}
-
-                        <div class="orders-product-image orders-product-placeholder">
-
-                            <svg><use href="#image"></use></svg>
-
-                        </div>
-
-                        {% endif %}
-
-                        <div class="flex-1 min-w-0">
-
-                            <p class="orders-product-title">
-
-                                {{ item.product.title }}
-
-                            </p>
-
-                            {% if item.brand %}
-
-                            <p class="orders-product-meta">
-
-                                {{ item.brand.name }}
-
-                            </p>
-
-                            {% endif %}
-
-                            {% if item.selectedOptions %}
-
-                            <p class="orders-product-meta">
-
-                                {{ item.selectedOptions }}
-
-                            </p>
-
-                            {% endif %}
-
-                            <div class="orders-product-bottom">
-
-                                <span class="orders-product-qty">تعداد: {{ item.qty }}</span>
-
-                                <span class="orders-product-price">{{ item.price|intcomma }} تومان</span>
-
-                            </div>
-
-                        </div>
-
-                    </div>
-
-                    {% empty %}
-
-                    <div class="text-center text-xs text-gray-400 py-6">
-
-                        محصولی برای این سفارش ثبت نشده است.
-
-                    </div>
-
-                    {% endfor %}
-
-                </div>
-
-            </div>
-
-            <!-- Total -->
-
-            <div class="orders-total-card">
-
-                <div class="orders-modal-row">
-
-                    <span class="orders-muted">مبلغ نهایی سفارش</span>
-
-                    <span class="orders-total-value">
-
-                        {{ order.get_order_total_price|default:0|intcomma }} تومان
-
-                    </span>
-
-                </div>
-
-            </div>
-
-            <!-- Address -->
-
-            {% if order.address %}
-
-            <div>
-                <h4 class="orders-modal-section-title">آدرس تحویل</h4>
-
-
+        <template id="order-details-{{ order.id }}">
+            <div class="orders-modal-content">
 
                 <div class="orders-modal-section">
+                    <h4 class="orders-modal-section-title">اطلاعات سفارش</h4>
 
-                    <p class="text-sm leading-7">
-
-                        {{ order.address.fullAddress }}
-
-                    </p>
-
-                    {% if order.address.postalCode %}
-
-                    <div class="orders-modal-row mt-3 pt-3 border-t border-gray-200 dark:border-gray-700">
-
-                        <span class="orders-muted">کد پستی</span>
-
-                        <span>{{ order.address.postalCode }}</span>
-
+                    <div class="orders-modal-row">
+                        <span class="orders-muted">کد سفارش</span>
+                        <span class="font-mono text-xs text-left break-all">{{ order.orderCode }}</span>
                     </div>
 
-                    {% endif %}
+                    <div class="orders-modal-row">
+                        <span class="orders-muted">تاریخ ثبت</span>
+                        <span class="text-left">{{ order.get_jalali_register_datetime|default:"-" }}</span>
+                    </div>
 
-                </div>
-
-            </div>
-
-            {% endif %}
-
-            <!-- Payments -->
-
-            <div>
-                <h4 class="orders-modal-section-title">تراکنش‌های پرداخت</h4>
-
-
-
-                <div class="orders-modal-section">
-
-                    {% for payment in order.peyment_order.all %}
-
-                    <div class="orders-payment-item">
-
-                        <div class="orders-modal-row">
-
-                            <span class="orders-muted">مبلغ تراکنش</span>
-
-                            <span class="font-DanaDemiBold">
-
-                                {{ payment.amount|intcomma }} تومان
-
-                            </span>
-
-                        </div>
-
-                        <div class="orders-modal-row">
-
-                            <span class="orders-muted">کد پیگیری</span>
-
-                            <span class="text-left break-all">
-
-                                {{ payment.refId|default:"ثبت نشده" }}
-
-                            </span>
-
-                        </div>
-
-                        <div class="orders-modal-row">
-
-                            <span class="orders-muted">وضعیت پرداخت</span>
-
-                            {% if payment.isFinaly %}
-
-                            <span class="text-green-600 dark:text-green-400 font-DanaDemiBold">
-
-                                موفق
-
-                            </span>
-
+                    <div class="orders-modal-row">
+                        <span class="orders-muted">وضعیت</span>
+                        <span class="font-DanaDemiBold">
+                            {% if order.status == "delivered" %}
+                                تحویل داده شده
+                            {% elif order.status == "shipped" %}
+                                ارسال شده
+                            {% elif order.status == "paid" %}
+                                پرداخت شده
+                            {% elif order.status == "processing" %}
+                                در حال پردازش
+                            {% elif order.status == "pending" %}
+                                در انتظار بررسی
                             {% else %}
-
-                            <span class="text-amber-600 dark:text-amber-400 font-DanaDemiBold">
-
-                                ناموفق / در انتظار
-
-                            </span>
-
+                                لغو شده
                             {% endif %}
-
-                        </div>
-
+                        </span>
                     </div>
+                </div>
 
-                    {% empty %}
+                <div>
+                    <h4 class="orders-modal-section-title">محصولات سفارش</h4>
 
-                    <p class="text-xs text-gray-400 text-center py-2">
+                    <div class="orders-product-list">
+                        {% for item in order.details.all %}
+                            <div class="orders-product">
 
-                        تراکنشی برای این سفارش ثبت نشده است.
+                                {% if item.product.mainImage %}
+                                    <img src="{{ item.product.mainImage.url }}"
+                                         alt="{{ item.product.title }}"
+                                         class="orders-product-image"
+                                         loading="lazy">
+                                {% else %}
+                                    <div class="orders-product-image orders-product-placeholder">
+                                        <svg><use href="#image"></use></svg>
+                                    </div>
+                                {% endif %}
 
-                    </p>
+                                <div class="flex-1 min-w-0">
+                                    <p class="orders-product-title">{{ item.product.title }}</p>
 
-                    {% endfor %}
+                                    {% if item.brand %}
+                                        <p class="orders-product-meta">{{ item.brand.name }}</p>
+                                    {% endif %}
 
+                                    {% if item.selectedOptions %}
+                                        <p class="orders-product-meta">{{ item.selectedOptions }}</p>
+                                    {% endif %}
+
+                                    <div class="orders-product-bottom">
+                                        <span class="orders-product-qty">تعداد: {{ item.qty }}</span>
+                                        <span class="orders-product-price">{{ item.price|intcomma }} تومان</span>
+                                    </div>
+                                </div>
+                            </div>
+                        {% empty %}
+                            <div class="text-center text-xs text-gray-400 py-5">
+                                محصولی برای این سفارش ثبت نشده است.
+                            </div>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <div class="orders-total-card">
+                    <div class="orders-modal-row">
+                        <span class="orders-muted">مبلغ نهایی سفارش</span>
+                        <span class="orders-total-value">
+                            {{ order.get_order_total_price|default:0|intcomma }} تومان
+                        </span>
+                    </div>
+                </div>
+
+                {% if order.address %}
+                    <div>
+                        <h4 class="orders-modal-section-title">آدرس تحویل</h4>
+
+                        <div class="orders-modal-section">
+                            <p class="text-xs leading-7">{{ order.address.fullAddress }}</p>
+
+                            {% if order.address.postalCode %}
+                                <div class="orders-modal-row mt-3 pt-3 border-t border-gray-200 dark:border-gray-700">
+                                    <span class="orders-muted">کد پستی</span>
+                                    <span>{{ order.address.postalCode }}</span>
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                {% endif %}
+
+                <div>
+                    <h4 class="orders-modal-section-title">تراکنش‌های پرداخت</h4>
+
+                    <div class="orders-modal-section">
+                        {% for payment in order.peyment_order.all %}
+                            <div class="orders-payment-item">
+                                <div class="orders-modal-row">
+                                    <span class="orders-muted">مبلغ تراکنش</span>
+                                    <span class="font-DanaDemiBold">{{ payment.amount|intcomma }} تومان</span>
+                                </div>
+
+                                <div class="orders-modal-row">
+                                    <span class="orders-muted">کد پیگیری</span>
+                                    <span class="text-left break-all">{{ payment.refId|default:"ثبت نشده" }}</span>
+                                </div>
+
+                                <div class="orders-modal-row">
+                                    <span class="orders-muted">وضعیت پرداخت</span>
+
+                                    {% if payment.isFinaly %}
+                                        <span class="text-green-600 dark:text-green-400 font-DanaDemiBold">موفق</span>
+                                    {% else %}
+                                        <span class="text-amber-600 dark:text-amber-400 font-DanaDemiBold">ناموفق / در انتظار</span>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        {% empty %}
+                            <p class="text-xs text-gray-400 text-center py-2">
+                                تراکنشی برای این سفارش ثبت نشده است.
+                            </p>
+                        {% endfor %}
+                    </div>
                 </div>
 
             </div>
-
-        </div>
-
-    </template>
-
+        </template>
     {% endfor %}
-
 </div>
 
-<!-- Order Details Modal -->
-
+<!-- Modal -->
 <div id="orderDetailsModal" class="orders-modal" aria-hidden="true">
-
-    <div class="orders-modal-box" role="dialog" aria-modal="true" aria-labelledby="ordersModalTitle" aria-describedby="ordersModalDescription" tabindex="-1">
+    <div class="orders-modal-box"
+         role="dialog"
+         aria-modal="true"
+         aria-labelledby="ordersModalTitle"
+         aria-describedby="ordersModalDescription"
+         tabindex="-1">
 
         <div class="orders-modal-header">
-
             <div class="orders-modal-header-copy">
                 <p class="orders-modal-kicker">ORDER DETAILS</p>
                 <h3 id="ordersModalTitle" class="orders-modal-title">جزئیات سفارش</h3>
-                <p id="ordersModalDescription" class="orders-modal-subtitle">اطلاعات محصولات، مبلغ نهایی، نشانی تحویل و تراکنش‌ها</p>
+                <p id="ordersModalDescription" class="orders-modal-subtitle">
+                    اطلاعات محصولات، مبلغ نهایی، نشانی تحویل و تراکنش‌ها
+                </p>
             </div>
 
             <button type="button"
-
                     id="closeDetailsModal"
-
                     class="orders-modal-close"
-
                     aria-label="بستن پنجره جزئیات سفارش">
-
                 <svg><use href="#x-mark"></use></svg>
-
             </button>
-
         </div>
 
         <div id="detailsBody" class="orders-modal-body" tabindex="0"></div>
-
     </div>
-
 </div>
 
-<!-- Local Icons -->
-
+<!-- Icons -->
 <svg xmlns="http://www.w3.org/2000/svg" class="hidden">
-
     <symbol id="funnel" viewBox="0 0 24 24">
-
         <path d="M4 5h16l-6.5 7.5V19l-3 1v-7.5L4 5Z"
-
               fill="none" stroke="currentColor" stroke-width="1.7"
-
               stroke-linecap="round" stroke-linejoin="round"/>
-
     </symbol>
 
     <symbol id="chevron-down" viewBox="0 0 24 24">
-
         <path d="m6 9 6 6 6-6"
-
               fill="none" stroke="currentColor" stroke-width="1.8"
-
               stroke-linecap="round" stroke-linejoin="round"/>
-
     </symbol>
 
     <symbol id="arrow-right" viewBox="0 0 24 24">
-
         <path d="m15 18-6-6 6-6"
-
               fill="none" stroke="currentColor" stroke-width="1.8"
-
               stroke-linecap="round" stroke-linejoin="round"/>
-
     </symbol>
 
     <symbol id="shopping-bag" viewBox="0 0 24 24">
-
         <path d="M5 8h14l1 13H4L5 8Z"
-
               fill="none" stroke="currentColor" stroke-width="1.7"
-
               stroke-linejoin="round"/>
+        <path d="M9 8V6a3 3 0 0 1 6 0v2"
+              fill="none" stroke="currentColor" stroke-width="1.7"
+              stroke-linecap="round"/>
+    </symbol>
 
-      <script>
+    <symbol id="eye" viewBox="0 0 24 24">
+        <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"
+              fill="none" stroke="currentColor" stroke-width="1.7"/>
+        <circle cx="12" cy="12" r="3"
+                fill="none" stroke="currentColor" stroke-width="1.7"/>
+    </symbol>
+
+    <symbol id="image" viewBox="0 0 24 24">
+        <rect x="3" y="3" width="18" height="18" rx="3"
+              fill="none" stroke="currentColor" stroke-width="1.7"/>
+        <circle cx="8.5" cy="8.5" r="1.5" fill="currentColor"/>
+        <path d="m21 15-5-5L5 21"
+              fill="none" stroke="currentColor" stroke-width="1.7"
+              stroke-linejoin="round"/>
+    </symbol>
+
+    <symbol id="x-mark" viewBox="0 0 24 24">
+        <path d="m6 6 12 12M18 6 6 18"
+              fill="none" stroke="currentColor" stroke-width="1.8"
+              stroke-linecap="round"/>
+    </symbol>
+</svg>
+
+<script>
 document.addEventListener("DOMContentLoaded", function () {
     const filterToggle = document.getElementById("filterToggle");
     const filterForm = document.getElementById("filterForm");
     const filterIcon = document.getElementById("filterIcon");
 
+    function syncFilterState() {
+        if (!filterToggle || !filterForm) return;
+
+        const isOpen = !filterForm.classList.contains("hidden");
+        filterToggle.setAttribute("aria-expanded", String(isOpen));
+        filterIcon?.classList.toggle("rotate-180", isOpen);
+    }
+
     filterToggle?.addEventListener("click", function () {
-        const isHidden = filterForm?.classList.toggle("hidden");
-        filterToggle.setAttribute("aria-expanded", String(!isHidden));
-        filterIcon?.classList.toggle("rotate-180", !isHidden);
+        filterForm?.classList.toggle("hidden");
+        syncFilterState();
     });
 
-    if (filterForm && !filterForm.classList.contains("hidden")) {
-        filterIcon?.classList.add("rotate-180");
-        filterToggle?.setAttribute("aria-expanded", "true");
-    } else {
-        filterToggle?.setAttribute("aria-expanded", "false");
-    }
+    syncFilterState();
 
     const modal = document.getElementById("orderDetailsModal");
     const modalBox = modal?.querySelector(".orders-modal-box");
     const detailsBody = document.getElementById("detailsBody");
     const closeButton = document.getElementById("closeDetailsModal");
+
     let previousBodyOverflow = "";
     let previousBodyPaddingRight = "";
     let lastFocusedElement = null;
 
     function getFocusableElements() {
         if (!modalBox) return [];
+
         return Array.from(modalBox.querySelectorAll(
             'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
         )).filter(element => element.getClientRects().length > 0);
@@ -1287,6 +1344,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
     function openDetails(templateId, trigger) {
         const template = document.getElementById(templateId);
+
         if (!template || !modal || !detailsBody || !modalBox) return;
 
         lastFocusedElement = trigger || document.activeElement;
@@ -1294,20 +1352,22 @@ document.addEventListener("DOMContentLoaded", function () {
 
         previousBodyOverflow = document.body.style.overflow;
         previousBodyPaddingRight = document.body.style.paddingRight;
-        const scrollbarWidth = Math.max(0, window.innerWidth - document.documentElement.clientWidth);
+
+        const scrollbarWidth = Math.max(
+            0,
+            window.innerWidth - document.documentElement.clientWidth
+        );
 
         document.body.style.overflow = "hidden";
+
         if (scrollbarWidth) {
             document.body.style.paddingRight = scrollbarWidth + "px";
         }
 
         modal.classList.add("is-open");
         modal.setAttribute("aria-hidden", "false");
-        document.body.setAttribute("data-order-modal-open", "true");
 
-        requestAnimationFrame(() => {
-            closeButton?.focus({ preventScroll: true });
-        });
+        requestAnimationFrame(() => closeButton?.focus({ preventScroll: true }));
     }
 
     function closeDetails() {
@@ -1315,21 +1375,25 @@ document.addEventListener("DOMContentLoaded", function () {
 
         modal.classList.remove("is-open");
         modal.setAttribute("aria-hidden", "true");
+
         document.body.style.overflow = previousBodyOverflow;
         document.body.style.paddingRight = previousBodyPaddingRight;
-        document.body.removeAttribute("data-order-modal-open");
+
         detailsBody?.replaceChildren();
 
         if (lastFocusedElement && typeof lastFocusedElement.focus === "function") {
             lastFocusedElement.focus({ preventScroll: true });
         }
+
         lastFocusedElement = null;
     }
 
     document.addEventListener("click", function (event) {
         const target = event.target instanceof Element ? event.target : null;
         const button = target?.closest(".view-order-details");
+
         if (!button) return;
+
         openDetails(button.dataset.target, button);
     });
 
@@ -1350,6 +1414,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
         if (event.key === "Tab") {
             const focusable = getFocusableElements();
+
             if (!focusable.length) {
                 event.preventDefault();
                 modalBox?.focus();
@@ -1375,6 +1440,7 @@ document.addEventListener("DOMContentLoaded", function () {
     const loadMoreText = document.getElementById("loadMoreText");
     const loadMoreSpinner = document.getElementById("loadMoreSpinner");
     const loadMoreError = document.getElementById("loadMoreError");
+
     let isLoading = false;
 
     function setLoading(loading) {
@@ -1415,10 +1481,13 @@ document.addEventListener("DOMContentLoaded", function () {
                 }
             });
 
-            if (!response.ok) throw new Error("Request failed: " + response.status);
+            if (!response.ok) {
+                throw new Error("Request failed: " + response.status);
+            }
 
             const html = await response.text();
             const parsedPage = new DOMParser().parseFromString(html, "text/html");
+
             const newOrdersList = parsedPage.getElementById("ordersList");
             const newTemplates = parsedPage.getElementById("orderTemplates");
             const newLoadMoreButton = parsedPage.getElementById("loadMoreBtn");
@@ -1438,16 +1507,19 @@ document.addEventListener("DOMContentLoaded", function () {
             });
 
             const nextPageNumber = newLoadMoreButton?.dataset.nextPage;
+
             if (nextPageNumber) {
                 loadMoreBtn.dataset.nextPage = nextPageNumber;
                 setLoading(false);
             } else {
                 loadMoreBtn.closest("#loadMoreContainer")?.remove();
             }
+
         } catch (error) {
             console.error("Load more orders failed:", error);
             loadMoreError?.classList.remove("hidden");
             setLoading(false);
+
         } finally {
             isLoading = false;
         }
