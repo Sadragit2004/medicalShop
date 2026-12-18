@@ -260,7 +260,6 @@ def latest_products(request):
     )
 
 # views.py
-# views.pyfrom django.shortcuts import render, get_object_or_404, redirect
 # views.py
 from django.shortcuts import render, get_object_or_404, redirect
 from django.http import JsonResponse
@@ -388,6 +387,36 @@ def product_detail(request, slug):
         default_base_price = 0
         default_final_price = 0
 
+    # ==================== تعداد عدد در هر بسته / کارتن / جعبه ====================
+    member_carton_value = 0
+
+    if default_sale_type and default_sale_type.memberCarton and default_sale_type.memberCarton > 0:
+        member_carton_value = default_sale_type.memberCarton
+    else:
+        # اگر روی نوع فروش پیش‌فرض مقدار memberCarton نبود، از سایر انواع فروش فعال پیدا کن
+        for sale in sale_types:
+            if sale.memberCarton and sale.memberCarton > 0:
+                member_carton_value = sale.memberCarton
+                break
+
+    # ==================== قیمت هر عدد (قیمت واحد) ====================
+    # برای فروش کارتنی، price در دیتابیس قیمت هر کارتن/بسته است؛
+    # پس قیمت هر عدد = قیمت کارتن ÷ تعداد عدد داخل کارتن.
+    # برای تک‌فروشی و فروش محدود، price همان قیمت هر عدد است.
+    pack_price = default_final_price
+    base_pack_price = default_base_price
+
+    if (
+        default_sale_type
+        and default_sale_type.typeSale == SaleType.CARTON
+        and member_carton_value > 0
+    ):
+        unit_price = round(default_final_price / member_carton_value)
+        base_unit_price = round(default_base_price / member_carton_value)
+    else:
+        unit_price = default_final_price
+        base_unit_price = default_base_price
+
     # محاسبات موجودی و محدودیت فروش
     max_cartons = 0
     total_units = 0
@@ -398,12 +427,9 @@ def product_detail(request, slug):
         default_sale_type
         and default_sale_type.typeSale == SaleType.CARTON
     ):
-        if (
-            default_sale_type.memberCarton
-            and default_sale_type.memberCarton > 0
-        ):
-            max_cartons = product_stock // default_sale_type.memberCarton
-            total_units = default_sale_type.memberCarton
+        if member_carton_value > 0:
+            max_cartons = product_stock // member_carton_value
+            total_units = member_carton_value
 
     if (
         default_sale_type
@@ -538,8 +564,6 @@ def product_detail(request, slug):
         else ""
     )
 
-    # برچسب واحد برای نمایش کنار شمارنده (+ / −)
-    # کارتنی: شمارنده = تعداد بسته/کارتن  |  بقیه: شمارنده = تعداد عدد
     pack_label = (product_type_name or "").strip() or "بسته"
 
     if (
@@ -590,6 +614,13 @@ def product_detail(request, slug):
         "discount_percent": discount_percent,
         "has_multiple_prices": len(sale_types) > 1,
 
+        # قیمت هر عدد (قیمت واحد) و قیمت هر بسته/کارتن
+        "unit_price": unit_price,
+        "base_unit_price": base_unit_price,
+        "pack_price": pack_price,
+        "base_pack_price": base_pack_price,
+        "member_carton_value": member_carton_value,
+
         # محصولات مرتبط
         "related_products": related_products,
 
@@ -611,12 +642,10 @@ def product_detail(request, slug):
         "max_limited": max_limited,
         "step_limited": step_limited,
 
-        "member_carton": (
-            default_sale_type.memberCarton
-            if default_sale_type
+        "member_carton": member_carton_value if (
+            default_sale_type
             and default_sale_type.typeSale == SaleType.CARTON
-            else 0
-        ),
+        ) else 0,
 
         "limited_sale": (
             default_sale_type.limitedSale
@@ -638,7 +667,6 @@ def product_detail(request, slug):
         "product_app/product/product_detail.html",
         context,
     )
-
 
 # ========================
 # درج کامنت (برای AJAX)
