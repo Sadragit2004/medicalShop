@@ -2377,23 +2377,11 @@ document.addEventListener('DOMContentLoaded', function() {
 
     // ========================
     // دکمه افزودن به سبد
+    // خودِ افزودن را cart.js انجام می‌دهد؛ اینجا فقط تعداد و سایز را روی دکمه نگه می‌داریم
     // ========================
     const addBtn = document.querySelector('.add-to-cart-desktop');
     if (addBtn) {
-        addBtn.addEventListener('click', function() {
-            if (pdCfg.stock <= 0) {
-                showToast('متاسفانه این محصول موجود نمی‌باشد', 'error');
-                return;
-            }
-
-            const productId = this.getAttribute('data-product-id');
-            const quantityEl = document.getElementById('quantity');
-            const quantity = quantityEl ? (parseInt(quantityEl.value) || 1) : 1;
-            const sizeEl = document.getElementById('selected-size');   // ممکن است وجود نداشته باشد
-            const selectedSize = sizeEl ? sizeEl.value : '';
-
-            addToCart(productId, quantity, selectedSize);
-        });
+        addBtn.addEventListener('click', syncAddButton, true);
     }
 
     // ========================
@@ -2452,7 +2440,17 @@ function validateQty(input) {
     refreshQtySummary(input, value);
 }
 
+function syncAddButton() {
+    const btn = document.querySelector('.add-to-cart-desktop');
+    if (!btn) return;
+    const q = document.getElementById('quantity');
+    const sz = document.getElementById('selected-size');
+    btn.setAttribute('data-quantity', q ? (parseInt(q.value) || 1) : 1);
+    btn.setAttribute('data-detail', sz ? sz.value : '');
+}
+
 function refreshQtySummary(input, value) {
+    syncAddButton();
     const perCarton = parseInt(input.dataset.perCarton) || 1;
     const min = parseInt(input.min) || 1;
     const units = pdCfg.typeSale === 2 ? value * perCarton : value;
