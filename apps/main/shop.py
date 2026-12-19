@@ -32,6 +32,8 @@ from django.db.models.functions import (
     Round,
 )
 
+from decimal import Decimal
+
 from django.db.models.functions.window import RowNumber
 
 from django.utils import timezone
