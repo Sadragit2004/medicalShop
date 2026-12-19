@@ -1,0 +1,46 @@
+<div class="shop-skeleton-section" aria-hidden="true">
+    <div class="shop-skeleton-heading">
+        <span class="shop-skeleton-line shop-skeleton-title"></span>
+        <span class="shop-skeleton-line shop-skeleton-count"></span>
+    </div>
+
+    <div class="shop-products-grid shop-skeleton-grid">
+        {% for item in "12345678" %}
+            <div class="shop-skeleton-card">
+                <div class="shop-skeleton-image"></div>
+                <div class="shop-skeleton-content">
+                    <span class="shop-skeleton-line shop-skeleton-brand"></span>
+                    <span class="shop-skeleton-line shop-skeleton-product-title"></span>
+                    <span class="shop-skeleton-line shop-skeleton-product-title short"></span>
+                    <span class="shop-skeleton-line shop-skeleton-price"></span>
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+</div>
+
+<style>
+.shop-skeleton-section { margin: 0 0 38px; }
+.shop-skeleton-heading { display:flex; justify-content:space-between; gap:12px; margin-bottom:16px; }
+.shop-skeleton-line, .shop-skeleton-image { display:block; position:relative; overflow:hidden; background:rgba(128,128,128,.13); border-radius:8px; }
+.shop-skeleton-line::after, .shop-skeleton-image::after { content:""; position:absolute; inset:0; transform:translateX(-100%); background:linear-gradient(90deg,transparent,rgba(255,255,255,.42),transparent); animation:shopSkeletonShimmer 1.35s infinite; }
+.shop-skeleton-title { width:145px; height:20px; }
+.shop-skeleton-count { width:65px; height:16px; }
+.shop-skeleton-card { min-width:0; overflow:hidden; border:1px solid rgba(128,128,128,.14); border-radius:15px; }
+.shop-skeleton-image { width:100%; aspect-ratio:1/1; border-radius:0; }
+.shop-skeleton-content { display:flex; flex-direction:column; gap:10px; padding:12px; }
+.shop-skeleton-brand { width:35%; height:11px; }
+.shop-skeleton-product-title { width:100%; height:13px; }
+.shop-skeleton-product-title.short { width:68%; }
+.shop-skeleton-price { width:58%; height:17px; margin-top:5px; }
+@keyframes shopSkeletonShimmer { 100% { transform:translateX(100%); } }
+@media(max-width:650px) {
+    .shop-skeleton-grid { grid-template-columns:minmax(0,1fr); gap:10px; }
+    .shop-skeleton-card { display:flex; flex-direction:row; min-height:125px; }
+    .shop-skeleton-image { flex:0 0 112px; width:112px; min-height:125px; aspect-ratio:auto; }
+    .shop-skeleton-content { flex:1; justify-content:center; }
+}
+@media(prefers-reduced-motion:reduce) {
+    .shop-skeleton-line::after, .shop-skeleton-image::after { animation:none; }
+}
+</style>

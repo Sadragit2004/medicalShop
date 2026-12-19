@@ -691,16 +691,23 @@
     opacity: 0.85;
 }
 
-/* انتخاب‌گر تعداد */
+/* =====================================================
+   انتخاب‌گر تعداد — grid (ردیف اول + / تعداد / -، ردیف دوم معادل خرید)
+   ===================================================== */
 .bx-stepper {
-    display: flex;
+    display: grid;
+    grid-template-columns: auto 1fr auto;
     align-items: center;
-    justify-content: space-between;
-    gap: 8px;
+    column-gap: 8px;
+    row-gap: 0;
     padding: 6px;
     border-radius: 18px;
     background: var(--pd-glass-strong);
     border: 1px solid var(--pd-teal-line);
+}
+
+.bx-stepper > .bx-qty-sub {
+    grid-column: 1 / -1;
 }
 
 .bx-step-btn {
@@ -756,7 +763,9 @@
 }
 
 .bx-qty-sub {
-    margin-top: -6px;
+    margin-top: 2px;
+    padding-top: 8px;
+    border-top: 1px dashed var(--pd-teal-line);
     font-size: 12.5px;
     line-height: 1.7;
     text-align: center;
@@ -1708,7 +1717,7 @@ input[type="number"]::-webkit-outer-spin-button {
                     </div>
                     {% endif %}
 
-                    <!-- ۴) انتخاب تعداد (تنها کنترل اصلی) -->
+                    <!-- ۴) انتخاب تعداد (تنها کنترل اصلی) + معادل خرید داخل باکس -->
                     <div class="bx-stepper">
                         <button type="button" class="bx-step-btn" aria-label="افزایش" onclick="changeQty('increment')">
                             <svg><use href="#plus"></use></svg>
@@ -1730,10 +1739,10 @@ input[type="number"]::-webkit-outer-spin-button {
                         <button type="button" class="bx-step-btn" aria-label="کاهش" onclick="changeQty('decrement')">
                             <svg><use href="#minus"></use></svg>
                         </button>
-                    </div>
 
-                    <!-- حداقل خرید / معادل: زیر باکس آبی -->
-                    <div class="bx-qty-sub" id="qty-sub"></div>
+                        <!-- حداقل خرید / معادل: داخل باکس، زیر +/- -->
+                        <div class="bx-qty-sub" id="qty-sub"></div>
+                    </div>
 
                     <!-- فقط وقتی موجودی کم است -->
                     {% if product.stock <= 10 %}

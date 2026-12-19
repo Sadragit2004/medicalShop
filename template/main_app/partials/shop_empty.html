@@ -1,0 +1,23 @@
+<div class="shop-empty-state" role="status" aria-live="polite">
+    <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.5"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+    >
+        <circle cx="11" cy="11" r="7"></circle>
+        <path d="m20 20-4-4"></path>
+        <path d="M8 11h6"></path>
+    </svg>
+
+    {% if search_query %}
+        <h2>محصولی پیدا نشد</h2>
+        <p>برای «{{ search_query }}» نتیجهای پیدا نکردیم. عبارت جستجو یا فیلترها را تغییر دهید.</p>
+    {% else %}
+        <h2>در حال حاضر محصولی موجود نیست</h2>
+        <p>برای این دستهبندی هنوز محصول فعالی ثبت نشده است.</p>
+    {% endif %}
+</div>

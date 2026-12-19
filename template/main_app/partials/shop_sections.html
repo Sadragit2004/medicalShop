@@ -1,0 +1,5 @@
+{% for section in sections %}
+    {% include "main_app/partials/shop_category_section.html" with section=section %}
+{% empty %}
+    {% include "main_app/partials/shop_empty.html" with search_query=search_query %}
+{% endfor %}

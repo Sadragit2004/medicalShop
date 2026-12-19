@@ -1,0 +1,56 @@
+<section
+    class="shop-category-section"
+    data-category-section="{{ section.category.pk }}"
+    aria-labelledby="shop-category-title-{{ section.category.pk }}"
+>
+    <header class="shop-category-head">
+        <div class="shop-category-heading-group">
+            <h2
+                class="shop-category-title"
+                id="shop-category-title-{{ section.category.pk }}"
+            >
+                {{ section.category.title }}
+            </h2>
+            <span class="shop-category-subtitle">
+                محصولات این دستهبندی
+            </span>
+        </div>
+
+        <span class="shop-category-count">
+            {{ section.products|length }} محصول
+        </span>
+    </header>
+
+    <div class="shop-products-grid" aria-live="polite">
+        {% include "main_app/partials/shop_product_cards.html" with products=section.products %}
+    </div>
+
+    {% if section.has_more %}
+        <div class="shop-load-more-wrap">
+            <button
+                type="button"
+                class="shop-load-more"
+                data-category-id="{{ section.category.pk }}"
+                data-offset="{{ section.next_offset }}"
+                aria-label="مشاهده محصولات بیشتر دسته {{ section.category.title }}"
+            >
+                <span class="shop-load-spinner" aria-hidden="true"></span>
+                <span class="shop-load-more-text">مشاهده محصولات بیشتر</span>
+                <svg
+                    class="shop-load-more-arrow"
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.8"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                >
+                    <path d="M7 10l5 5 5-5" />
+                </svg>
+            </button>
+        </div>
+    {% endif %}
+</section>

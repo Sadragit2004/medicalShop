@@ -1,0 +1,64 @@
+{% load humanize %}
+<div class="shop-product-price-area">
+
+    {% if product.discount_percent %}
+
+        <div class="shop-product-original-price">
+            <del>
+                {{ product.shop_original_price|intcomma }}
+            </del>
+        </div>
+
+    {% endif %}
+
+
+    {% if product.shop_effective_price != None %}
+
+        <div class="shop-product-price">
+
+            <strong>
+                {{ product.shop_effective_price|intcomma }}
+            </strong>
+
+            <span class="shop-product-currency">
+                تومان
+            </span>
+
+        </div>
+
+        {% if product.discount_percent %}
+
+            {% if product.shop_is_amazing %}
+
+                <span class="shop-amazing-label">
+                    پیشنهاد شگفت‌انگیز
+                </span>
+
+            {% endif %}
+
+        {% endif %}
+
+    {% else %}
+
+        <div class="shop-product-price">
+            <strong>استعلام قیمت</strong>
+        </div>
+
+    {% endif %}
+
+
+    {% if product.stock > 0 %}
+
+        <div class="shop-product-stock available">
+            موجود در انبار
+        </div>
+
+    {% else %}
+
+        <div class="shop-product-stock unavailable">
+            ناموجود
+        </div>
+
+    {% endif %}
+
+</div>

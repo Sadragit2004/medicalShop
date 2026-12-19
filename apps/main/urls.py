@@ -1,6 +1,7 @@
 from . import views
 from . import uniqvisi
 from apps.dashboard import views as dashboard_views
+from .shop import *
 
 from django.urls import path
 
@@ -28,7 +29,20 @@ urlpatterns = [
     path('api/stats/chart/', uniqvisi.GetChartDataAPI.as_view(), name='api_stats_chart'),
     path('api/stats/export/', uniqvisi.ExportStatsAPI.as_view(), name='api_stats_export'),
     path('api/stats/reset/', uniqvisi.ResetStatsAPI.as_view(), name='api_stats_reset'),
-    path('shop/', views.shop, name='shop'),
+    path('shop/', shop, name='shop'),
+     # جستجو و فیلترینگ AJAX
+    path(
+        "shop/search/",
+        shop_search,
+        name="shop_search",
+    ),
+
+    # بارگذاری بیشتر محصولات هر دسته‌بندی
+    path(
+        "shop/load-more/",
+        shop_load_more,
+        name="shop_load_more",
+    ),
     path('shop-about/', views.api_shop_about, name='api_shop_about'),
     path('shop_about_footer/',views.shop_about,name='shop_about')
 
