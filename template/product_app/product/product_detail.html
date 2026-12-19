@@ -2069,7 +2069,7 @@ input[type="number"]::-webkit-outer-spin-button {
      تنظیمات سمت سرور برای جاوااسکریپت (یک‌جا، با مقدار پیش‌فرض امن)
      ===================================================== -->
 <script>
-const PD = {
+const pdCfg = {
     stock: {{ product.stock|default:0|unlocalize }},
     typeSale: {{ default_sale_type.typeSale|default:1|unlocalize }},
     price: {{ default_sale_type.price|default:0|unlocalize }},
@@ -2082,7 +2082,7 @@ const PD = {
 
 <!-- JavaScript for interactions -->
 <script>
-const fmt = (n) => Number(n).toLocaleString('fa-IR');
+const pdFmt = (n) => Number(n).toLocaleString('fa-IR');
 
 document.addEventListener('DOMContentLoaded', function() {
     // ========================
@@ -2381,7 +2381,7 @@ document.addEventListener('DOMContentLoaded', function() {
     const addBtn = document.querySelector('.add-to-cart-desktop');
     if (addBtn) {
         addBtn.addEventListener('click', function() {
-            if (PD.stock <= 0) {
+            if (pdCfg.stock <= 0) {
                 showToast('متاسفانه این محصول موجود نمی‌باشد', 'error');
                 return;
             }
@@ -2415,7 +2415,7 @@ function changeQty(action) {
     const input = document.getElementById('quantity');
     if (!input) return;
 
-    if (PD.stock <= 0) {
+    if (pdCfg.stock <= 0) {
         showToast('متاسفانه این محصول موجود نمی‌باشد', 'error');
         return;
     }
@@ -2443,8 +2443,8 @@ function validateQty(input) {
 
     if (value > max) {
         value = step > 1 ? min + Math.floor((max - min) / step) * step : max;
-        showToast(PD.typeSale === 2
-            ? 'بیش از این تعداد ' + PD.cartonTitle + ' موجود نمی‌باشد'
+        showToast(pdCfg.typeSale === 2
+            ? 'بیش از این تعداد ' + pdCfg.cartonTitle + ' موجود نمی‌باشد'
             : 'موجودی محصول تا این تعداد موجود می‌باشد', 'error');
     }
 
@@ -2455,20 +2455,20 @@ function validateQty(input) {
 function refreshQtySummary(input, value) {
     const perCarton = parseInt(input.dataset.perCarton) || 1;
     const min = parseInt(input.min) || 1;
-    const units = PD.typeSale === 2 ? value * perCarton : value;
+    const units = pdCfg.typeSale === 2 ? value * perCarton : value;
 
     // متن کوچک زیر تعداد
     const sub = document.getElementById('qty-sub');
     if (sub) {
         const parts = [];
-        if (PD.typeSale === 2) {
-            parts.push(fmt(units) + ' عدد');
+        if (pdCfg.typeSale === 2) {
+            parts.push(pdFmt(units) + ' عدد');
         } else {
-            if (PD.typeSale === 3) parts.push('حداقل خرید ' + fmt(min) + ' عدد');
+            if (pdCfg.typeSale === 3) parts.push('حداقل خرید ' + pdFmt(min) + ' عدد');
             if (perCarton > 1) {
                 const cartons = units / perCarton;
                 const shown = Number.isInteger(cartons) ? cartons : Math.round(cartons * 10) / 10;
-                parts.push('معادل ' + fmt(shown) + ' ' + PD.cartonTitle);
+                parts.push('معادل ' + pdFmt(shown) + ' ' + pdCfg.cartonTitle);
             }
         }
         sub.textContent = parts.join(' · ');
@@ -2481,28 +2481,28 @@ function updateTotalPrice(units) {
     const totalEl = document.getElementById('total-price');
     if (totalEl) {
         const unitPrice = parseFloat(totalEl.dataset.unitPrice) || 0;
-        totalEl.textContent = fmt(unitPrice * units);
+        totalEl.textContent = pdFmt(unitPrice * units);
     }
     updateMobilePriceTotal(units);
 }
 
 function updateMobilePriceTotal(units) {
     const box = document.querySelector('.mobile-price-display');
-    if (!box || PD.isCall) return;
+    if (!box || pdCfg.isCall) return;
 
     const totalEl = document.getElementById('total-price');
-    const unitPrice = totalEl ? (parseFloat(totalEl.dataset.unitPrice) || 0) : (PD.finalPrice || PD.price);
+    const unitPrice = totalEl ? (parseFloat(totalEl.dataset.unitPrice) || 0) : (pdCfg.finalPrice || pdCfg.price);
     const total = unitPrice * units;
-    const hasDiscount = PD.discount > 0 && PD.finalPrice > 0;
+    const hasDiscount = pdCfg.discount > 0 && pdCfg.finalPrice > 0;
 
     box.classList.toggle('has-discount', hasDiscount);
 
     if (hasDiscount) {
         box.innerHTML =
-            '<div class="mobile-original-price">' + fmt(PD.price * units) + ' تومان</div>' +
-            '<div class="mobile-final-price">' + fmt(total) + ' تومان</div>';
+            '<div class="mobile-original-price">' + pdFmt(pdCfg.price * units) + ' تومان</div>' +
+            '<div class="mobile-final-price">' + pdFmt(total) + ' تومان</div>';
     } else {
-        box.innerHTML = '<div class="mobile-final-price">' + fmt(total) + ' تومان</div>';
+        box.innerHTML = '<div class="mobile-final-price">' + pdFmt(total) + ' تومان</div>';
     }
 }
 
@@ -2514,13 +2514,10 @@ window.validateSingleQuantity = window.validateLimitedQuantity = window.validate
 // افزودن به سبد خرید
 // =====================================================
 function addToCart(productId, quantity, detail) {
-    if (PD.stock <= 0) {
+    if (pdCfg.stock <= 0) {
         showToast('متاسفانه این محصول موجود نمی‌باشد', 'error');
         return;
     }
-
-    const btn = document.querySelector('.add-to-cart-desktop');
-    if (btn) btn.disabled = true;
 
     const formData = new FormData();
     formData.append('product_id', productId);
@@ -2548,9 +2545,7 @@ function addToCart(productId, quantity, detail) {
         console.error('Error:', error);
         showToast('خطا در ارتباط با سرور', 'error');
     })
-    .finally(() => {
-        if (btn && PD.stock > 0) btn.disabled = false;
-    });
+;
 }
 
 // =====================================================
