@@ -2367,6 +2367,8 @@ document.addEventListener('DOMContentLoaded', function() {
     if (qtyInput) {
         validateQty(qtyInput);
     }
+    // بعد از بارگذاری کامل (و اجرای اسکریپت‌های دیگر) متن دکمه دوباره هماهنگ شود
+    window.addEventListener('load', syncAddButton);
 });
 
 // =====================================================
@@ -2421,8 +2423,16 @@ function syncAddButton() {
     if (!btn) return;
     const q = document.getElementById('quantity');
     const sz = document.getElementById('selected-size');
-    btn.setAttribute('data-quantity', q ? (parseInt(q.value) || 1) : 1);
+    const qty = q ? (parseInt(q.value) || 1) : 1;
+    btn.setAttribute('data-quantity', qty);
     btn.setAttribute('data-detail', sz ? sz.value : '');
+
+    // همگام‌سازی متن دکمه با تعداد انتخاب‌شده
+    const label = btn.querySelector('.add-to-cart-text');
+    if (label && pdCfg.stock > 0) {
+        const unit = pdCfg.typeSale === 2 ? (pdCfg.cartonTitle || 'بسته') : 'عدد';
+        label.textContent = 'افزودن ' + pdFmt(qty) + ' ' + unit + ' به سبد';
+    }
 }
 
 function refreshQtySummary(input, value) {
