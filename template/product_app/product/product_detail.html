@@ -1657,16 +1657,12 @@ input[type="number"]::-webkit-outer-spin-button {
 
             {% else %}
 
-                {# تعداد در هر بسته: برای نوع ۱ از member_carton و برای نوع ۲ و ۳ از memberCarton #}
-                {% if default_sale_type.typeSale == 1 %}
-                    {% firstof member_carton 0 as per_carton %}
-                {% else %}
-                    {% firstof default_sale_type.memberCarton 0 as per_carton %}
-                {% endif %}
+                {# تعداد عدد داخل هر بسته/کارتن؛ برای همه انواع فروش از memberCarton خوانده می‌شود #}
+                {% firstof default_sale_type.memberCarton member_carton_value 0 as per_carton %}
 
                 {# محدوده تعداد #}
                 {% if default_sale_type.typeSale == 2 %}
-                    {% firstof 1 as q_min %}{% firstof max_cartons 1 as q_max %}{% firstof 1 as q_step %}
+                    {% firstof default_sale_type.limitedSale 1 as q_min %}{% firstof max_cartons 1 as q_max %}{% firstof 1 as q_step %}
                 {% elif default_sale_type.typeSale == 3 %}
                     {% firstof default_sale_type.limitedSale 1 as q_min %}{% firstof product.stock 1 as q_max %}{% firstof default_sale_type.limitedSale 1 as q_step %}
                 {% else %}
@@ -1710,12 +1706,10 @@ input[type="number"]::-webkit-outer-spin-button {
                 {% if product.stock > 0 %}
 
                     <!-- ۳) توضیح یک‌خطی: هر بسته چند عدد است -->
-                    {% if per_carton > 1 %}
-                    <div class="bx-note">
+                    <div class="bx-note" id="bx-pack-note" {% if per_carton <= 1 %}hidden{% endif %}>
                         <svg><use href="#info"></use></svg>
-                        <span>هر {{ product_type_title.title|default:"بسته" }} شامل {{ per_carton }} عدد می‌باشد</span>
+                        <span id="bx-pack-note-text">هر {{ product_type_title.title|default:"بسته" }} شامل {{ per_carton }} عدد می‌باشد</span>
                     </div>
-                    {% endif %}
 
                     <!-- ۴) انتخاب تعداد (تنها کنترل اصلی) + معادل خرید داخل باکس -->
                     <div class="bx-stepper">
