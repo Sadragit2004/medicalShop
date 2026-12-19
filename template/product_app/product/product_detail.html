@@ -1,11 +1,9 @@
-<!-- تمپلیت محصول داینامیک -->
+<!-- تمپلیت محصول داینامیک (نسخه خلوت‌شده باکس خرید) -->
 
 {% extends 'product_template.html' %}
 {% load static %}
 {% load humanize %}
-
-
-
+{% load l10n %}
 
 
 {% block meta1 %}
@@ -158,7 +156,7 @@
             "@type": "ListItem",
             "position": 1,
             "name": "صفحه اصلی",
-            "item": "{{ request.scheme }}://{{ request.get_host }}/{% if request.path|slice:'-1:' != '/' %}{% endif %}"
+            "item": "{{ request.scheme }}://{{ request.get_host }}/"
         },
         {
             "@type": "ListItem",
@@ -219,7 +217,7 @@
     --pd-table-zebra: rgba(255, 255, 255, 0.03);
 }
 
-/* لکه‌های رنگی نرم (کاملاً داخل کادر؛ بدون اسکرول افقی و بدون stacking context) */
+/* لکه‌های رنگی نرم */
 .pd-bg {
     position: absolute;
     top: 0;
@@ -254,7 +252,7 @@
 }
 
 /* =====================================================
-   چیدمان ستون‌ها (بدون کلاس‌های جدید Tailwind)
+   چیدمان ستون‌ها
    ===================================================== */
 .pd-row {
     display: flex;
@@ -353,7 +351,6 @@
     to   { opacity: 1; transform: scale(1); }
 }
 
-/* عکس با اندازه واقعی خودش (بدون کراپ و کشیدگی) */
 .pd-slide img {
     display: block;
     width: auto;
@@ -365,7 +362,6 @@
     cursor: zoom-in;
 }
 
-/* قاب ویدیو */
 .pd-video-frame {
     width: 100%;
     aspect-ratio: 16 / 9;
@@ -382,7 +378,6 @@
     border: 0;
 }
 
-/* فلش‌ها */
 .pd-arrow {
     position: absolute;
     top: 50%;
@@ -418,7 +413,6 @@
     height: 18px;
 }
 
-/* شمارنده */
 .pd-counter {
     position: absolute;
     bottom: 12px;
@@ -434,7 +428,6 @@
     border: 1px solid var(--pd-glass-border);
 }
 
-/* تامبنیل‌ها */
 .pd-thumbs {
     display: flex;
     gap: 10px;
@@ -592,65 +585,228 @@
 .pd-trust svg { color: var(--pd-teal); }
 
 /* =====================================================
-   باکس خرید (فقط ظاهر، بدون تغییر منطق)
+   باکس خرید (نسخه جدید و خلوت)
+   یک الگو برای هر سه نوع فروش:
+   قیمت → (نوع فروش) → انتخاب تعداد → مجموع → دکمه
    ===================================================== */
-.pd-buy .bg-blue-50,
-.pd-buy .bg-blue-100,
-.pd-buy .bg-amber-50,
-.pd-buy .bg-amber-100,
-.pd-buy .bg-gradient-to-r {
-    background: var(--pd-teal-soft) !important;
-    border-color: var(--pd-teal-line) !important;
-    border-radius: 16px !important;
+.bx {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    color: var(--pd-ink);
 }
 
-.pd-buy .border-blue-200,
-.pd-buy .border-amber-200,
-.pd-buy .border-blue-300 {
-    border-color: var(--pd-teal-line) !important;
+.bx-price-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
 }
 
-.pd-buy .text-blue-600,
-.pd-buy .text-blue-700,
-.pd-buy .text-amber-600,
-.pd-buy .text-amber-700 {
-    color: var(--pd-teal-dark) !important;
+.bx-label {
+    font-size: 13px;
+    color: var(--pd-muted);
 }
 
-.pd-buy .bg-blue-300,
-.pd-buy .bg-amber-300,
-.pd-buy .bg-blue-200 {
-    background: var(--pd-teal-line) !important;
+.bx-price-row {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 6px 10px;
 }
 
-.pd-buy .bg-white {
-    background: var(--pd-glass-strong) !important;
-    border-radius: 14px !important;
+.bx-price {
+    font-size: 28px;
+    font-weight: 700;
+    line-height: 1.4;
+    color: var(--pd-ink);
 }
 
-.pd-buy .sale-type-btn {
-    border-radius: 14px !important;
-    background: var(--pd-glass-strong);
+.bx-price.has-discount { color: #e11d48; }
+
+.bx-unit {
+    font-size: 13px;
+    color: var(--pd-muted);
+}
+
+.bx-old {
+    font-size: 14px;
+    color: #94a3b8;
+    text-decoration: line-through;
+}
+
+.bx-badge {
+    align-self: center;
+    background: #f43f5e;
+    color: #fff;
+    font-size: 11px;
+    line-height: 1.6;
+    padding: 1px 9px;
+    border-radius: 999px;
+}
+
+.bx-note {
+    font-size: 13px;
+    color: var(--pd-muted);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.bx-note svg { width: 16px; height: 16px; flex: 0 0 auto; color: var(--pd-teal); }
+
+/* انتخاب نوع فروش (فقط وقتی چند قیمت داریم) */
+.bx-types {
+    display: flex;
+    gap: 6px;
+    padding: 4px;
+    border-radius: 16px;
+    background: var(--pd-teal-soft);
+}
+
+.bx-types .sale-type-btn {
+    flex: 1 1 0%;
+    min-width: 0;
+    padding: 8px 10px;
+    font-size: 13px;
+    line-height: 1.7;
+    text-align: center;
+    border: 1px solid transparent;
+    border-radius: 12px !important;
+    background: transparent;
+    color: var(--pd-muted);
+    cursor: pointer;
     transition: all 0.25s ease;
 }
 
-.pd-buy .sale-type-btn.bg-blue-500 {
+.bx-types .sale-type-btn.bg-blue-500 {
     background: var(--pd-teal) !important;
     border-color: var(--pd-teal) !important;
-    box-shadow: 0 8px 18px rgba(34, 173, 189, 0.3);
+    color: #fff !important;
+    box-shadow: 0 6px 14px rgba(34, 173, 189, 0.3);
 }
 
-.pd-buy .sale-type-btn .text-yellow-600 { color: #fde68a !important; }
-
-.pd-buy .text-green-600.cursor-pointer,
-.pd-buy .text-red-500.cursor-pointer {
-    padding: 4px;
-    border-radius: 10px;
-    transition: background 0.2s ease;
+.bx-types .sale-type-btn small {
+    display: block;
+    font-size: 11px;
+    opacity: 0.85;
 }
 
-.pd-buy .text-green-600.cursor-pointer:hover { background: rgba(34, 197, 94, 0.12); }
-.pd-buy .text-red-500.cursor-pointer:hover { background: rgba(239, 68, 68, 0.12); }
+/* انتخاب‌گر تعداد */
+.bx-stepper {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 6px;
+    border-radius: 18px;
+    background: var(--pd-glass-strong);
+    border: 1px solid var(--pd-teal-line);
+}
+
+.bx-step-btn {
+    flex: 0 0 auto;
+    width: 44px;
+    height: 44px;
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 0;
+    cursor: pointer;
+    background: var(--pd-teal-soft);
+    color: var(--pd-teal-dark);
+    transition: background 0.2s ease, color 0.2s ease;
+}
+
+.bx-step-btn:hover { background: var(--pd-teal); color: #fff; }
+.bx-step-btn svg { width: 22px; height: 22px; }
+
+.bx-qty {
+    flex: 1 1 auto;
+    min-width: 0;
+    text-align: center;
+}
+
+.bx-qty-main {
+    display: flex;
+    align-items: baseline;
+    justify-content: center;
+    gap: 6px;
+}
+
+.bx-qty input {
+    width: 64px;
+    padding: 0;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    text-align: center;
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--pd-ink);
+    box-shadow: none;
+    -moz-appearance: textfield;
+}
+
+.bx-qty input:focus { box-shadow: none; }
+
+.bx-qty-unit {
+    font-size: 14px;
+    color: var(--pd-ink);
+}
+
+.bx-qty-sub {
+    min-height: 20px;
+    font-size: 12px;
+    line-height: 1.7;
+    color: var(--pd-muted);
+}
+
+/* مجموع */
+.bx-total {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 12px 4px 0;
+    border-top: 1px dashed var(--pd-teal-line);
+}
+
+.bx-total-label {
+    font-size: 14px;
+    color: var(--pd-muted);
+}
+
+.bx-total-value {
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--pd-ink);
+}
+
+.bx-total-value small {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--pd-muted);
+    margin-inline-start: 4px;
+}
+
+/* هشدار کمبود موجودی (فقط وقتی موجودی کم است) */
+.bx-low {
+    font-size: 12.5px;
+    color: #b45309;
+    background: rgba(245, 158, 11, 0.12);
+    border-radius: 12px;
+    padding: 6px 12px;
+    text-align: center;
+}
+
+.dark .bx-low { color: #fbbf24; }
+
+.bx-empty {
+    font-size: 13px;
+    color: var(--pd-muted);
+    text-align: center;
+}
 
 /* =====================================================
    دکمه‌ها
@@ -712,8 +868,6 @@
 
 /* =====================================================
    نوار ثابت پایین برای موبایل
-   (تمام‌عرض و چسبیده به پایین، دقیقاً مثل نسخه اصلی؛
-    تا ناوبری موبایل پایه را کاملاً بپوشاند)
    ===================================================== */
 .mobile-fixed-bottom-bar {
     position: fixed;
@@ -745,7 +899,6 @@
         gap: 12px;
     }
 
-    /* جلوگیری از همپوشانی محتوا */
     main.container {
         padding-bottom: 100px;
     }
@@ -765,15 +918,13 @@
     }
 }
 
-/* بهبود ظاهر input number */
 input[type="number"]::-webkit-inner-spin-button,
 input[type="number"]::-webkit-outer-spin-button {
     -webkit-appearance: none;
     margin: 0;
 }
 
-/* transition برای تغییرات قیمت */
-#total-price, #carton-count, #current-price {
+#total-price, #current-price {
     transition: all 0.3s ease;
 }
 
@@ -803,11 +954,8 @@ input[type="number"]::-webkit-outer-spin-button {
     opacity: 1;
 }
 
-/* دکمه خانه */
 .home-btn {
-
     color: white;
-
     border-radius: 14px;
     padding: 12px 14px;
     display: flex;
@@ -823,7 +971,7 @@ input[type="number"]::-webkit-outer-spin-button {
     box-shadow: 0 8px 16px rgba(34, 173, 189, 0.32);
 }
 
-/* قیمت در نوار موبایل */
+/* قیمت در نوار موبایل: فقط مجموع (و قیمت خط‌خورده اگر تخفیف دارد) */
 .mobile-price-display {
     flex: 1;
     display: flex;
@@ -840,17 +988,12 @@ input[type="number"]::-webkit-outer-spin-button {
 .mobile-final-price {
     font-size: 17px;
     font-weight: 700;
-    color: #e11d48;
+    color: #0f172a;
 }
 
-.mobile-discount-badge {
-    background: #f43f5e;
-    color: white;
-    font-size: 10px;
-    padding: 2px 8px;
-    border-radius: 10px;
-    margin-top: 2px;
-}
+.dark .mobile-final-price { color: #e2e8f0; }
+
+.mobile-price-display.has-discount .mobile-final-price { color: #e11d48; }
 
 .mobile-add-to-cart-btn {
     background: linear-gradient(135deg, #2bbccd 0%, #1a95a4 100%);
@@ -869,6 +1012,13 @@ input[type="number"]::-webkit-outer-spin-button {
 
 .mobile-add-to-cart-btn:hover {
     transform: translateY(-2px);
+}
+
+.mobile-add-to-cart-btn.is-disabled {
+    background: linear-gradient(135deg, #9ca3af 0%, #6b7280 100%);
+    box-shadow: none;
+    pointer-events: none;
+    opacity: 0.75;
 }
 
 .mobile-call-btn {
@@ -927,7 +1077,6 @@ input[type="number"]::-webkit-outer-spin-button {
     background: var(--pd-teal-dark) !important;
 }
 
-/* جلوگیری از بیرون‌زدن محتوای تب‌ها (برای اسکرول افقی جدول‌ها) */
 .pd-tabs .tab-content {
     min-width: 0;
     max-width: 100%;
@@ -950,7 +1099,6 @@ input[type="number"]::-webkit-outer-spin-button {
     text-justify: inter-word;
 }
 
-/* تصاویر داخل معرفی محصول */
 .product-description-content img {
     display: block !important;
     width: auto !important;
@@ -964,7 +1112,6 @@ input[type="number"]::-webkit-outer-spin-button {
     border-radius: 16px;
 }
 
-/* قاب تصاویر CKEditor */
 .product-description-content figure {
     display: block;
     width: 100%;
@@ -979,14 +1126,12 @@ input[type="number"]::-webkit-outer-spin-button {
     margin: 0 auto !important;
 }
 
-/* پاراگراف‌ها */
 .product-description-content p {
     max-width: 100%;
     line-height: 2;
     overflow-wrap: anywhere;
 }
 
-/* تیترهای داخل معرفی */
 .product-description-content h1,
 .product-description-content h2,
 .product-description-content h3,
@@ -1000,9 +1145,6 @@ input[type="number"]::-webkit-outer-spin-button {
 
 /* =====================================================
    جدول‌های داخل معرفی محصول
-   - خط‌های جدول (Tailwind preflight همه بوردرها را صفر می‌کند)
-   - اسکرول افقی داخل قاب مخصوص (برای موبایل)
-   قاب .pd-table-wrap توسط جاوااسکریپت دور هر <table> ساخته می‌شود
    ===================================================== */
 .product-description-content figure.table {
     display: block !important;
@@ -1072,7 +1214,6 @@ input[type="number"]::-webkit-outer-spin-button {
     line-height: 1.9;
 }
 
-/* حذف خط‌های دوبل در لبه‌های بیرونی (قاب بیرونی خودش خط دارد) */
 .product-description-content table > :first-child > tr:first-child > th,
 .product-description-content table > :first-child > tr:first-child > td {
     border-top: 0 !important;
@@ -1091,7 +1232,6 @@ input[type="number"]::-webkit-outer-spin-button {
     border-inline-end: 0 !important;
 }
 
-/* سرستون‌ها */
 .product-description-content table th,
 .product-description-content table thead td {
     background: var(--pd-table-head);
@@ -1099,12 +1239,10 @@ input[type="number"]::-webkit-outer-spin-button {
     font-weight: 700;
 }
 
-/* ردیف‌های یک‌درمیان */
 .product-description-content table tbody tr:nth-child(even) > td {
     background-color: var(--pd-table-zebra);
 }
 
-/* محتوای داخل سلول‌ها */
 .product-description-content table p {
     margin: 0 !important;
     text-align: inherit !important;
@@ -1120,7 +1258,6 @@ input[type="number"]::-webkit-outer-spin-button {
     border-radius: 10px;
 }
 
-/* راهنمای اسکرول (فقط موبایل و فقط وقتی جدول بزرگ‌تر از صفحه است) */
 .pd-table-hint {
     display: none;
     align-items: center;
@@ -1135,7 +1272,6 @@ input[type="number"]::-webkit-outer-spin-button {
 
 .pd-table-hint[hidden] { display: none !important; }
 
-/* جدول‌های چندستونه روی موبایل فشرده نشوند؛ به‌جای آن اسکرول افقی شوند */
 @media (max-width: 768px) {
     .pd-table-hint:not([hidden]) { display: flex; }
 
@@ -1168,7 +1304,6 @@ input[type="number"]::-webkit-outer-spin-button {
     border-radius: 16px;
 }
 
-/* موبایل */
 @media (max-width: 768px) {
     .product-description-content {
         font-size: 14px;
@@ -1190,7 +1325,6 @@ input[type="number"]::-webkit-outer-spin-button {
     }
 }
 
-/* دسکتاپ */
 @media (min-width: 769px) {
     .product-description-content img {
         max-width: 80% !important;
@@ -1204,27 +1338,28 @@ input[type="number"]::-webkit-outer-spin-button {
 }
 </style>
 
-<!-- نوار ثابت پایین برای موبایل (بیرون از main تا z-index آن مثل قبل عمل کند) -->
+<!-- نوار ثابت پایین برای موبایل -->
 <div class="mobile-fixed-bottom-bar">
-    <!-- دکمه خانه -->
-    <a  href="{% url 'main:index' %}" class="home-btn">
+    <a href="{% url 'main:index' %}" class="home-btn">
         <svg class="w-5 h-5 -rotate-90">
             <use href="#chevron" />
         </svg>
     </a>
 
-    <!-- نمایش قیمت -->
-    <div class="mobile-price-display">
+    {% if default_sale_type and not is_call %}
+    <!-- قیمت (بعد از لود، با مجموع خرید جایگزین می‌شود) -->
+    <div class="mobile-price-display {% if discount_percent > 0 and default_sale_type.final_price > 0 %}has-discount{% endif %}">
         {% if discount_percent > 0 and default_sale_type.final_price > 0 %}
             <div class="mobile-original-price">{{ default_sale_type.price|intcomma }} تومان</div>
             <div class="mobile-final-price">{{ default_sale_type.final_price|intcomma }} تومان</div>
-            <div class="mobile-discount-badge">{{ discount_percent }}% تخفیف</div>
         {% else %}
             <div class="mobile-final-price">{{ default_sale_type.price|intcomma }} تومان</div>
         {% endif %}
     </div>
+    {% else %}
+    <div class="mobile-price-display"></div>
+    {% endif %}
 
-    <!-- دکمه‌های عملیات -->
     {% if is_call and emergency_phone %}
         <a href="tel:{{ emergency_phone.phone_number }}" class="mobile-call-btn">
             <svg class="w-5 h-5">
@@ -1232,8 +1367,10 @@ input[type="number"]::-webkit-outer-spin-button {
             </svg>
             تماس
         </a>
+    {% elif product.stock <= 0 %}
+        <span class="mobile-add-to-cart-btn is-disabled">ناموجود</span>
     {% else %}
-        <a href='#arv22' class="mobile-add-to-cart-btn">
+        <a href="#arv22" class="mobile-add-to-cart-btn">
             <svg class="w-5 h-5">
                 <use href="#shopping-bag"></use>
             </svg>
@@ -1295,7 +1432,6 @@ input[type="number"]::-webkit-outer-spin-button {
 
                         <div class="pd-stage">
                             {% if has_video %}
-                            <!-- اسلاید ویدیو (همیشه اول) -->
                             <div class="pd-slide pd-slide-video is-active">
                                 <div class="pd-video-frame">
                                     <iframe
@@ -1322,7 +1458,6 @@ input[type="number"]::-webkit-outer-spin-button {
                                 </div>
                             {% endif %}
 
-                            <!-- فلش‌ها -->
                             <button type="button" class="pd-arrow pd-arrow-prev" aria-label="قبلی">
                                 <svg fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="m9 5 7 7-7 7"/></svg>
                             </button>
@@ -1333,7 +1468,6 @@ input[type="number"]::-webkit-outer-spin-button {
                             <span class="pd-counter"></span>
                         </div>
 
-                        <!-- تامبنیل‌ها -->
                         <div class="pd-thumbs">
                             {% if has_video %}
                             <button type="button" class="pd-thumb pd-thumb-video is-active" aria-label="ویدیو معرفی">
@@ -1441,10 +1575,9 @@ input[type="number"]::-webkit-outer-spin-button {
                             {% endfor %}
                         </div>
                     </div>
-                    {% endif %}
 
-                    {% if product_features %}
-                    <div class="w-full flex flex-col gap-y-4">
+                    <!-- انتخاب سایز (اگر محصول ویژگی «سایز» نداشته باشد، با جاوااسکریپت حذف می‌شود) -->
+                    <div class="w-full flex flex-col gap-y-4" id="size-section">
                         <span class="font-DanaDemiBold text-base dark:text-gray-200">
                             انتخاب سایز
                         </span>
@@ -1472,71 +1605,36 @@ input[type="number"]::-webkit-outer-spin-button {
 
                     <script>
                     document.addEventListener('DOMContentLoaded', function() {
+                        const sizeSection = document.getElementById('size-section');
                         const sizeOptions = document.querySelectorAll('.size-option');
                         const selectedSizeInput = document.getElementById('selected-size');
-                        let selectedSizeId = null;
 
-                        sizeOptions.forEach((option, index) => {
-                            if (index === 0) {
-                                option.querySelector('div').classList.add(
-                                    'border-green-500',
-                                    'bg-green-50',
-                                    'text-green-600',
-                                    'dark:bg-green-900/20',
-                                    'dark:text-green-300',
-                                    'dark:border-green-400'
-                                );
-                                selectedSizeId = option.dataset.sizeId;
-                                selectedSizeInput.value = selectedSizeId;
-                            }
+                        // محصول بدون سایز: کل بخش را حذف کن
+                        if (!sizeOptions.length) {
+                            if (sizeSection) sizeSection.remove();
+                            return;
+                        }
 
-                            option.addEventListener('click', function() {
-                                const sizeId = this.dataset.sizeId;
-                                const sizeValue = this.dataset.sizeValue;
+                        const ON  = ['border-green-500', 'bg-green-50', 'text-green-600', 'dark:bg-green-900/20', 'dark:text-green-300', 'dark:border-green-400'];
+                        const OFF = ['border-gray-200', 'dark:border-gray-700', 'bg-white', 'dark:bg-gray-800', 'text-slate-700', 'dark:text-slate-300'];
 
-                                sizeOptions.forEach(opt => {
-                                    opt.querySelector('div').classList.remove(
-                                        'border-green-500',
-                                        'bg-green-50',
-                                        'text-green-600',
-                                        'peer-checked:ring-1',
-                                        'peer-checked:ring-green-300',
-                                        'dark:bg-green-900/20',
-                                        'dark:text-green-300',
-                                        'dark:border-green-400',
-                                        'dark:peer-checked:ring-green-800'
-                                    );
-                                    opt.querySelector('div').classList.add(
-                                        'border-gray-200',
-                                        'dark:border-gray-700',
-                                        'bg-white',
-                                        'dark:bg-gray-800',
-                                        'text-slate-700',
-                                        'dark:text-slate-300'
-                                    );
-                                });
-
-                                this.querySelector('div').classList.add(
-                                    'border-green-500',
-                                    'bg-green-50',
-                                    'text-green-600',
-                                    'dark:bg-green-900/20',
-                                    'dark:text-green-300',
-                                    'dark:border-green-400'
-                                );
-                                this.querySelector('div').classList.remove(
-                                    'border-gray-200',
-                                    'dark:border-gray-700',
-                                    'bg-white',
-                                    'dark:bg-gray-800',
-                                    'text-slate-700',
-                                    'dark:text-slate-300'
-                                );
-
-                                selectedSizeId = sizeId;
-                                selectedSizeInput.value = selectedSizeId;
+                        function select(option) {
+                            sizeOptions.forEach(opt => {
+                                const box = opt.querySelector('div');
+                                box.classList.remove(...ON);
+                                box.classList.add(...OFF);
                             });
+                            const box = option.querySelector('div');
+                            box.classList.remove(...OFF);
+                            box.classList.add(...ON);
+                            selectedSizeInput.value = option.dataset.sizeId;
+                        }
+
+                        sizeOptions.forEach(option => {
+                            option.addEventListener('click', () => select(option));
                         });
+
+                        select(sizeOptions[0]);
                     });
                     </script>
                     {% endif %}
@@ -1565,299 +1663,145 @@ input[type="number"]::-webkit-outer-spin-button {
             </div>
         </div>
 
-        <!-- PRICE & ADD TO CART BOX -->
-       <div id='arv22' class="pd-buy w-full lg:w-1/4 lg:sticky top-5 flex flex-col gap-y-6">
-    {% if default_sale_type %}
-    <!-- PRICE - فقط وقتی is_call نیست نمایش بده -->
-    <div class="space-y-2">
-        {% if discount_percent and not is_call %}
-        <span class="inline-block px-2 py-1 rounded-lg bg-red-50 text-red-600 text-xs font-DanaDemiBold">
-            {{ discount_percent }}% تخفیف
-        </span>
-        {% endif %}
+        <!-- =====================================================
+             PRICE & ADD TO CART BOX  (نسخه خلوت)
+             قیمت هر عدد → (نوع فروش) → تعداد → مجموع → دکمه
+             ===================================================== -->
+        <div id="arv22" class="pd-buy w-full lg:w-1/4 lg:sticky top-5">
+        {% if default_sale_type %}
+        <div class="bx">
 
-        {% if not is_call %}
-        <div class="flex items-baseline gap-x-1">
-            {% if discount_percent > 0 and default_sale_type.final_price > 0 %}
-            <div class="flex flex-col items-end">
-                <p class="text-lg text-gray-500 line-through">{{ default_sale_type.price|intcomma }}</p>
-                <p class="text-2xl font-DanaDemiBold text-red-600" id="current-price">{{ default_sale_type.final_price|intcomma }}</p>
-            </div>
+            {% if is_call %}
+                <!-- محصول تماسی: فقط دکمه تماس -->
+                <a href="tel:{{ emergency_phone.phone_number|default:'' }}" class="call-btn {% if not emergency_phone %}bg-gray-400 cursor-not-allowed{% endif %}">
+                    <span class="font-DanaDemiBold">تماس بگیرید</span>
+                    <svg class="w-5 h-5"><use href="#phone"></use></svg>
+                </a>
+                {% if not emergency_phone %}
+                    <small class="text-red-500 text-center">شماره تماس ثبت نشده است</small>
+                {% endif %}
+
             {% else %}
-            <p class="text-2xl font-DanaDemiBold text-blue-600" id="current-price">{{ default_sale_type.price|intcomma }}</p>
+
+                {# تعداد در هر بسته: برای نوع ۱ از member_carton و برای نوع ۲ و ۳ از memberCarton #}
+                {% if default_sale_type.typeSale == 1 %}
+                    {% firstof member_carton 0 as per_carton %}
+                {% else %}
+                    {% firstof default_sale_type.memberCarton 0 as per_carton %}
+                {% endif %}
+
+                {# محدوده تعداد #}
+                {% if default_sale_type.typeSale == 2 %}
+                    {% firstof 1 as q_min %}{% firstof max_cartons 1 as q_max %}{% firstof 1 as q_step %}
+                {% elif default_sale_type.typeSale == 3 %}
+                    {% firstof default_sale_type.limitedSale 1 as q_min %}{% firstof product.stock 1 as q_max %}{% firstof default_sale_type.limitedSale 1 as q_step %}
+                {% else %}
+                    {% firstof 1 as q_min %}{% firstof product.stock 1 as q_max %}{% firstof 1 as q_step %}
+                {% endif %}
+
+                <!-- ۱) قیمت (فقط یک بار) -->
+                <div class="bx-price-wrap">
+                    <span class="bx-label">قیمت هر عدد</span>
+                    <div class="bx-price-row">
+                        {% if discount_percent > 0 and default_sale_type.final_price > 0 %}
+                            <span class="bx-price has-discount" id="current-price">{{ default_sale_type.final_price|intcomma }}</span>
+                            <span class="bx-unit">تومان</span>
+                            <span class="bx-old">{{ default_sale_type.price|intcomma }}</span>
+                            <span class="bx-badge">{{ discount_percent }}٪ تخفیف</span>
+                        {% else %}
+                            <span class="bx-price" id="current-price">{{ default_sale_type.final_price|default:default_sale_type.price|intcomma }}</span>
+                            <span class="bx-unit">تومان</span>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- ۲) انتخاب نوع فروش (فقط وقتی بیش از یک قیمت داریم) -->
+                {% if has_multiple_prices %}
+                <div class="bx-types">
+                    {% for sale in sale_types %}
+                    <button type="button"
+                            data-sale-id="{{ sale.id }}"
+                            data-sale-type="{{ sale.typeSale }}"
+                            data-price="{{ sale.final_price|default:sale.price|unlocalize }}"
+                            data-base-price="{{ sale.price|unlocalize }}"
+                            data-member-carton="{{ sale.memberCarton|default:1|unlocalize }}"
+                            data-limited-sale="{{ sale.limitedSale|default:0|unlocalize }}"
+                            class="sale-type-btn {% if sale.typeSale == default_sale_type.typeSale %}bg-blue-500 text-white border-blue-500{% endif %}">
+                        {{ sale.get_typeSale_display }}
+                    </button>
+                    {% endfor %}
+                </div>
+                {% endif %}
+
+                {% if product.stock > 0 %}
+
+                    <!-- ۳) توضیح یک‌خطی: هر بسته چند عدد است -->
+                    {% if per_carton > 1 %}
+                    <div class="bx-note">
+                        <svg><use href="#info"></use></svg>
+                        <span>هر {{ product_type_title.title|default:"بسته" }} شامل {{ per_carton }} عدد می‌باشد</span>
+                    </div>
+                    {% endif %}
+
+                    <!-- ۴) انتخاب تعداد (تنها کنترل اصلی) -->
+                    <div class="bx-stepper">
+                        <button type="button" class="bx-step-btn" aria-label="افزایش" onclick="changeQty('increment')">
+                            <svg><use href="#plus"></use></svg>
+                        </button>
+
+                        <div class="bx-qty">
+                            <div class="bx-qty-main">
+                                <input type="number" name="quantity" id="quantity"
+                                       min="{{ q_min|unlocalize }}"
+                                       max="{{ q_max|unlocalize }}"
+                                       step="{{ q_step|unlocalize }}"
+                                       value="{{ q_min|unlocalize }}"
+                                       data-per-carton="{{ per_carton|default:1|unlocalize }}"
+                                       onchange="validateQty(this)">
+                                <span class="bx-qty-unit">{% if default_sale_type.typeSale == 2 %}{{ product_type_title.title|default:"بسته" }}{% else %}عدد{% endif %}</span>
+                            </div>
+                            <div class="bx-qty-sub" id="qty-sub"></div>
+                        </div>
+
+                        <button type="button" class="bx-step-btn" aria-label="کاهش" onclick="changeQty('decrement')">
+                            <svg><use href="#minus"></use></svg>
+                        </button>
+                    </div>
+
+                    <!-- فقط وقتی موجودی کم است -->
+                    {% if product.stock <= 10 %}
+                    <div class="bx-low">فقط {{ product.stock }} عدد در انبار باقی مانده است</div>
+                    {% endif %}
+
+                    <!-- ۵) مجموع (یک عدد بزرگ برای هر سه نوع فروش) -->
+                    <div class="bx-total">
+                        <span class="bx-total-label">مجموع</span>
+                        <div class="bx-total-value">
+                            <span id="total-price" data-unit-price="{{ default_sale_type.final_price|default:default_sale_type.price|default:0|unlocalize }}">0</span><small>تومان</small>
+                        </div>
+                    </div>
+                {% endif %}
+
+                <!-- ۶) دکمه اصلی -->
+                <div id="arv-btn">
+                    <button class="add-to-cart-btn add-to-cart-desktop"
+                            data-product-id="{{ product.id }}"
+                            data-quantity="1"
+                            data-detail=""
+                            {% if product.stock <= 0 %}disabled{% endif %}>
+                        <span class="add-to-cart-text">
+                            {% if product.stock <= 0 %}ناموجود{% else %}افزودن به سبد خرید{% endif %}
+                        </span>
+                        <svg class="w-5 h-5"><use href="#shopping-bag"></use></svg>
+                    </button>
+                </div>
+
             {% endif %}
-            <span>تومان</span>
         </div>
+        {% else %}
+            <div class="bx-empty">قیمت این محصول هنوز ثبت نشده است.</div>
         {% endif %}
-
-        {% if default_sale_type.typeSale == 2 %}
-
-        {% endif %}
-    </div>
-
-    <!-- MULTIPLE PRICES - فقط وقتی is_call نیست -->
-    {% if has_multiple_prices and not is_call %}
-    <div class="mb-4">
-        <label class="block text-sm font-medium mb-2">نوع فروش:</label>
-        <div class="flex flex-wrap gap-2">
-            {% for sale in sale_types %}
-            <button data-sale-id="{{ sale.id }}"
-                    data-sale-type="{{ sale.typeSale }}"
-                    data-price="{{ sale.final_price|default:sale.price }}"
-                    data-base-price="{{ sale.price }}"
-                    data-member-carton="{{ sale.memberCarton|default:1 }}"
-                    data-limited-sale="{{ sale.limitedSale|default:0 }}"
-                    class="sale-type-btn px-3 py-2 rounded-lg border {% if sale.typeSale == default_sale_type.typeSale %}bg-blue-500 text-white border-blue-500{% else %}border-gray-300{% endif %}">
-                {{ sale.get_typeSale_display }}
-                {% if sale.typeSale == 2 and sale.memberCarton %}
-                ({{ sale.memberCarton }} عددی)
-                {% endif %}
-                {% if sale.limitedSale %}
-                (حداقل {{ sale.limitedSale }} عدد)
-                {% endif %}
-                {% if discount_percent > 0 and sale.final_price > 0 %}
-                <span class="text-xs block text-yellow-600">{{ sale.final_price|intcomma }} تومان</span>
-                {% else %}
-                <span class="text-xs block text-gray-600">{{ sale.price|intcomma }} تومان</span>
-                {% endif %}
-            </button>
-            {% endfor %}
         </div>
-    </div>
-    {% endif %}
-
-    <!-- بخش خرید - فقط وقتی is_call نیست نمایش بده -->
-    {% if not is_call %}
-    <div class="w-full flex flex-col gap-2">
-        <!-- SINGLE SALE TYPE (typeSale = 1) -->
-         {% if default_sale_type.typeSale == 1 %}
-        <div class="flex items-center justify-between gap-x-1 rounded-lg border border-gray-200 dark:border-white/20 py-2 px-3">
-            <svg class="w-6 h-6 text-green-600 cursor-pointer" onclick="updateSingleQuantity('increment')">
-                <use href="#plus"></use>
-            </svg>
-            <input type="number" name="quantity" id="quantity"
-                   min="1"
-                   max="{{ product_stock }}"
-                   value="1"
-                   class="custom-input mr-4 text-lg bg-transparent text-center w-20 border-none focus:ring-0"
-                   onchange="validateSingleQuantity(this)">
-            <svg class="w-6 h-6 text-red-500 cursor-pointer" onclick="updateSingleQuantity('decrement')">
-                <use href="#minus"></use>
-            </svg>
-        </div>
-
-        <!-- باکس {{ product_type_title.title|default:"بسته" }} -->
-        {% if member_carton and member_carton > 0 %}
-        <div id="single-carton-info" class="mt-2 bg-blue-50 border border-blue-200 text-blue-800 p-3 rounded-lg text-center text-sm">
-            <span id="single-item-count" class="font-bold text-red-600">1</span> عدد معادل
-            <span id="single-cartons-count" class="font-bold text-lg text-blue-700">0</span> {{ product_type_title.title|default:"بسته" }} می‌باشد
-            <div class="text-xs text-gray-500 mt-1">(هر {{ product_type_title.title|default:"بسته" }} {{ member_carton }} عدد)</div>
-        </div>
-        {% endif %}
-        {% endif %}
-
-        <!-- LIMITED SALE TYPE (typeSale = 3) -->
-        {% if default_sale_type.typeSale == 3 %}
-        <div class="bg-amber-50 border border-amber-200 rounded-lg p-4">
-            <div class="flex items-center justify-center gap-x-8 mb-4 bg-amber-100 p-3 rounded-lg">
-                <div class="text-center">
-                    <div class="text-sm text-gray-600">موجودی کل</div>
-                    <div class="text-2xl font-DanaDemiBold text-amber-700">{{ product.stock|intcomma }}</div>
-                    <div class="text-xs text-gray-500">عدد</div>
-                </div>
-                <div class="h-12 w-px bg-amber-300"></div>
-                <div class="text-center">
-                    <div class="text-sm text-gray-600">حداقل خرید</div>
-                    <div class="text-2xl font-DanaDemiBold text-blue-600">{{ default_sale_type.limitedSale }}</div>
-                    <div class="text-xs text-gray-500">عدد</div>
-                </div>
-            </div>
-
-            <!-- بخش دکمه های افزایش و کاهش و فیلد تعداد -->
-            <div class="flex items-center justify-between gap-x-1 rounded-lg border border-gray-200 py-2 px-3 mb-4 bg-white dark:bg-gray-800">
-                <svg class="w-6 h-6 text-green-600 cursor-pointer" onclick="updateLimitedQuantity('increment')">
-                    <use href="#plus"></use>
-                </svg>
-
-                <input type="number" name="quantity" id="quantity"
-                       min="{{ default_sale_type.limitedSale }}"
-                       max="{{ product.stock }}"
-                       value="{{ default_sale_type.limitedSale }}"
-                       step="{{ default_sale_type.limitedSale }}"
-                       data-per-carton="{{ default_sale_type.memberCarton }}"
-                       class="custom-input mr-4 text-lg bg-transparent text-center w-20 border-none focus:ring-0"
-                       onchange="validateLimitedQuantity(this)">
-
-                <svg class="w-6 h-6 text-red-500 cursor-pointer" onclick="updateLimitedQuantity('decrement')">
-                    <use href="#minus"></use>
-                </svg>
-            </div>
-
-            <!-- باکس داینامیک نمایش {{ product_type_title.title|default:"بسته" }} -->
-            <div id="dynamic-carton-info" class="mb-4 bg-blue-50 border border-blue-200 rounded-lg p-3 text-center hidden transition-all duration-300">
-                <div class="text-sm text-gray-700 mb-2">
-                    شما در حال سفارش <span id="dynamic-cartons-selected" class="font-DanaDemiBold text-blue-700 text-lg mx-1">1</span> {{ product_type_title.title|default:"بسته" }} هستید
-                </div>
-                <div class="flex items-center justify-center gap-4 text-xs text-gray-500 border-t border-blue-200 pt-2">
-                    <div>
-                        تعداد در {{ product_type_title.title|default:"بسته" }}: <span class="font-DanaDemiBold text-gray-700">{{ default_sale_type.memberCarton }}</span> عدد
-                    </div>
-                    <div class="w-px h-4 bg-blue-200"></div>
-                    <div>
-                        موجودی انبار: <span id="total-available-cartons" class="font-DanaDemiBold text-blue-600">0</span> {{ product_type_title.title|default:"بسته" }}
-                    </div>
-                </div>
-            </div>
-        </div>
-        {% endif %}
-
-        <!-- CARTON SALE TYPE (typeSale = 2) -->
-        {% if default_sale_type.typeSale == 2 %}
-        <div class="bg-blue-50 border border-blue-200 rounded-lg p-4">
-            <!-- Carton Calculation Display -->
-            <div class="flex items-center justify-between bg-blue-100 p-3 rounded-lg mb-4">
-                <div class="text-center">
-                    <div class="text-sm text-gray-600">تعداد {{ product_type_title.title|default:"بسته" }}</div>
-                    <div class="text-2xl font-DanaDemiBold text-blue-700" id="carton-count">1</div>
-                </div>
-                <div class="h-12 w-px bg-blue-300"></div>
-                <div class="text-center">
-                    <div class="text-sm text-gray-600">تعداد کل واحد</div>
-                    <div class="text-2xl font-DanaDemiBold text-green-600" id="total-units">{{ default_sale_type.memberCarton }}</div>
-                    <div class="text-xs text-gray-500">عدد</div>
-                </div>
-            </div>
-
-            <!-- Quantity Selector -->
-            <div class="flex items-center justify-between gap-x-1 rounded-lg border border-gray-200 py-2 px-3 mb-3 bg-white dark:bg-gray-800">
-                <svg class="w-6 h-6 increment text-green-600 cursor-pointer" onclick="updateCartonQuantity('increment')">
-                    <use href="#plus"></use>
-                </svg>
-                <div class="flex-1 text-center">
-                    <input type="number" name="quantity" id="quantity"
-                           min="1"
-                           max="{{ max_cartons }}"
-                           value="1"
-                           step="1"
-                           data-per-carton="{{ default_sale_type.memberCarton }}"
-                           data-max-cartons="{{ max_cartons }}"
-                           class="custom-input text-lg bg-transparent text-center w-20 border-none focus:ring-0"
-                           onchange="validateCartonQuantity(this)">
-                    <div class="text-sm text-gray-600 mt-1">{{ product_type_title.title|default:"بسته" }}</div>
-                </div>
-                <svg class="w-6 h-6 decrement text-red-500 cursor-pointer" onclick="updateCartonQuantity('decrement')">
-                    <use href="#minus"></use>
-                </svg>
-            </div>
-
-            <!-- Carton Info -->
-            <div class="text-sm text-blue-600 font-DanaMedium text-center bg-blue-100 py-2 px-3 rounded">
-                هر {{ product_type_title.title|default:"بسته" }} {{ default_sale_type.memberCarton }} عدد
-            </div>
-        </div>
-        {% endif %}
-    </div>
-    {% endif %}
-
-    <!-- نمایش جمع کل - فقط وقتی is_call نیست -->
-    {% if not is_call %}
-        {% if default_sale_type.typeSale == 1 %}
-        <div class="w-full flex items-center justify-between bg-blue-50 border border-blue-200 rounded-lg py-3 px-4 font-DanaMedium text-lg">
-            <p class="text-gray-700">مجموع خرید:</p>
-            <div class="flex flex-col items-end">
-                {% if discount_percent > 0 and default_sale_type.final_price > 0 %}
-                <p class="text-gray-500 line-through text-sm">{{ default_sale_type.price|intcomma }} تومان</p>
-                <p id="total-price" class="text-red-600 font-DanaDemiBold" data-unit-price="{{ default_sale_type.final_price }}">{{ default_sale_type.final_price|intcomma }} تومان</p>
-                <span class="bg-red-500 text-white text-xs px-2 py-1 rounded-full mt-1">{{ discount_percent }}% تخفیف</span>
-                {% else %}
-                <p id="total-price" class="text-blue-600" data-unit-price="{{ default_sale_type.final_price|default:default_sale_type.price }}">{{ default_sale_type.final_price|default:default_sale_type.price|intcomma }} تومان</p>
-                {% endif %}
-            </div>
-        </div>
-        {% endif %}
-
-        {% if default_sale_type.typeSale == 3 %}
-        <div class="w-full flex items-center justify-between bg-amber-50 border border-amber-200 rounded-lg py-3 px-4 font-DanaMedium text-lg">
-            <p class="text-gray-700">مجموع خرید:</p>
-            <div class="flex flex-col items-end">
-                {% if discount_percent > 0 and default_sale_type.final_price > 0 %}
-                <p class="text-gray-500 line-through text-sm">{{ default_sale_type.price|intcomma }} تومان</p>
-                <p id="total-price" class="text-red-600 font-DanaDemiBold" data-unit-price="{{ default_sale_type.final_price }}">{{ default_sale_type.final_price|intcomma }} تومان</p>
-                <span class="bg-red-500 text-white text-xs px-2 py-1 rounded-full mt-1">{{ discount_percent }}% تخفیف</span>
-                {% else %}
-                <p id="total-price" class="text-amber-600" data-unit-price="{{ default_sale_type.final_price|default:default_sale_type.price }}">{{ default_sale_type.final_price|default:default_sale_type.price|intcomma }} تومان</p>
-                {% endif %}
-            </div>
-        </div>
-        {% endif %}
-
-        {% if default_sale_type.typeSale == 2 %}
-        <div class="w-full bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-200 rounded-lg p-4">
-            <div class="flex items-center justify-between font-DanaMedium text-lg">
-                <p class="text-gray-700">مجموع خرید:</p>
-                <div class="flex flex-col items-end">
-                    {% if discount_percent > 0 and default_sale_type.final_price > 0 %}
-                    <p class="text-gray-500 line-through text-sm">{{ default_sale_type.price|intcomma }} تومان</p>
-                    <p id="total-price" class="text-red-600 font-DanaDemiBold" data-unit-price="{{ default_sale_type.final_price }}">{{ default_sale_type.final_price|intcomma }} تومان</p>
-                    <span class="bg-red-500 text-white text-xs px-2 py-1 rounded-full mt-1">{{ discount_percent }}% تخفیف</span>
-                    {% else %}
-                    <p id="total-price" class="text-blue-600 font-DanaDemiBold" data-unit-price="{{ default_sale_type.final_price|default:default_sale_type.price }}">{{ default_sale_type.final_price|default:default_sale_type.price|intcomma }} تومان</p>
-                    {% endif %}
-                </div>
-            </div>
-            <div class="text-xs text-green-600 text-center mt-2" id="savings-indicator">
-                💰 خرید {{ product_type_title.title|default:"بسته" }}‌ایی - صرفه اقتصادی بالا
-            </div>
-        </div>
-        {% endif %}
-    {% endif %}
-
-    <!-- ========== بخش دکمه اصلی ========== -->
-    {% if is_call %}
-        <!-- وقتی is_call = true هست، فقط دکمه تماس نمایش داده میشه -->
-        <a href="tel:{{ emergency_phone.phone_number|default:'' }}" class="call-btn {% if not emergency_phone %}bg-gray-400 cursor-not-allowed{% endif %}">
-            <span class="font-DanaDemiBold">تماس بگیرید</span>
-            <svg class="w-5 h-5"><use href="#phone"></use></svg>
-        </a>
-        {% if not emergency_phone %}
-            <small class="text-red-500 text-center">⚠️ شماره تماس اضطراری ثبت نشده</small>
-        {% endif %}
-    {% else %}
-        <!-- وقتی is_call = false هست، دکمه افزودن به سبد -->
-        <div id='arv-btn'>
-            <button class="add-to-cart-btn add-to-cart-desktop"
-                    data-product-id="{{ product.id }}"
-                    data-quantity="1"
-                    data-detail=""
-                    {% if product.stock <= 0 %}disabled{% endif %}>
-                <span class="add-to-cart-text">
-                    {% if product.stock <= 0 %}
-                        ناموجود
-                    {% elif default_sale_type.typeSale == 2 %}
-                        افزودن {{ product_type_title.title|default:"بسته" }} به سبد
-                    {% elif default_sale_type.typeSale == 3 %}
-                        افزودن به سبد
-                    {% else %}
-                        افزودن به سبد
-                    {% endif %}
-                </span>
-                <svg class="w-5 h-5"><use href="#shopping-bag"></use></svg>
-            </button>
-        </div>
-    {% endif %}
-
-    <div class="text-sm text-gray-400 flex xl:items-center gap-x-1">
-        <svg class="w-5 h-5"><use href="#info"></use></svg>
-        <p>{{ product.shortDescription }}</p>
-    </div>
-
-    <div class="relative overflow-hidden text-sm font-DanaDemiBold text-right">
-        <div id="slider-text" class="transition-all duration-700 ease-in-out">
-            <p>🔥 {{ product.recommendation_stats.recommend|floatformat:0 }}% پیشنهاد خرید این محصول</p>
-        </div>
-    </div>
-    {% endif %}
-</div>
     </section>
 
     <!-- محصولات مرتبط -->
@@ -2105,7 +2049,7 @@ input[type="number"]::-webkit-outer-spin-button {
 </div>
 <span class="open-sliderModal hidden" aria-hidden="true"></span>
 
-<!-- لایت‌باکس تصاویر (جدید) -->
+<!-- لایت‌باکس تصاویر -->
 <div class="pd-lightbox" id="pd-lightbox" aria-hidden="true">
     <button type="button" class="pd-lightbox-btn pd-lightbox-close" aria-label="بستن">
         <svg fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 6l12 12M18 6 6 18"/></svg>
@@ -2119,48 +2063,28 @@ input[type="number"]::-webkit-outer-spin-button {
     <img src="" alt="">
 </div>
 
+{% csrf_token %}
+
+<!-- =====================================================
+     تنظیمات سمت سرور برای جاوااسکریپت (یک‌جا، با مقدار پیش‌فرض امن)
+     ===================================================== -->
+<script>
+const PD = {
+    stock: {{ product.stock|default:0|unlocalize }},
+    typeSale: {{ default_sale_type.typeSale|default:1|unlocalize }},
+    price: {{ default_sale_type.price|default:0|unlocalize }},
+    finalPrice: {{ default_sale_type.final_price|default:0|unlocalize }},
+    discount: {{ discount_percent|default:0|unlocalize }},
+    isCall: {% if is_call %}true{% else %}false{% endif %},
+    cartonTitle: "{{ product_type_title.title|default:'بسته'|escapejs }}"
+};
+</script>
+
 <!-- JavaScript for interactions -->
 <script>
+const fmt = (n) => Number(n).toLocaleString('fa-IR');
+
 document.addEventListener('DOMContentLoaded', function() {
-    // ========================
-    // مدیریت نوار ثابت موبایل
-    // ========================
-    const mobileBar = document.querySelector('.mobile-fixed-bottom-bar');
-
-    function checkMobileBarVisibility() {
-        if (!mobileBar) return;
-        if (window.innerWidth <= 768) {
-            mobileBar.style.display = 'flex';
-            updateMobilePriceDisplay();
-        } else {
-            mobileBar.style.display = 'none';
-        }
-    }
-
-    function updateMobilePriceDisplay() {
-        const priceDisplay = document.querySelector('.mobile-price-display');
-        const discountPercent = {{ discount_percent|default:0 }};
-        const price = {{ default_sale_type.price|default:0 }};
-        const finalPrice = {{ default_sale_type.final_price|default:default_sale_type.price|default:0 }};
-
-        if (priceDisplay) {
-            if (discountPercent > 0 && finalPrice > 0) {
-                priceDisplay.innerHTML = `
-                    <div class="mobile-original-price">${price.toLocaleString()} تومان</div>
-                    <div class="mobile-final-price">${finalPrice.toLocaleString()} تومان</div>
-                    <div class="mobile-discount-badge">${discountPercent}% تخفیف</div>
-                `;
-            } else {
-                priceDisplay.innerHTML = `
-                    <div class="mobile-final-price" style="color: #3b82f6;">${price.toLocaleString()} تومان</div>
-                `;
-            }
-        }
-    }
-
-    checkMobileBarVisibility();
-    window.addEventListener('resize', checkMobileBarVisibility);
-
     // ========================
     // گالری ترکیبی (ویدیو + عکس) و لایت‌باکس
     // ========================
@@ -2209,7 +2133,6 @@ document.addEventListener('DOMContentLoaded', function() {
                 if (counter) counter.textContent = (index + 1).toLocaleString('fa-IR') + ' / ' + slides.length.toLocaleString('fa-IR');
             }
 
-            // مقداردهی اولیه (بارگذاری ویدیو اگر اسلاید اول ویدیوست)
             showSlide(current, false);
 
             if (slides.length < 2) {
@@ -2284,8 +2207,7 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     // ========================
-    // جدول‌های معرفی محصول:
-    // دور هر جدول یک قاب اسکرول افقی می‌سازیم (مناسب موبایل)
+    // جدول‌های معرفی محصول: قاب اسکرول افقی (مناسب موبایل)
     // ========================
     let pdCheckTables = function() {};
     try {
@@ -2296,7 +2218,6 @@ document.addEventListener('DOMContentLoaded', function() {
             descBox.querySelectorAll('table').forEach(function(table) {
                 if (table.closest('.pd-table-wrap')) return;
 
-                // حذف عرض/ارتفاع ثابتی که ادیتور روی خود جدول گذاشته
                 table.removeAttribute('width');
                 table.removeAttribute('height');
                 table.removeAttribute('border');
@@ -2306,14 +2227,12 @@ document.addEventListener('DOMContentLoaded', function() {
                 table.parentNode.insertBefore(wrap, table);
                 wrap.appendChild(table);
 
-                // جدول با 3 ستون یا بیشتر روی موبایل فشرده نشود
                 let maxCols = 0;
                 table.querySelectorAll('tr').forEach(function(tr) {
                     maxCols = Math.max(maxCols, tr.children.length);
                 });
                 if (maxCols > 2) wrap.classList.add('is-wide');
 
-                // راهنمای اسکرول (فقط وقتی لازم است نشان داده می‌شود)
                 const hint = document.createElement('div');
                 hint.className = 'pd-table-hint';
                 hint.hidden = true;
@@ -2362,7 +2281,6 @@ document.addEventListener('DOMContentLoaded', function() {
             tabContents.forEach(content => content.classList.add('hidden'));
             document.querySelector(`.${target}`).classList.remove('hidden');
 
-            // بعد از برگشت به تب معرفی، راهنمای اسکرول جدول‌ها دوباره بررسی شود
             pdCheckTables();
         });
     });
@@ -2373,8 +2291,7 @@ document.addEventListener('DOMContentLoaded', function() {
     const moreCommentBtn = document.querySelector('.more-comment-btn');
     if (moreCommentBtn) {
         moreCommentBtn.addEventListener('click', function() {
-            const hiddenComments = document.querySelectorAll('.hidden-comment-item');
-            hiddenComments.forEach(comment => {
+            document.querySelectorAll('.hidden-comment-item').forEach(comment => {
                 comment.classList.remove('hidden');
             });
             this.remove();
@@ -2459,222 +2376,151 @@ document.addEventListener('DOMContentLoaded', function() {
     });
 
     // ========================
-    // مدیریت دکمه‌های خرید
+    // دکمه افزودن به سبد
     // ========================
-    const mobileAddToCartBtn = document.querySelector('.add-to-cart-btn-mobile');
-    if (mobileAddToCartBtn) {
-        mobileAddToCartBtn.addEventListener('click', function() {
-            const productId = this.getAttribute('data-product-id');
-            const quantity = 1;
-            addToCart(productId, quantity, '');
-        });
-    }
-
-    const desktopAddToCartBtn = document.querySelector('.add-to-cart-desktop');
-    if (desktopAddToCartBtn) {
-        desktopAddToCartBtn.addEventListener('click', function() {
-            // جلوگیری از افزودن به سبد اگر موجودی صفر است
-            if ({{ product.stock }} <= 0) {
+    const addBtn = document.querySelector('.add-to-cart-desktop');
+    if (addBtn) {
+        addBtn.addEventListener('click', function() {
+            if (PD.stock <= 0) {
                 showToast('متاسفانه این محصول موجود نمی‌باشد', 'error');
                 return;
             }
 
             const productId = this.getAttribute('data-product-id');
-            const quantityElement = document.getElementById('quantity');
-            const quantity = quantityElement ? parseInt(quantityElement.value) : 1;
-            const selectedSize = document.getElementById('selected-size').value;
+            const quantityEl = document.getElementById('quantity');
+            const quantity = quantityEl ? (parseInt(quantityEl.value) || 1) : 1;
+            const sizeEl = document.getElementById('selected-size');   // ممکن است وجود نداشته باشد
+            const selectedSize = sizeEl ? sizeEl.value : '';
 
             addToCart(productId, quantity, selectedSize);
         });
     }
+
+    // ========================
+    // مقداردهی اولیه تعداد و مجموع
+    // ========================
+    const qtyInput = document.getElementById('quantity');
+    if (qtyInput) {
+        validateQty(qtyInput);
+    }
 });
 
-// توابع مدیریت مقادیر برای انواع مختلف فروش
-function updateSingleQuantity(action) {
-    // اگر موجودی صفر است، هیچ تغییری نده
-    if ({{ product.stock }} <= 0) {
+// =====================================================
+// انتخاب تعداد: یک منطق برای هر سه نوع فروش
+//   نوع ۱: تعداد بر حسب عدد
+//   نوع ۲: تعداد بر حسب بسته (کل = بسته × تعداد در بسته)
+//   نوع ۳: تعداد بر حسب عدد، با گام = حداقل خرید
+// =====================================================
+function changeQty(action) {
+    const input = document.getElementById('quantity');
+    if (!input) return;
+
+    if (PD.stock <= 0) {
         showToast('متاسفانه این محصول موجود نمی‌باشد', 'error');
         return;
     }
 
-    const input = document.getElementById('quantity');
-    let currentValue = parseInt(input.value) || 1;
-    const min = 1;
-    const max = {{ product.stock }};
+    const step = parseInt(input.step) || 1;
+    const current = parseInt(input.value) || parseInt(input.min) || 1;
+    input.value = action === 'increment' ? current + step : current - step;
 
-    if (action === 'increment') {
-        if (currentValue < max) {
-            input.value = currentValue + 1;
-        } else {
-            showToast('موجودی محصول تا این تعداد موجود می‌باشد', 'error');
-        }
-    } else if (action === 'decrement') {
-        if (currentValue > min) {
-            input.value = currentValue - 1;
-        }
-    }
-
-    validateSingleQuantity(input);
+    validateQty(input);
 }
 
-function validateSingleQuantity(input) {
-    let value = parseInt(input.value) || 1;
-    const min = 1;
-    const max = {{ product.stock }};
+function validateQty(input) {
+    const min = parseInt(input.min) || 1;
+    const step = parseInt(input.step) || 1;
+    let max = parseInt(input.max);
+    if (!max || max < min) max = min;
+
+    let value = parseInt(input.value);
+    if (isNaN(value)) value = min;
+
+    // مضرب گام بودن (برای نوع ۳)
+    if (step > 1) value = min + Math.floor((value - min) / step) * step;
 
     if (value < min) value = min;
+
     if (value > max) {
-        value = max;
-        showToast('موجودی محصول تا این تعداد موجود می‌باشد', 'error');
+        value = step > 1 ? min + Math.floor((max - min) / step) * step : max;
+        showToast(PD.typeSale === 2
+            ? 'بیش از این تعداد ' + PD.cartonTitle + ' موجود نمی‌باشد'
+            : 'موجودی محصول تا این تعداد موجود می‌باشد', 'error');
     }
 
     input.value = value;
-    updateTotalPrice(value);
+    refreshQtySummary(input, value);
 }
 
-function validateLimitedQuantity(input) {
-    let value = parseInt(input.value) || parseInt(input.min);
-    const min = parseInt(input.min);
-    const max = parseInt(input.max);
-    const step = parseInt(input.step);
-
-    // اطمینان از مضرب بودن step
-    const remainder = (value - min) % step;
-    if (remainder !== 0) {
-        value = value - remainder;
-    }
-
-    if (value < min) value = min;
-    if (value > max) {
-        value = Math.floor(max / step) * step;
-        showToast('موجودی محصول تا این تعداد موجود می‌باشد', 'error');
-    }
-
-    input.value = value;
-
-    // آپدیت و نمایش زنده تعداد {{ product_type_title.title|default:"بسته" }}
-    updateDynamicCartonDisplay(value, input);
-
-    updateTotalPrice(value);
-}
-
-// توابع مربوط به نوع {{ product_type_title.title|default:"بسته" }} (typeSale = 2)
-function updateCartonQuantity(action) {
-    // اگر موجودی صفر است، هیچ تغییری نده
-    if ({{ product.stock }} <= 0) {
-        showToast('متاسفانه این محصول موجود نمی‌باشد', 'error');
-        return;
-    }
-
-    const input = document.getElementById('quantity');
-    let currentValue = parseInt(input.value) || 1;
-    const min = parseInt(input.min) || 1;
-    const max = parseInt(input.max) || parseInt(input.dataset.maxCartons) || 999;
-
-    if (action === 'increment') {
-        if (currentValue < max) {
-            input.value = currentValue + 1;
-        } else {
-            showToast('بیش از این تعداد {{ product_type_title.title|default:"بسته" }} موجود نمی‌باشد', 'error');
-        }
-    } else if (action === 'decrement') {
-        if (currentValue > min) {
-            input.value = currentValue - 1;
-        }
-    }
-
-    validateCartonQuantity(input);
-}
-
-function validateCartonQuantity(input) {
-    let value = parseInt(input.value) || 1;
-    const min = parseInt(input.min) || 1;
-    const max = parseInt(input.max) || parseInt(input.dataset.maxCartons) || 999;
+function refreshQtySummary(input, value) {
     const perCarton = parseInt(input.dataset.perCarton) || 1;
+    const min = parseInt(input.min) || 1;
+    const units = PD.typeSale === 2 ? value * perCarton : value;
 
-    // اعمال محدودیت‌ها
-    if (value < min) value = min;
-    if (value > max) {
-        value = max;
-        showToast('بیش از این تعداد {{ product_type_title.title|default:"بسته" }} موجود نمی‌باشد', 'error');
-    }
-
-    input.value = value;
-
-    // آپدیت تعداد {{ product_type_title.title|default:"بسته" }}
-    const cartonCountElement = document.getElementById('carton-count');
-    if (cartonCountElement) {
-        cartonCountElement.textContent = value.toLocaleString();
-    }
-
-    // آپدیت تعداد کل واحدها
-    const totalUnitsElement = document.getElementById('total-units');
-    if (totalUnitsElement) {
-        const totalUnits = value * perCarton;
-        totalUnitsElement.textContent = totalUnits.toLocaleString();
-    }
-
-    // آپدیت متنِ "X {{ product_type_title.title|default:"بسته" }} × Y عدد × Z تومان"
-    const cartonDetail = document.getElementById('carton-detail');
-    if (cartonDetail) {
-        const priceElement = document.getElementById('total-price');
-        if (priceElement) {
-            const unitPrice = parseInt(priceElement.getAttribute('data-unit-price')) || 0;
-            cartonDetail.textContent = `${value} {{ product_type_title.title|default:"بسته" }} × ${perCarton} عدد × ${unitPrice.toLocaleString()} تومان`;
+    // متن کوچک زیر تعداد
+    const sub = document.getElementById('qty-sub');
+    if (sub) {
+        const parts = [];
+        if (PD.typeSale === 2) {
+            parts.push(fmt(units) + ' عدد');
+        } else {
+            if (PD.typeSale === 3) parts.push('حداقل خرید ' + fmt(min) + ' عدد');
+            if (perCarton > 1) {
+                const cartons = units / perCarton;
+                const shown = Number.isInteger(cartons) ? cartons : Math.round(cartons * 10) / 10;
+                parts.push('معادل ' + fmt(shown) + ' ' + PD.cartonTitle);
+            }
         }
+        sub.textContent = parts.join(' · ');
     }
 
-    // برای نوع {{ product_type_title.title|default:"بسته" }}، تعداد کل واحدها = تعداد {{ product_type_title.title|default:"بسته" }} × تعداد در هر {{ product_type_title.title|default:"بسته" }}
-    const totalUnits = value * perCarton;
-    updateTotalPrice(totalUnits);
+    updateTotalPrice(units);
 }
 
-function updateTotalPrice(quantity) {
-    const totalElement = document.getElementById('total-price');
-    if (!totalElement) return;
-
-    const unitPrice = parseFloat(totalElement.dataset.unitPrice || '{{ default_sale_type.final_price|default:default_sale_type.price }}');
-    const total = unitPrice * quantity;
-
-    if (totalElement) {
-        totalElement.textContent = total.toLocaleString() + ' تومان';
+function updateTotalPrice(units) {
+    const totalEl = document.getElementById('total-price');
+    if (totalEl) {
+        const unitPrice = parseFloat(totalEl.dataset.unitPrice) || 0;
+        totalEl.textContent = fmt(unitPrice * units);
     }
-
-    updateMobilePriceTotal(quantity);
+    updateMobilePriceTotal(units);
 }
 
-function updateMobilePriceTotal(quantity) {
-    const mobilePriceDisplay = document.querySelector('.mobile-price-display');
-    if (!mobilePriceDisplay) return;
+function updateMobilePriceTotal(units) {
+    const box = document.querySelector('.mobile-price-display');
+    if (!box || PD.isCall) return;
 
-    const unitPrice = {{ default_sale_type.final_price|default:default_sale_type.price }};
-    const total = unitPrice * quantity;
-    const discountPercent = {{ discount_percent|default:0 }};
+    const totalEl = document.getElementById('total-price');
+    const unitPrice = totalEl ? (parseFloat(totalEl.dataset.unitPrice) || 0) : (PD.finalPrice || PD.price);
+    const total = unitPrice * units;
+    const hasDiscount = PD.discount > 0 && PD.finalPrice > 0;
 
-    if (discountPercent > 0) {
-        const originalTotal = {{ default_sale_type.price }} * quantity;
-        mobilePriceDisplay.innerHTML = `
-            <div class="mobile-original-price">${originalTotal.toLocaleString()} تومان</div>
-            <div class="mobile-final-price">${total.toLocaleString()} تومان</div>
-            <div class="mobile-discount-badge">${discountPercent}% تخفیف</div>
-        `;
+    box.classList.toggle('has-discount', hasDiscount);
+
+    if (hasDiscount) {
+        box.innerHTML =
+            '<div class="mobile-original-price">' + fmt(PD.price * units) + ' تومان</div>' +
+            '<div class="mobile-final-price">' + fmt(total) + ' تومان</div>';
     } else {
-        mobilePriceDisplay.innerHTML = `
-            <div class="mobile-final-price" style="color: #3b82f6;">${total.toLocaleString()} تومان</div>
-        `;
+        box.innerHTML = '<div class="mobile-final-price">' + fmt(total) + ' تومان</div>';
     }
 }
 
-// تابع عمومی برای افزودن به سبد خرید
+// نام‌های قدیمی (برای سازگاری با فایل‌های دیگر مثل cart.js)
+window.updateSingleQuantity = window.updateLimitedQuantity = window.updateCartonQuantity = changeQty;
+window.validateSingleQuantity = window.validateLimitedQuantity = window.validateCartonQuantity = validateQty;
+
+// =====================================================
+// افزودن به سبد خرید
+// =====================================================
 function addToCart(productId, quantity, detail) {
-    // بررسی مجدد موجودی قبل از افزودن به سبد
-    if ({{ product.stock }} <= 0) {
+    if (PD.stock <= 0) {
         showToast('متاسفانه این محصول موجود نمی‌باشد', 'error');
         return;
     }
 
-    showToast('محصول به سبد خرید اضافه شد', 'success');
-    console.log(`افزودن به سبد: محصول ${productId}، تعداد ${quantity}، جزئیات: ${detail}`);
+    const btn = document.querySelector('.add-to-cart-desktop');
+    if (btn) btn.disabled = true;
 
     const formData = new FormData();
     formData.append('product_id', productId);
@@ -2682,7 +2528,9 @@ function addToCart(productId, quantity, detail) {
     if (detail) {
         formData.append('detail', detail);
     }
-    formData.append('csrfmiddlewaretoken', document.querySelector('[name=csrfmiddlewaretoken]').value);
+
+    const tokenEl = document.querySelector('[name=csrfmiddlewaretoken]');
+    formData.append('csrfmiddlewaretoken', tokenEl ? tokenEl.value : '{{ csrf_token }}');
 
     fetch('/cart/add/', {
         method: 'POST',
@@ -2693,16 +2541,21 @@ function addToCart(productId, quantity, detail) {
         if (data.success) {
             showToast('محصول با موفقیت به سبد خرید اضافه شد', 'success');
         } else {
-            showToast('خطا در افزودن به سبد خرید', 'error');
+            showToast(data.error || 'خطا در افزودن به سبد خرید', 'error');
         }
     })
     .catch(error => {
         console.error('Error:', error);
         showToast('خطا در ارتباط با سرور', 'error');
+    })
+    .finally(() => {
+        if (btn && PD.stock > 0) btn.disabled = false;
     });
 }
 
-// تابع نمایش toast
+// =====================================================
+// toast
+// =====================================================
 function showToast(message, type = 'info') {
     const toast = document.createElement('div');
     toast.className = `fixed top-5 right-5 z-50 px-4 py-3 rounded-lg shadow-lg transition-all duration-300 transform translate-x-full ${
@@ -2718,9 +2571,10 @@ function showToast(message, type = 'info') {
                   type === 'error' ? '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>' :
                   '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>'}
             </svg>
-            <span>${message}</span>
+            <span></span>
         </div>
     `;
+    toast.querySelector('span').textContent = message;
 
     document.body.appendChild(toast);
 
@@ -2739,104 +2593,10 @@ function showToast(message, type = 'info') {
         }, 300);
     }, 3000);
 }
-
-// فعال‌سازی اعتبارسنجی اولیه و غیرفعال کردن کنترل‌ها در صورت ناموجودی
-document.addEventListener('DOMContentLoaded', function() {
-    const quantityInput = document.getElementById('quantity');
-    const isOutOfStock = {{ product.stock }} <= 0;
-
-    if (isOutOfStock) {
-        // غیرفعال کردن تمام کنترل‌های افزایش/کاهش تعداد
-        const incrementButtons = document.querySelectorAll('[onclick*="increment"]');
-        const decrementButtons = document.querySelectorAll('[onclick*="decrement"]');
-        const quantityInputs = document.querySelectorAll('#quantity');
-
-        incrementButtons.forEach(btn => {
-            btn.style.cursor = 'not-allowed';
-            btn.style.opacity = '0.5';
-            btn.removeAttribute('onclick');
-            btn.classList.add('cursor-not-allowed');
-        });
-
-        decrementButtons.forEach(btn => {
-            btn.style.cursor = 'not-allowed';
-            btn.style.opacity = '0.5';
-            btn.removeAttribute('onclick');
-            btn.classList.add('cursor-not-allowed');
-        });
-
-        quantityInputs.forEach(input => {
-            input.disabled = true;
-            input.value = 0;
-        });
-    }
-
-    if (quantityInput) {
-        {% if default_sale_type.typeSale == 2 %}
-            validateCartonQuantity(quantityInput);
-        {% elif default_sale_type.typeSale == 3 %}
-            validateLimitedQuantity(quantityInput);
-        {% else %}
-            validateSingleQuantity(quantityInput);
-        {% endif %}
-    }
-});
-
-function updateLimitedQuantity(action) {
-    // اگر موجودی صفر است، هیچ تغییری نده
-    if ({{ product.stock }} <= 0) {
-        showToast('متاسفانه این محصول موجود نمی‌باشد', 'error');
-        return;
-    }
-
-    const input = document.getElementById('quantity');
-    let currentValue = parseInt(input.value) || 0;
-    const step = parseInt(input.step) || 1;
-
-    if (action === 'increment') {
-        input.value = currentValue + step;
-    } else if (action === 'decrement') {
-        input.value = currentValue - step;
-    }
-
-    validateLimitedQuantity(input);
-}
-
-function updateDynamicCartonDisplay(currentValue, inputElement) {
-    const infoDiv = document.getElementById('dynamic-carton-info');
-    const selectedSpan = document.getElementById('dynamic-cartons-selected');
-    const totalAvailableSpan = document.getElementById('total-available-cartons');
-
-    // گرفتن تعداد در {{ product_type_title.title|default:"بسته" }}
-    let perCarton = parseInt(inputElement.getAttribute('data-per-carton'));
-    if (isNaN(perCarton) || perCarton <= 0) {
-        perCarton = parseInt(inputElement.step) || 1;
-    }
-
-    const stock = parseInt(inputElement.getAttribute('max')) || 0;
-
-    if (infoDiv && selectedSpan) {
-        const selectedCartons = currentValue / perCarton;
-        const totalCartons = Math.floor(stock / perCarton);
-
-        // آپدیت موجودی کل {{ product_type_title.title|default:"بسته" }} ها
-        if (totalAvailableSpan) {
-            totalAvailableSpan.textContent = totalCartons.toLocaleString();
-        }
-
-        // آپدیت زنده عددی که کاربر در حال سفارش است
-        selectedSpan.textContent = Number.isInteger(selectedCartons) ?
-                                   selectedCartons.toLocaleString() :
-                                   selectedCartons.toFixed(1);
-
-        // نمایش باکس
-        infoDiv.classList.remove('hidden');
-    }
-}
 </script>
 
 <script src='{% static "js/cart.js" %}' ></script>
-{% csrf_token %}
+
 <script>
     document.addEventListener('DOMContentLoaded', function() {
         const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
@@ -2922,10 +2682,8 @@ function updateDynamicCartonDisplay(currentValue, inputElement) {
             }
         });
 
-        const favoriteBtns = document.querySelectorAll('.toggle-favorite-btn');
-        favoriteBtns.forEach(btn => {
-            const productId = btn.getAttribute('data-product-id');
-            checkFavorite(productId);
+        document.querySelectorAll('.toggle-favorite-btn').forEach(btn => {
+            checkFavorite(btn.getAttribute('data-product-id'));
         });
     });
 </script>
