@@ -1360,46 +1360,7 @@ input[type="number"]::-webkit-outer-spin-button {
 }
 </style>
 
-<!-- نوار ثابت پایین برای موبایل -->
-<div class="mobile-fixed-bottom-bar">
-    <a href="{% url 'main:index' %}" class="home-btn">
-        <svg class="w-5 h-5 -rotate-90">
-            <use href="#chevron" />
-        </svg>
-    </a>
 
-    {% if default_sale_type and not is_call %}
-    <!-- قیمت (بعد از لود، با مجموع خرید جایگزین می‌شود) -->
-    <div class="mobile-price-display {% if discount_percent > 0 and default_sale_type.final_price > 0 %}has-discount{% endif %}">
-        {% if discount_percent > 0 and default_sale_type.final_price > 0 %}
-            <div class="mobile-original-price">{{ default_sale_type.price|intcomma }} تومان</div>
-            <div class="mobile-final-price">{{ default_sale_type.final_price|intcomma }} تومان</div>
-        {% else %}
-            <div class="mobile-final-price">{{ default_sale_type.price|intcomma }} تومان</div>
-        {% endif %}
-    </div>
-    {% else %}
-    <div class="mobile-price-display"></div>
-    {% endif %}
-
-    {% if is_call and emergency_phone %}
-        <a href="tel:{{ emergency_phone.phone_number }}" class="mobile-call-btn">
-            <svg class="w-5 h-5">
-                <use href="#phone"></use>
-            </svg>
-            تماس
-        </a>
-    {% elif product.stock <= 0 %}
-        <span class="mobile-add-to-cart-btn is-disabled">ناموجود</span>
-    {% else %}
-        <a href="#arv22" class="mobile-add-to-cart-btn">
-            <svg class="w-5 h-5">
-                <use href="#shopping-bag"></use>
-            </svg>
-            خرید
-        </a>
-    {% endif %}
-</div>
 
 <main class="container pd-page">
     <!-- پس‌زمینه تزئینی -->
