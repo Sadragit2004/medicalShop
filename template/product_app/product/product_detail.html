@@ -756,11 +756,14 @@
 }
 
 .bx-qty-sub {
-    min-height: 20px;
-    font-size: 12px;
+    margin-top: -6px;
+    font-size: 12.5px;
     line-height: 1.7;
+    text-align: center;
     color: var(--pd-muted);
 }
+
+.bx-qty-sub:empty { display: none; }
 
 /* مجموع */
 .bx-total {
@@ -801,16 +804,6 @@
 }
 
 .dark .bx-low { color: #fbbf24; }
-
-.bx-min {
-    margin-top: -6px;
-    font-size: 12.5px;
-    line-height: 1.7;
-    text-align: center;
-    color: var(--pd-muted);
-}
-
-.bx-min:empty { display: none; }
 
 .bx-empty {
     font-size: 13px;
@@ -1732,13 +1725,15 @@ input[type="number"]::-webkit-outer-spin-button {
                                        onchange="validateQty(this)">
                                 <span class="bx-qty-unit">{% if default_sale_type.typeSale == 2 %}{{ product_type_title.title|default:"بسته" }}{% else %}عدد{% endif %}</span>
                             </div>
-                            <div class="bx-qty-sub" id="qty-sub"></div>
                         </div>
 
                         <button type="button" class="bx-step-btn" aria-label="کاهش" onclick="changeQty('decrement')">
                             <svg><use href="#minus"></use></svg>
                         </button>
                     </div>
+
+                    <!-- حداقل خرید / معادل: زیر باکس آبی -->
+                    <div class="bx-qty-sub" id="qty-sub"></div>
 
                     <!-- فقط وقتی موجودی کم است -->
                     {% if product.stock <= 10 %}
@@ -1767,9 +1762,6 @@ input[type="number"]::-webkit-outer-spin-button {
                         <svg class="w-5 h-5"><use href="#shopping-bag"></use></svg>
                     </button>
                 </div>
-
-                <!-- حداقل خرید: زیر دکمه افزودن به سبد -->
-                <div class="bx-min" id="min-buy-note"></div>
 
             {% endif %}
         </div>
@@ -2437,6 +2429,7 @@ function refreshQtySummary(input, value) {
         if (pdCfg.typeSale === 2) {
             parts.push(pdFmt(units) + ' عدد');
         } else {
+            if (pdCfg.typeSale === 3) parts.push('حداقل خرید ' + pdFmt(min) + ' عدد');
             if (perCarton > 1) {
                 const cartons = units / perCarton;
                 const shown = Number.isInteger(cartons) ? cartons : Math.round(cartons * 10) / 10;
@@ -2444,12 +2437,6 @@ function refreshQtySummary(input, value) {
             }
         }
         sub.textContent = parts.join(' · ');
-    }
-
-    // حداقل خرید (فقط نوع ۳) زیر دکمه افزودن به سبد
-    const minNote = document.getElementById('min-buy-note');
-    if (minNote) {
-        minNote.textContent = pdCfg.typeSale === 3 ? 'حداقل خرید ' + pdFmt(min) + ' عدد' : '';
     }
 
     updateTotalPrice(units);
