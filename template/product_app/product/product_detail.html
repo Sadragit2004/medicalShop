@@ -1700,6 +1700,7 @@ input[type="number"]::-webkit-outer-spin-button {
                             data-base-price="{{ sale.price|unlocalize }}"
                             data-member-carton="{{ sale.memberCarton|default:1|unlocalize }}"
                             data-limited-sale="{{ sale.limitedSale|default:0|unlocalize }}"
+                            data-max-cartons="{{ sale.max_cartons|default:0|unlocalize }}"
                             class="sale-type-btn {% if sale.typeSale == default_sale_type.typeSale %}bg-blue-500 text-white border-blue-500{% endif %}">
                         {{ sale.get_typeSale_display }}
                     </button>
@@ -2052,8 +2053,29 @@ const pdCfg = {
     finalPrice: {{ default_sale_type.final_price|default:0|unlocalize }},
     discount: {{ discount_percent|default:0|unlocalize }},
     isCall: {% if is_call %}true{% else %}false{% endif %},
-    cartonTitle: "{{ product_type_title.title|default:'بسته'|escapejs }}"
+    cartonTitle: "{{ product_type_title.title|default:'بسته'|escapejs }}",
+    cartUrl: "{% url 'cart:cart_detail' %}"  // [ADDED] آدرس سبد خرید برای رفرش
 };
+</script>
+
+<!-- [ADDED] fallback برای showToast اگر تعریف نشده باشد -->
+<script>
+if (typeof window.showToast !== 'function') {
+    window.showToast = function (msg, type) {
+        const el = document.createElement('div');
+        el.textContent = msg;
+        el.style.cssText = [
+            'position:fixed', 'top:20px', 'left:50%', 'transform:translateX(-50%)',
+            'z-index:3000', 'padding:10px 18px', 'border-radius:12px',
+            'font-size:14px', 'color:#fff', 'box-shadow:0 8px 24px rgba(0,0,0,.2)',
+            'background:' + (type === 'error' ? '#ef4444' : '#10b981'),
+            'transition:opacity .3s'
+        ].join(';');
+        document.body.appendChild(el);
+        setTimeout(() => { el.style.opacity = '0'; }, 2200);
+        setTimeout(() => el.remove(), 2600);
+    };
+}
 </script>
 
 <!-- JavaScript for interactions -->
@@ -2367,6 +2389,107 @@ document.addEventListener('DOMContentLoaded', function() {
     if (qtyInput) {
         validateQty(qtyInput);
     }
+
+    // ========================
+    // [ADDED] تعویض نوع فروش (وقتی چند قیمت داریم)
+    // ========================
+    const saleTypeBtns = document.querySelectorAll('.sale-type-btn');
+    const qtyInputEl = document.getElementById('quantity');
+    const currentPriceEl = document.getElementById('current-price');
+    const totalPriceEl = document.getElementById('total-price');
+    const priceRowEl = document.querySelector('.bx-price-row');
+    const unitLabelEl = document.querySelector('.bx-qty-unit');
+
+    saleTypeBtns.forEach(btn => {
+        btn.addEventListener('click', function () {
+            // 1) حالت فعال
+            saleTypeBtns.forEach(b => {
+                b.classList.remove('bg-blue-500', 'text-white', 'border-blue-500');
+            });
+            this.classList.add('bg-blue-500', 'text-white', 'border-blue-500');
+
+            // 2) خواندن داده‌ها
+            const price        = parseFloat(this.dataset.price) || 0;
+            const basePrice    = parseFloat(this.dataset.basePrice) || 0;
+            const typeSale     = parseInt(this.dataset.saleType) || 1;
+            const memberCarton = parseInt(this.dataset.memberCarton) || 1;
+            const limitedSale  = parseInt(this.dataset.limitedSale) || 0;
+            const maxCartons   = parseInt(this.dataset.maxCartons) || 0;
+
+            pdCfg.typeSale   = typeSale;
+            pdCfg.price      = basePrice;
+            pdCfg.finalPrice = price;
+            pdCfg.discount   = (basePrice > price && basePrice > 0)
+                ? Math.round((basePrice - price) / basePrice * 100) : 0;
+
+            // 3) به‌روزرسانی نمایش قیمت واحد
+            if (currentPriceEl) {
+                currentPriceEl.textContent = pdFmt(price);
+                currentPriceEl.classList.toggle('has-discount', pdCfg.discount > 0);
+            }
+            if (priceRowEl) {
+                const oldEl = priceRowEl.querySelector('.bx-old');
+                const badgeEl = priceRowEl.querySelector('.bx-badge');
+                if (pdCfg.discount > 0) {
+                    if (oldEl) oldEl.textContent = pdFmt(basePrice);
+                    else {
+                        const newOld = document.createElement('span');
+                        newOld.className = 'bx-old';
+                        newOld.textContent = pdFmt(basePrice);
+                        priceRowEl.appendChild(newOld);
+                    }
+                    if (badgeEl) badgeEl.textContent = pdCfg.discount + '٪ تخفیف';
+                    else {
+                        const newBadge = document.createElement('span');
+                        newBadge.className = 'bx-badge';
+                        newBadge.textContent = pdCfg.discount + '٪ تخفیف';
+                        priceRowEl.appendChild(newBadge);
+                    }
+                } else {
+                    if (oldEl) oldEl.remove();
+                    if (badgeEl) badgeEl.remove();
+                }
+            }
+
+            // 4) تنظیم min/max/step ورودی تعداد بر اساس نوع فروش
+            if (qtyInputEl) {
+                let qMin = 1, qMax = pdCfg.stock || 1, qStep = 1;
+                if (typeSale === 2) {
+                    qMax = maxCartons > 0
+                        ? maxCartons
+                        : Math.max(1, Math.floor((pdCfg.stock || 1) / memberCarton));
+                    qMin = 1;
+                    qStep = 1;
+                } else if (typeSale === 3 && limitedSale > 0) {
+                    qMin = limitedSale;
+                    qStep = limitedSale;
+                    qMax = pdCfg.stock || limitedSale;
+                } else {
+                    qMin = 1;
+                    qMax = pdCfg.stock || 1;
+                    qStep = 1;
+                }
+                qtyInputEl.min  = qMin;
+                qtyInputEl.max  = qMax;
+                qtyInputEl.step = qStep;
+                qtyInputEl.value = qMin;
+                qtyInputEl.dataset.perCarton = (typeSale === 2) ? memberCarton : (memberCarton || 1);
+            }
+
+            // 5) برچسب واحد (عدد/بسته)
+            if (unitLabelEl) {
+                unitLabelEl.textContent = (typeSale === 2)
+                    ? (pdCfg.cartonTitle || 'بسته')
+                    : 'عدد';
+            }
+
+            // 6) به‌روزرسانی قیمت واحد در total-price
+            if (totalPriceEl) totalPriceEl.dataset.unitPrice = price;
+
+            // 7) اعتبارسنجی مجدد و رفرش مجموع
+            if (qtyInputEl) validateQty(qtyInputEl);
+        });
+    });
 });
 
 // =====================================================
@@ -2485,7 +2608,8 @@ window.updateSingleQuantity = window.updateLimitedQuantity = window.updateCarton
 window.validateSingleQuantity = window.validateLimitedQuantity = window.validateCartonQuantity = validateQty;
 
 // =====================================================
-// افزودن به سبد خرید
+// [ADDED] افزودن به سبد خرید (Fallback)
+// اگر cart.js خودش اضافه می‌کند، این تابع هم می‌تواند به‌عنوان fallback استفاده شود.
 // =====================================================
 function addToCart(productId, quantity, detail) {
     if (pdCfg.stock <= 0) {
@@ -2496,165 +2620,49 @@ function addToCart(productId, quantity, detail) {
     const formData = new FormData();
     formData.append('product_id', productId);
     formData.append('quantity', quantity);
-    if (detail) {
-        formData.append('detail', detail);
-    }
+    if (detail) formData.append('detail', detail);
 
-    const tokenEl = document.querySelector('[name=csrfmiddlewaretoken]');
-    formData.append('csrfmiddlewaretoken', tokenEl ? tokenEl.value : '{{ csrf_token }}');
+    const csrf = document.querySelector('input[name="csrfmiddlewaretoken"]');
+    if (csrf) formData.append('csrfmiddlewaretoken', csrf.value);
 
-    fetch('/cart/add/', {
+    fetch('/cart/add/', {   // ← آدرس واقعی endpoint سبد خرید خودتان را جایگزین کنید
         method: 'POST',
-        body: formData
+        body: formData,
+        headers: { 'X-Requested-With': 'XMLHttpRequest' }
     })
-    .then(response => response.json())
+    .then(r => r.json())
     .then(data => {
         if (data.success) {
-            showToast('محصول با موفقیت به سبد خرید اضافه شد', 'success');
+            showToast('به سبد خرید اضافه شد', 'success');
+            if (typeof window.updateCartCount === 'function' && data.cart_count != null) {
+                window.updateCartCount(data.cart_count);
+            }
         } else {
             showToast(data.error || 'خطا در افزودن به سبد خرید', 'error');
         }
     })
-    .catch(error => {
-        console.error('Error:', error);
+    .catch(err => {
+        console.error('addToCart error:', err);
         showToast('خطا در ارتباط با سرور', 'error');
-    })
-;
-}
-
-// =====================================================
-// toast
-// =====================================================
-function showToast(message, type = 'info') {
-    const toast = document.createElement('div');
-    toast.className = `fixed top-5 right-5 z-50 px-4 py-3 rounded-lg shadow-lg transition-all duration-300 transform translate-x-full ${
-        type === 'success' ? 'bg-green-500 text-white' :
-        type === 'error' ? 'bg-red-500 text-white' :
-        'bg-blue-500 text-white'
-    }`;
-
-    toast.innerHTML = `
-        <div class="flex items-center gap-2">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                ${type === 'success' ? '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>' :
-                  type === 'error' ? '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>' :
-                  '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>'}
-            </svg>
-            <span></span>
-        </div>
-    `;
-    toast.querySelector('span').textContent = message;
-
-    document.body.appendChild(toast);
-
-    setTimeout(() => {
-        toast.classList.remove('translate-x-full');
-        toast.classList.add('translate-x-0');
-    }, 10);
-
-    setTimeout(() => {
-        toast.classList.remove('translate-x-0');
-        toast.classList.add('translate-x-full');
-        setTimeout(() => {
-            if (toast.parentNode) {
-                toast.parentNode.removeChild(toast);
-            }
-        }, 300);
-    }, 3000);
-}
-</script>
-
-<script src='{% static "js/cart.js" %}' ></script>
-
-<script>
-    document.addEventListener('DOMContentLoaded', function() {
-        const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
-
-        function updateFavoriteIcon(productId, isFavorite) {
-            const heartIcon = document.getElementById(`heart-icon-${productId}`);
-            const heartBtn = document.querySelector(`.toggle-favorite-btn[data-product-id="${productId}"]`);
-
-            if (heartIcon && heartBtn) {
-                if (isFavorite) {
-                    heartIcon.classList.add('text-red-500', 'fill-red-500');
-                    heartIcon.classList.remove('text-gray-400');
-                    heartBtn.setAttribute('title', 'حذف از علاقه‌مندی‌ها');
-                } else {
-                    heartIcon.classList.remove('text-red-500', 'fill-red-500');
-                    heartIcon.classList.add('text-gray-400');
-                    heartBtn.setAttribute('title', 'افزودن به علاقه‌مندی‌ها');
-                }
-            }
-        }
-
-        function toggleFavorite(productId) {
-            const heartIcon = document.getElementById(`heart-icon-${productId}`);
-            const originalClass = heartIcon.className;
-
-            heartIcon.className = 'size-4 md:size-5 animate-pulse text-gray-400';
-
-            fetch(`/dashboard/favorite/toggle/${productId}/`, {
-                method: 'POST',
-                headers: {
-                    'X-CSRFToken': csrfToken,
-                    'Content-Type': 'application/json',
-                }
-            })
-            .then(response => response.json())
-            .then(data => {
-                if (data.success) {
-                    updateFavoriteIcon(productId, data.is_favorite);
-                    showToast(
-                        data.is_favorite
-                        ? 'محصول به علاقه‌مندی‌ها اضافه شد ✓'
-                        : 'محصول از علاقه‌مندی‌ها حذف شد',
-                        data.is_favorite ? 'success' : 'info'
-                    );
-                } else {
-                    showToast('خطا در انجام عملیات', 'error');
-                    heartIcon.className = originalClass;
-                }
-            })
-            .catch(error => {
-                console.error('Error:', error);
-                showToast('خطا در ارتباط با سرور', 'error');
-                heartIcon.className = originalClass;
-            });
-        }
-
-        function checkFavorite(productId) {
-            fetch(`/dashboard/favorite/check-batch/${productId}/`, {
-                method: 'POST',
-                headers: {
-                    'X-CSRFToken': csrfToken,
-                    'Content-Type': 'application/json',
-                },
-                body: JSON.stringify({ product_id: productId })
-            })
-            .then(response => response.json())
-            .then(data => {
-                if (data.success) {
-                    updateFavoriteIcon(productId, data.is_favorite);
-                }
-            })
-            .catch(error => {
-                console.error(`Error checking favorite for product ${productId}:`, error);
-            });
-        }
-
-        document.addEventListener('click', function(e) {
-            const toggleBtn = e.target.closest('.toggle-favorite-btn');
-            if (toggleBtn) {
-                e.preventDefault();
-                const productId = toggleBtn.getAttribute('data-product-id');
-                toggleFavorite(productId);
-            }
-        });
-
-        document.querySelectorAll('.toggle-favorite-btn').forEach(btn => {
-            checkFavorite(btn.getAttribute('data-product-id'));
-        });
     });
+}
+
+// [ADDED] اتصال دکمه به addToCart در صورت نبودن cart.js
+document.addEventListener('click', function (e) {
+    const btn = e.target.closest('.add-to-cart-desktop');
+    if (!btn) return;
+    // اگر cart.js هندلر خودش را دارد، این کار را نادیده بگیرید
+    // اینجا فقط به‌عنوان fallback عمل می‌کند
+    if (btn.dataset.cartHandled === '1') return;
+
+    if (btn.disabled || pdCfg.stock <= 0) return;
+
+    const qty = parseInt(btn.getAttribute('data-quantity')) || 1;
+    const detail = btn.getAttribute('data-detail') || '';
+    // اگر cart.js بارگذاری شده، از این fallback استفاده نکنید
+    if (typeof window.handleAddToCart === 'function') return;
+    // addToCart(btn.dataset.productId, qty, detail);  // ← فعال کنید اگر cart.js ندارید
+});
 </script>
 
-{% endblock %}
+{% endblock content %}
