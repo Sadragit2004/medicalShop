@@ -663,7 +663,7 @@
     background: var(--pd-teal-soft);
 }
 
-.bx-types .sale-type-btn {
+.bx-types .bx-type-btn {
     flex: 1 1 0%;
     min-width: 0;
     padding: 8px 10px;
@@ -678,14 +678,14 @@
     transition: all 0.25s ease;
 }
 
-.bx-types .sale-type-btn.bg-blue-500 {
+.bx-types .bx-type-btn.is-active {
     background: var(--pd-teal) !important;
     border-color: var(--pd-teal) !important;
     color: #fff !important;
     box-shadow: 0 6px 14px rgba(34, 173, 189, 0.3);
 }
 
-.bx-types .sale-type-btn small {
+.bx-types .bx-type-btn small {
     display: block;
     font-size: 11px;
     opacity: 0.85;
@@ -801,6 +801,28 @@
 }
 
 .dark .bx-low { color: #fbbf24; }
+
+.bx [hidden] { display: none !important; }
+
+.bx-pack {
+    font-size: 13px;
+    color: var(--pd-teal-dark);
+    background: var(--pd-teal-soft);
+    border-radius: 12px;
+    padding: 6px 12px;
+    margin-top: 6px;
+}
+
+.dark .bx-pack { color: #67e8f9; }
+
+.bx-warn {
+    font-size: 12.5px;
+    color: #be123c;
+    background: rgba(244, 63, 94, 0.10);
+    border-radius: 12px;
+    padding: 6px 12px;
+    text-align: center;
+}
 
 .bx-empty {
     font-size: 13px;
@@ -1672,7 +1694,6 @@ input[type="number"]::-webkit-outer-spin-button {
         <div class="bx">
 
             {% if is_call %}
-                <!-- محصول تماسی: فقط دکمه تماس -->
                 <a href="tel:{{ emergency_phone.phone_number|default:'' }}" class="call-btn {% if not emergency_phone %}bg-gray-400 cursor-not-allowed{% endif %}">
                     <span class="font-DanaDemiBold">تماس بگیرید</span>
                     <svg class="w-5 h-5"><use href="#phone"></use></svg>
@@ -1683,67 +1704,38 @@ input[type="number"]::-webkit-outer-spin-button {
 
             {% else %}
 
-                {# تعداد در هر بسته: برای نوع ۱ از member_carton و برای نوع ۲ و ۳ از memberCarton #}
-                {% if default_sale_type.typeSale == 1 %}
-                    {% firstof member_carton 0 as per_carton %}
-                {% else %}
-                    {% firstof default_sale_type.memberCarton 0 as per_carton %}
-                {% endif %}
-
-                {# محدوده تعداد #}
-                {% if default_sale_type.typeSale == 2 %}
-                    {% firstof 1 as q_min %}{% firstof max_cartons 1 as q_max %}{% firstof 1 as q_step %}
-                {% elif default_sale_type.typeSale == 3 %}
-                    {% firstof default_sale_type.limitedSale 1 as q_min %}{% firstof product.stock 1 as q_max %}{% firstof default_sale_type.limitedSale 1 as q_step %}
-                {% else %}
-                    {% firstof 1 as q_min %}{% firstof product.stock 1 as q_max %}{% firstof 1 as q_step %}
-                {% endif %}
-
-                <!-- ۱) قیمت (فقط یک بار) -->
+                <!-- ۱) قیمت هر عدد (+ قیمت هر بسته برای فروش بسته‌ای) -->
                 <div class="bx-price-wrap">
                     <span class="bx-label">قیمت هر عدد</span>
                     <div class="bx-price-row">
-                        {% if discount_percent > 0 and default_sale_type.final_price > 0 %}
-                            <span class="bx-price has-discount" id="current-price">{{ default_sale_type.final_price|intcomma }}</span>
-                            <span class="bx-unit">تومان</span>
-                            <span class="bx-old">{{ default_sale_type.price|intcomma }}</span>
-                            <span class="bx-badge">{{ discount_percent }}٪ تخفیف</span>
-                        {% else %}
-                            <span class="bx-price" id="current-price">{{ default_sale_type.final_price|default:default_sale_type.price|intcomma }}</span>
-                            <span class="bx-unit">تومان</span>
-                        {% endif %}
+                        <span class="bx-price" id="current-price">{{ default_sale_type.final_price|intcomma }}</span>
+                        <span class="bx-unit">تومان</span>
+                        <span class="bx-old" id="bx-old" hidden></span>
+                        <span class="bx-badge" id="bx-badge" hidden></span>
                     </div>
+                    <div class="bx-pack" id="bx-pack" hidden></div>
                 </div>
-
-                <!-- ۲) انتخاب نوع فروش (فقط وقتی بیش از یک قیمت داریم) -->
-                {% if has_multiple_prices %}
-                <div class="bx-types">
-                    {% for sale in sale_types %}
-                    <button type="button"
-                            data-sale-id="{{ sale.id }}"
-                            data-sale-type="{{ sale.typeSale }}"
-                            data-price="{{ sale.final_price|default:sale.price|unlocalize }}"
-                            data-base-price="{{ sale.price|unlocalize }}"
-                            data-member-carton="{{ sale.memberCarton|default:1|unlocalize }}"
-                            data-limited-sale="{{ sale.limitedSale|default:0|unlocalize }}"
-                            class="sale-type-btn {% if sale.typeSale == default_sale_type.typeSale %}bg-blue-500 text-white border-blue-500{% endif %}">
-                        {{ sale.get_typeSale_display }}
-                    </button>
-                    {% endfor %}
-                </div>
-                {% endif %}
 
                 {% if product.stock > 0 %}
 
-                    <!-- ۳) توضیح یک‌خطی: هر بسته چند عدد است -->
-                    {% if per_carton > 1 %}
-                    <div class="bx-note">
-                        <svg><use href="#info"></use></svg>
-                        <span>هر {{ product_type_title.title|default:"بسته" }} شامل {{ per_carton }} عدد می‌باشد</span>
+                    <!-- ۲) نوع فروش (فقط وقتی بیش از یک نوع داریم) -->
+                    {% if has_multiple_prices %}
+                    <div class="bx-types">
+                        {% for sale in sale_types %}
+                        <button type="button" class="bx-type-btn" data-bx-type="{{ sale.typeSale }}">
+                            {{ sale.title|default:sale.get_typeSale_display }}
+                        </button>
+                        {% endfor %}
                     </div>
                     {% endif %}
 
-                    <!-- ۴) انتخاب تعداد (تنها کنترل اصلی) -->
+                    <!-- ۳) حداقل سفارش (فقط وقتی بیش از ۱ است) -->
+                    <div class="bx-note" id="bx-min" hidden>
+                        <svg><use href="#info"></use></svg>
+                        <span id="bx-min-text"></span>
+                    </div>
+
+                    <!-- ۴) انتخاب تعداد -->
                     <div class="bx-stepper">
                         <button type="button" class="bx-step-btn" aria-label="افزایش" onclick="changeQty('increment')">
                             <svg><use href="#plus"></use></svg>
@@ -1752,13 +1744,9 @@ input[type="number"]::-webkit-outer-spin-button {
                         <div class="bx-qty">
                             <div class="bx-qty-main">
                                 <input type="number" name="quantity" id="quantity"
-                                       min="{{ q_min|unlocalize }}"
-                                       max="{{ q_max|unlocalize }}"
-                                       step="{{ q_step|unlocalize }}"
-                                       value="{{ q_min|unlocalize }}"
-                                       data-per-carton="{{ per_carton|default:1|unlocalize }}"
-                                       onchange="validateQty(this)">
-                                <span class="bx-qty-unit">{% if default_sale_type.typeSale == 2 %}{{ product_type_title.title|default:"بسته" }}{% else %}عدد{% endif %}</span>
+                                       min="1" max="1" step="1" value="1"
+                                       onchange="pdValidate(true)">
+                                <span class="bx-qty-unit" id="bx-unit-label">عدد</span>
                             </div>
                             <div class="bx-qty-sub" id="qty-sub"></div>
                         </div>
@@ -1768,12 +1756,13 @@ input[type="number"]::-webkit-outer-spin-button {
                         </button>
                     </div>
 
-                    <!-- فقط وقتی موجودی کم است -->
+                    <div class="bx-warn" id="bx-warn" hidden></div>
+
                     {% if product.stock <= 10 %}
                     <div class="bx-low">فقط {{ product.stock }} عدد در انبار باقی مانده است</div>
                     {% endif %}
 
-                    <!-- ۵) مجموع (یک عدد بزرگ برای هر سه نوع فروش) -->
+                    <!-- ۵) مجموع -->
                     <div class="bx-total">
                         <span class="bx-total-label">مجموع</span>
                         <div class="bx-total-value">
@@ -1786,8 +1775,6 @@ input[type="number"]::-webkit-outer-spin-button {
                 <div id="arv-btn">
                     <button class="add-to-cart-btn add-to-cart-desktop"
                             data-product-id="{{ product.id }}"
-                            data-quantity="1"
-                            data-detail=""
                             {% if product.stock <= 0 %}disabled{% endif %}>
                         <span class="add-to-cart-text">
                             {% if product.stock <= 0 %}ناموجود{% else %}افزودن به سبد خرید{% endif %}
@@ -2068,16 +2055,17 @@ input[type="number"]::-webkit-outer-spin-button {
 <!-- =====================================================
      تنظیمات سمت سرور برای جاوااسکریپت (یک‌جا، با مقدار پیش‌فرض امن)
      ===================================================== -->
+{{ sale_options|json_script:"sale-options" }}
 <script>
 const pdCfg = {
     stock: {{ product.stock|default:0|unlocalize }},
-    typeSale: {{ default_sale_type.typeSale|default:1|unlocalize }},
-    price: {{ default_sale_type.price|default:0|unlocalize }},
-    finalPrice: {{ default_sale_type.final_price|default:0|unlocalize }},
     discount: {{ discount_percent|default:0|unlocalize }},
     isCall: {% if is_call %}true{% else %}false{% endif %},
-    cartonTitle: "{{ product_type_title.title|default:'بسته'|escapejs }}"
+    defaultType: {{ default_sale_type.typeSale|default:1|unlocalize }},
+    packLabel: "{{ pack_label|default:'بسته'|escapejs }}",
+    cartUrl: "{% url 'order:cart_page' %}"
 };
+const pdState = { options: [], current: null };
 </script>
 
 <!-- JavaScript for interactions -->
@@ -2375,175 +2363,210 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     });
 
-    // ========================
-    // دکمه افزودن به سبد
-    // خودِ افزودن را cart.js انجام می‌دهد؛ اینجا فقط تعداد و سایز را روی دکمه نگه می‌داریم
-    // ========================
-    const addBtn = document.querySelector('.add-to-cart-desktop');
-    if (addBtn) {
-        addBtn.addEventListener('click', syncAddButton, true);
-    }
-
-    // ========================
-    // مقداردهی اولیه تعداد و مجموع
-    // ========================
-    const qtyInput = document.getElementById('quantity');
-    if (qtyInput) {
-        validateQty(qtyInput);
-    }
+    pdInitBuyBox();
 });
 
 // =====================================================
-// انتخاب تعداد: یک منطق برای هر سه نوع فروش
-//   نوع ۱: تعداد بر حسب عدد
-//   نوع ۲: تعداد بر حسب بسته (کل = بسته × تعداد در بسته)
-//   نوع ۳: تعداد بر حسب عدد، با گام = حداقل خرید
+// باکس خرید: همه‌چیز از روی «گزینه‌های فروش» (sale_options) که سرور ساخته
+//   مجموع = قیمت هر عدد × (تعداد انتخاب‌شده × تعداد عدد در هر واحد)
+//   نوع ۲: شمارنده بر حسب بسته است و به سبد «عدد» (بسته × تعداد در بسته) فرستاده می‌شود
+//   نوع ۱ و ۳: شمارنده بر حسب عدد است
 // =====================================================
+const $id = (x) => document.getElementById(x);
+
+function pdInitBuyBox() {
+    const el = $id('sale-options');
+    try { pdState.options = el ? JSON.parse(el.textContent) : []; } catch (e) { pdState.options = []; }
+    if (!pdState.options.length || pdCfg.isCall) return;
+
+    document.querySelectorAll('.bx-type-btn').forEach(btn => {
+        btn.addEventListener('click', () => pdSelectType(parseInt(btn.dataset.bxType)));
+    });
+
+    // افزودن به سبد: این صفحه خودش انجام می‌دهد و هندلرهای دیگر را متوقف می‌کند (جلوگیری از دوبار اضافه شدن)
+    window.addEventListener('click', function (e) {
+        const btn = e.target.closest('.add-to-cart-desktop');
+        if (!btn) return;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        pdAdd(btn);
+    }, true);
+
+    pdSelectType(pdCfg.defaultType);
+}
+
+function pdSelectType(type) {
+    const opt = pdState.options.find(o => o.type === type) || pdState.options[0];
+    if (!opt) return;
+    pdState.current = opt;
+
+    document.querySelectorAll('.bx-type-btn').forEach(btn => {
+        btn.classList.toggle('is-active', parseInt(btn.dataset.bxType) === opt.type);
+    });
+
+    // قیمت
+    const hasDiscount = opt.base_price > opt.unit_price;
+    const price = $id('current-price');
+    if (price) {
+        price.textContent = pdFmt(opt.unit_price);
+        price.classList.toggle('has-discount', hasDiscount);
+    }
+    const old = $id('bx-old');
+    if (old) { old.hidden = !hasDiscount; old.textContent = hasDiscount ? pdFmt(opt.base_price) : ''; }
+    const badge = $id('bx-badge');
+    if (badge) { badge.hidden = !hasDiscount; badge.textContent = hasDiscount ? pdFmt(pdCfg.discount) + '٪ تخفیف' : ''; }
+
+    // قیمت هر بسته (فقط فروش بسته‌ای)
+    const pack = $id('bx-pack');
+    if (pack) {
+        const show = opt.type === 2 && opt.pack_size > 1;
+        pack.hidden = !show;
+        pack.textContent = show
+            ? 'هر ' + opt.count_label + ' (' + pdFmt(opt.pack_size) + ' عددی): ' + pdFmt(opt.pack_price) + ' تومان'
+            : '';
+    }
+
+    // حداقل سفارش
+    const minBox = $id('bx-min');
+    if (minBox) {
+        minBox.hidden = !(opt.min > 1);
+        let t = 'حداقل سفارش ' + pdFmt(opt.min) + ' ' + opt.count_label;
+        if (opt.mult > 1) t += ' (' + pdFmt(opt.min * opt.mult) + ' عدد)';
+        const mt = $id('bx-min-text');
+        if (mt) mt.textContent = t;
+    }
+
+    const label = $id('bx-unit-label');
+    if (label) label.textContent = opt.count_label;
+
+    const input = $id('quantity');
+    if (input) {
+        input.min = opt.min;
+        input.max = Math.max(opt.max, opt.min);
+        input.step = 1;
+        input.value = opt.min;
+    }
+
+    pdValidate(false);
+}
+
 function changeQty(action) {
-    const input = document.getElementById('quantity');
-    if (!input) return;
-
-    if (pdCfg.stock <= 0) {
-        showToast('متاسفانه این محصول موجود نمی‌باشد', 'error');
-        return;
-    }
-
-    const step = parseInt(input.step) || 1;
-    const current = parseInt(input.value) || parseInt(input.min) || 1;
-    input.value = action === 'increment' ? current + step : current - step;
-
-    validateQty(input);
+    const input = $id('quantity');
+    if (!input || !pdState.current) return;
+    const cur = parseInt(input.value) || pdState.current.min;
+    input.value = action === 'increment' ? cur + 1 : cur - 1;
+    pdValidate(true);
 }
+window.changeQty = changeQty;
 
-function validateQty(input) {
-    const min = parseInt(input.min) || 1;
-    const step = parseInt(input.step) || 1;
-    let max = parseInt(input.max);
-    if (!max || max < min) max = min;
+function pdValidate(notify) {
+    const opt = pdState.current;
+    const input = $id('quantity');
+    if (!opt || !input) return;
 
-    let value = parseInt(input.value);
-    if (isNaN(value)) value = min;
-
-    // مضرب گام بودن (برای نوع ۳)
-    if (step > 1) value = min + Math.floor((value - min) / step) * step;
-
-    if (value < min) value = min;
-
-    if (value > max) {
-        value = step > 1 ? min + Math.floor((max - min) / step) * step : max;
-        showToast(pdCfg.typeSale === 2
-            ? 'بیش از این تعداد ' + pdCfg.cartonTitle + ' موجود نمی‌باشد'
-            : 'موجودی محصول تا این تعداد موجود می‌باشد', 'error');
-    }
-
-    input.value = value;
-    refreshQtySummary(input, value);
-}
-
-function syncAddButton() {
     const btn = document.querySelector('.add-to-cart-desktop');
-    if (!btn) return;
-    const q = document.getElementById('quantity');
-    const sz = document.getElementById('selected-size');
-    btn.setAttribute('data-quantity', q ? (parseInt(q.value) || 1) : 1);
-    btn.setAttribute('data-detail', sz ? sz.value : '');
-}
+    const warn = $id('bx-warn');
 
-function refreshQtySummary(input, value) {
-    syncAddButton();
-    const perCarton = parseInt(input.dataset.perCarton) || 1;
-    const min = parseInt(input.min) || 1;
-    const units = pdCfg.typeSale === 2 ? value * perCarton : value;
+    // موجودی برای حداقل سفارش کافی نیست
+    if (opt.max < opt.min) {
+        if (warn) { warn.hidden = false; warn.textContent = 'موجودی برای حداقل سفارش این نوع فروش کافی نیست.'; }
+        if (btn) btn.disabled = true;
+        input.value = opt.min;
+        pdRenderTotals(opt, 0);
+        return;
+    }
+    if (warn) warn.hidden = true;
+    if (btn && pdCfg.stock > 0) btn.disabled = false;
 
-    // متن کوچک زیر تعداد
-    const sub = document.getElementById('qty-sub');
-    if (sub) {
-        const parts = [];
-        if (pdCfg.typeSale === 2) {
-            parts.push(pdFmt(units) + ' عدد');
-        } else {
-            if (pdCfg.typeSale === 3) parts.push('حداقل خرید ' + pdFmt(min) + ' عدد');
-            if (perCarton > 1) {
-                const cartons = units / perCarton;
-                const shown = Number.isInteger(cartons) ? cartons : Math.round(cartons * 10) / 10;
-                parts.push('معادل ' + pdFmt(shown) + ' ' + pdCfg.cartonTitle);
-            }
+    let v = parseInt(input.value);
+    if (isNaN(v)) v = opt.min;
+    if (v < opt.min) v = opt.min;
+    if (v > opt.max) {
+        v = opt.max;
+        if (notify) {
+            showToast(opt.type === 2
+                ? 'بیش از این تعداد ' + opt.count_label + ' موجود نمی‌باشد'
+                : 'موجودی محصول تا این تعداد موجود می‌باشد', 'error');
         }
-        sub.textContent = parts.join(' · ');
     }
-
-    updateTotalPrice(units);
+    input.value = v;
+    pdRenderTotals(opt, v);
 }
+window.pdValidate = pdValidate;
 
-function updateTotalPrice(units) {
-    const totalEl = document.getElementById('total-price');
+function pdRenderTotals(opt, count) {
+    const units = count * opt.mult;
+
+    const sub = $id('qty-sub');
+    if (sub) sub.textContent = opt.mult > 1 ? pdFmt(units) + ' عدد' : '';
+
+    const totalEl = $id('total-price');
     if (totalEl) {
-        const unitPrice = parseFloat(totalEl.dataset.unitPrice) || 0;
-        totalEl.textContent = pdFmt(unitPrice * units);
+        totalEl.dataset.unitPrice = opt.unit_price;
+        totalEl.textContent = pdFmt(opt.unit_price * units);
     }
-    updateMobilePriceTotal(units);
-}
 
-function updateMobilePriceTotal(units) {
+    // نوار موبایل
     const box = document.querySelector('.mobile-price-display');
-    if (!box || pdCfg.isCall) return;
-
-    const totalEl = document.getElementById('total-price');
-    const unitPrice = totalEl ? (parseFloat(totalEl.dataset.unitPrice) || 0) : (pdCfg.finalPrice || pdCfg.price);
-    const total = unitPrice * units;
-    const hasDiscount = pdCfg.discount > 0 && pdCfg.finalPrice > 0;
-
-    box.classList.toggle('has-discount', hasDiscount);
-
-    if (hasDiscount) {
-        box.innerHTML =
-            '<div class="mobile-original-price">' + pdFmt(pdCfg.price * units) + ' تومان</div>' +
-            '<div class="mobile-final-price">' + pdFmt(total) + ' تومان</div>';
-    } else {
-        box.innerHTML = '<div class="mobile-final-price">' + pdFmt(total) + ' تومان</div>';
+    if (box && !pdCfg.isCall) {
+        const hasDiscount = opt.base_price > opt.unit_price;
+        box.classList.toggle('has-discount', hasDiscount);
+        box.innerHTML = hasDiscount
+            ? '<div class="mobile-original-price">' + pdFmt(opt.base_price * units) + ' تومان</div>' +
+              '<div class="mobile-final-price">' + pdFmt(opt.unit_price * units) + ' تومان</div>'
+            : '<div class="mobile-final-price">' + pdFmt(opt.unit_price * units) + ' تومان</div>';
     }
 }
 
-// نام‌های قدیمی (برای سازگاری با فایل‌های دیگر مثل cart.js)
-window.updateSingleQuantity = window.updateLimitedQuantity = window.updateCartonQuantity = changeQty;
-window.validateSingleQuantity = window.validateLimitedQuantity = window.validateCartonQuantity = validateQty;
+function pdCsrf() {
+    const m = document.cookie.split('; ').find(r => r.startsWith('csrftoken='));
+    if (m) return m.split('=')[1];
+    const t = document.querySelector('[name=csrfmiddlewaretoken]');
+    return t ? t.value : '';
+}
 
 // =====================================================
-// افزودن به سبد خرید
+// افزودن به سبد (سرور تعداد را بر حسب «عدد» می‌خواهد)
 // =====================================================
-function addToCart(productId, quantity, detail) {
-    if (pdCfg.stock <= 0) {
+function pdAdd(btn) {
+    const opt = pdState.current;
+    const input = $id('quantity');
+    if (!opt || !input || pdCfg.stock <= 0) {
         showToast('متاسفانه این محصول موجود نمی‌باشد', 'error');
         return;
     }
 
-    const formData = new FormData();
-    formData.append('product_id', productId);
-    formData.append('quantity', quantity);
-    if (detail) {
-        formData.append('detail', detail);
-    }
+    const count = parseInt(input.value) || opt.min;
+    const units = count * opt.mult;
+    const sizeEl = $id('selected-size');
 
-    const tokenEl = document.querySelector('[name=csrfmiddlewaretoken]');
-    formData.append('csrfmiddlewaretoken', tokenEl ? tokenEl.value : '{{ csrf_token }}');
+    btn.disabled = true;
 
-    fetch('/cart/add/', {
+    fetch('/order/cart/add/', {
         method: 'POST',
-        body: formData
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': pdCsrf() },
+        body: JSON.stringify({
+            product_id: btn.dataset.productId,
+            quantity: units,
+            sale_type: opt.type,
+            detail: sizeEl ? sizeEl.value : ''
+        })
     })
-    .then(response => response.json())
+    .then(r => r.json())
     .then(data => {
         if (data.success) {
-            showToast('محصول با موفقیت به سبد خرید اضافه شد', 'success');
+            showToast('محصول به سبد خرید اضافه شد', 'success');
+            setTimeout(() => { window.location.href = pdCfg.cartUrl; }, 700);
         } else {
             showToast(data.error || 'خطا در افزودن به سبد خرید', 'error');
+            btn.disabled = false;
         }
     })
-    .catch(error => {
-        console.error('Error:', error);
+    .catch(err => {
+        console.error('Add to cart error:', err);
         showToast('خطا در ارتباط با سرور', 'error');
-    })
-;
+        btn.disabled = false;
+    });
 }
 
 // =====================================================

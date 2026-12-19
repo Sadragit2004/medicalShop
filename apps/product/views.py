@@ -279,6 +279,13 @@ def product_detail(request, slug):
     """
     صفحه جزئیات محصول
     آدرس: /products/<slug>/
+
+    قواعد قیمت‌گذاری (مطابق ShopCart):
+      - price در ProductSaleType همیشه «قیمت هر عدد» است.
+      - نوع ۱ (تک): شمارنده بر حسب عدد.
+      - نوع ۲ (بسته/کارتن): شمارنده بر حسب بسته؛ limitedSale = حداقل «بسته»؛
+        به سبد «عدد» (بسته × memberCarton) فرستاده می‌شود.
+      - نوع ۳ (تک با حداقل خرید): شمارنده بر حسب عدد؛ limitedSale = حداقل «عدد».
     """
 
     product = get_object_or_404(
@@ -287,7 +294,7 @@ def product_detail(request, slug):
         isActive=True,
     )
 
-    # موجودی واقعی محصول
+    # موجودی واقعی محصول (بر حسب عدد)
     product_stock = int(product.stock or 0)
     is_available = product_stock > 0
 
@@ -297,7 +304,7 @@ def product_detail(request, slug):
     video_hash = ""
 
     if video_link:
-        match = re.search(r'aparat\.com/v/([a-zA-Z0-9]+)', video_link)
+        match = re.search(r"aparat\.com/v/([a-zA-Z0-9]+)", video_link)
         if match:
             video_hash = match.group(1)
             video_embed_url = (
@@ -345,7 +352,18 @@ def product_detail(request, slug):
         or 0
     )
 
-    # انواع فروش
+    # ==================== نوع بسته‌بندی محصول ====================
+    product_type_title = product.typetitle
+
+    product_type_name = (
+        getattr(product_type_title, "title", "")
+        if product_type_title
+        else ""
+    )
+
+    pack_label = (product_type_name or "").strip() or "بسته"
+
+    # ==================== انواع فروش ====================
     sale_types = list(
         ProductSaleType.objects.filter(
             product=product,
@@ -354,18 +372,14 @@ def product_detail(request, slug):
     )
 
     default_sale_type = next(
-        (
-            sale
-            for sale in sale_types
-            if sale.typeSale == SaleType.SINGLE
-        ),
+        (sale for sale in sale_types if sale.typeSale == SaleType.SINGLE),
         None,
     )
 
     if default_sale_type is None and sale_types:
         default_sale_type = sale_types[0]
 
-    # محاسبه قیمت نهایی هر نوع فروش
+    # قیمت نهایی (بعد از تخفیف) هر نوع فروش؛ price همیشه قیمت هر عدد است
     for sale in sale_types:
         sale.final_price = (
             int(sale.price * (100 - discount_percent) / 100)
@@ -375,14 +389,7 @@ def product_detail(request, slug):
 
     if default_sale_type:
         default_base_price = default_sale_type.price
-
-        default_final_price = (
-            int(default_base_price * (100 - discount_percent) / 100)
-            if discount_percent
-            else default_base_price
-        )
-
-        default_sale_type.final_price = default_final_price
+        default_final_price = default_sale_type.final_price
     else:
         default_base_price = 0
         default_final_price = 0
@@ -390,51 +397,83 @@ def product_detail(request, slug):
     # ==================== تعداد عدد در هر بسته / کارتن / جعبه ====================
     member_carton_value = 0
 
-    if default_sale_type and default_sale_type.memberCarton and default_sale_type.memberCarton > 0:
+    if (
+        default_sale_type
+        and default_sale_type.memberCarton
+        and default_sale_type.memberCarton > 0
+    ):
         member_carton_value = default_sale_type.memberCarton
     else:
-        # اگر روی نوع فروش پیش‌فرض مقدار memberCarton نبود، از سایر انواع فروش فعال پیدا کن
         for sale in sale_types:
             if sale.memberCarton and sale.memberCarton > 0:
                 member_carton_value = sale.memberCarton
                 break
 
-    # ==================== قیمت هر عدد (قیمت واحد) ====================
-    # برای فروش کارتنی، price در دیتابیس قیمت هر کارتن/بسته است؛
-    # پس قیمت هر عدد = قیمت کارتن ÷ تعداد عدد داخل کارتن.
-    # برای تک‌فروشی و فروش محدود، price همان قیمت هر عدد است.
-    pack_price = default_final_price
-    base_pack_price = default_base_price
+    # ==================== قیمت هر عدد و قیمت هر بسته ====================
+    # قیمت ثبت‌شده در ادمین همان قیمت هر عدد است؛ تقسیم نمی‌کنیم.
+    unit_price = default_final_price
+    base_unit_price = default_base_price
 
-    if (
-        default_sale_type
-        and default_sale_type.typeSale == SaleType.CARTON
-        and member_carton_value > 0
-    ):
-        unit_price = round(default_final_price / member_carton_value)
-        base_unit_price = round(default_base_price / member_carton_value)
-    else:
-        unit_price = default_final_price
-        base_unit_price = default_base_price
+    pack_price = (
+        default_final_price * member_carton_value
+        if member_carton_value > 1
+        else 0
+    )
+    base_pack_price = (
+        default_base_price * member_carton_value
+        if member_carton_value > 1
+        else 0
+    )
 
-    # محاسبات موجودی و محدودیت فروش
+    # ==================== گزینه‌های فروش برای تمپلیت ====================
+    # هر نوع فروش یک مدل یکسان دارد؛ تمپلیت و جاوااسکریپت فقط از همین استفاده می‌کنند.
+    #   مجموع = unit_price × (تعداد انتخاب‌شده × mult)
+    sale_options = []
+
+    for sale in sale_types:
+        pack_size = sale.memberCarton or 0
+        limited = sale.limitedSale or 0
+
+        if sale.typeSale == SaleType.CARTON and pack_size > 0:
+            mult = pack_size
+            min_count = max(limited, 1)            # حداقل بسته
+            max_count = product_stock // pack_size
+            count_label = pack_label
+        elif sale.typeSale == SaleType.LIMITED:
+            mult = 1
+            min_count = max(limited, 1)            # حداقل عدد
+            max_count = product_stock
+            count_label = "عدد"
+        else:
+            mult = 1
+            min_count = 1
+            max_count = product_stock
+            count_label = "عدد"
+
+        sale_options.append({
+            "type": sale.typeSale,
+            "unit_price": sale.final_price,
+            "base_price": sale.price,
+            "pack_size": pack_size,
+            "pack_price": sale.final_price * pack_size if pack_size > 1 else 0,
+            "mult": mult,
+            "min": min_count,
+            "max": max_count,
+            "count_label": count_label,
+        })
+
+    # ==================== موجودی و محدودیت‌ها (سازگاری با تمپلیت‌های قدیمی) ====================
     max_cartons = 0
     total_units = 0
     max_limited = 0
     step_limited = 0
 
-    if (
-        default_sale_type
-        and default_sale_type.typeSale == SaleType.CARTON
-    ):
+    if default_sale_type and default_sale_type.typeSale == SaleType.CARTON:
         if member_carton_value > 0:
             max_cartons = product_stock // member_carton_value
             total_units = member_carton_value
 
-    if (
-        default_sale_type
-        and default_sale_type.typeSale == SaleType.LIMITED
-    ):
+    if default_sale_type and default_sale_type.typeSale == SaleType.LIMITED:
         max_limited = product_stock
         step_limited = default_sale_type.limitedSale or 1
 
@@ -520,9 +559,7 @@ def product_detail(request, slug):
         "og_title": product.title,
         "og_description": (product.shortDescription or "")[:100],
         "og_image": image_url,
-        "og_url": request.build_absolute_uri(
-            product.get_absolute_url()
-        ),
+        "og_url": request.build_absolute_uri(product.get_absolute_url()),
         "twitter_card": "summary_large_image",
         "twitter_title": product.title,
         "twitter_description": (product.shortDescription or "")[:100],
@@ -533,13 +570,7 @@ def product_detail(request, slug):
     specifications = {}
 
     for pf in product_features:
-        if pf.feature.title in [
-            "مدل",
-            "نمایشگر",
-            "چیپست",
-            "دوربین",
-            "باتری",
-        ]:
+        if pf.feature.title in ["مدل", "نمایشگر", "چیپست", "دوربین", "باتری"]:
             specifications[pf.feature.title] = pf.value
 
     # تنظیمات فروشگاه
@@ -555,21 +586,8 @@ def product_detail(request, slug):
         else None
     )
 
-    # نوع بسته‌بندی محصول
-    product_type_title = product.typetitle
-
-    product_type_name = (
-        getattr(product_type_title, "title", "")
-        if product_type_title
-        else ""
-    )
-
-    pack_label = (product_type_name or "").strip() or "بسته"
-
-    if (
-        default_sale_type
-        and default_sale_type.typeSale == SaleType.CARTON
-    ):
+    # برچسب واحد کنار شمارنده (سازگاری با تمپلیت‌های قدیمی)
+    if default_sale_type and default_sale_type.typeSale == SaleType.CARTON:
         unit_label = pack_label
     else:
         unit_label = "عدد"
@@ -606,15 +624,16 @@ def product_detail(request, slug):
         "recommendation_stats": product.recommendation_stats,
         "rating_distribution": product.rating_distribution,
 
-        # قیمت‌ها
+        # قیمت‌ها و انواع فروش
         "sale_types": sale_types,
+        "sale_options": sale_options,
         "default_sale_type": default_sale_type,
         "default_final_price": default_final_price,
         "default_base_price": default_base_price,
         "discount_percent": discount_percent,
         "has_multiple_prices": len(sale_types) > 1,
 
-        # قیمت هر عدد (قیمت واحد) و قیمت هر بسته/کارتن
+        # قیمت هر عدد و قیمت هر بسته/کارتن
         "unit_price": unit_price,
         "base_unit_price": base_unit_price,
         "pack_price": pack_price,
@@ -657,7 +676,7 @@ def product_detail(request, slug):
         "product_type_title": product_type_title,
         "product_type_name": product_type_name,
 
-        # برچسب واحد کنار شمارنده
+        # برچسب‌ها
         "pack_label": pack_label,
         "unit_label": unit_label,
     }
@@ -667,6 +686,7 @@ def product_detail(request, slug):
         "product_app/product/product_detail.html",
         context,
     )
+
 
 # ========================
 # درج کامنت (برای AJAX)
