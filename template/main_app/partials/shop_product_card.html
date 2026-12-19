@@ -1,64 +1,74 @@
 {% load humanize %}
-<div class="shop-product-price-area">
-
-    {% if product.discount_percent %}
-
-        <div class="shop-product-original-price">
-            <del>
-                {{ product.shop_original_price|intcomma }}
-            </del>
-        </div>
-
-    {% endif %}
-
-
-    {% if product.shop_effective_price != None %}
-
-        <div class="shop-product-price">
-
-            <strong>
-                {{ product.shop_effective_price|intcomma }}
-            </strong>
-
-            <span class="shop-product-currency">
-                تومان
-            </span>
-
-        </div>
-
+<a
+    href="{{ product.get_absolute_url }}"
+    class="shop-product-card"
+    aria-label="مشاهده {{ product.title }}"
+>
+    <div class="shop-product-media">
         {% if product.discount_percent %}
-
-            {% if product.shop_is_amazing %}
-
-                <span class="shop-amazing-label">
-                    پیشنهاد شگفت‌انگیز
-                </span>
-
-            {% endif %}
-
+            <span class="shop-discount-badge">
+                {{ product.discount_percent }}٪
+            </span>
         {% endif %}
 
-    {% else %}
+        {% if product.shop_is_amazing %}
+            <span class="shop-product-amazing-badge">شگفتانگیز</span>
+        {% endif %}
 
-        <div class="shop-product-price">
-            <strong>استعلام قیمت</strong>
+        {% if product.mainImage %}
+            <img
+                src="{{ product.mainImage.url }}"
+                alt="{{ product.title }}"
+                loading="lazy"
+                decoding="async"
+            >
+        {% else %}
+            <div class="shop-product-placeholder" aria-hidden="true">
+                {{ product.title|slice:":1" }}
+            </div>
+        {% endif %}
+    </div>
+
+    <div class="shop-product-content">
+        {% if product.brand %}
+            <span class="shop-product-brand">{{ product.brand.title }}</span>
+        {% endif %}
+
+        <h3 class="shop-product-title">{{ product.title }}</h3>
+
+        {% if product.shortDescription %}
+            <p class="shop-product-description">
+                {{ product.shortDescription|striptags|truncatechars:85 }}
+            </p>
+        {% endif %}
+
+        <div class="shop-product-price-area">
+            {% if product.shop_sale %}
+                {% if product.discount_percent %}
+                    <div class="shop-product-original-price">
+                        <del>{{ product.shop_original_price|default:product.shop_sale.price|intcomma }}</del>
+                    </div>
+                {% endif %}
+
+                <div class="shop-product-price">
+                    <strong>{{ product.shop_effective_price|intcomma }}</strong>
+                    <span class="shop-product-currency">تومان</span>
+                </div>
+
+                <span class="shop-product-sale-type">
+                    {{ product.shop_sale.title|default:product.shop_sale.get_typeSale_display }}
+                </span>
+            {% else %}
+                <div class="shop-product-price">
+                    <strong class="shop-product-inquiry">استعلام قیمت</strong>
+                </div>
+            {% endif %}
+
+            {% if product.stock > 0 %}
+                <span class="shop-product-stock available">موجود در انبار</span>
+            {% else %}
+                <span class="shop-product-stock unavailable">ناموجود</span>
+            {% endif %}
         </div>
-
-    {% endif %}
-
-
-    {% if product.stock > 0 %}
-
-        <div class="shop-product-stock available">
-            موجود در انبار
-        </div>
-
-    {% else %}
-
-        <div class="shop-product-stock unavailable">
-            ناموجود
-        </div>
-
-    {% endif %}
-
-</div>
+    </div>
+</a>

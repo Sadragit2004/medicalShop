@@ -1,17 +1,12 @@
-# =========================================================
-# IMPORTS
-# =========================================================
-
 import hashlib
 import json
 import uuid
-
-from decimal import Decimal, ROUND_HALF_UP
 
 from django.shortcuts import render
 from django.http import JsonResponse
 from django.template.loader import render_to_string
 from django.urls import reverse
+from decimal import Decimal
 
 from django.core.cache import cache
 from django.views.decorators.http import require_GET
@@ -24,7 +19,6 @@ from django.db.models import (
     OuterRef,
     Subquery,
     Window,
-    Prefetch,
     IntegerField,
     DecimalField,
     CharField,
@@ -49,7 +43,7 @@ from apps.product.models import (
     ProductSaleType,
 )
 
-# مسیر را در صورت متفاوت بودن اپلیکیشن تخفیف اصلاح کن.
+# مسیر واقعی اپلیکیشن تخفیف
 from apps.discount.models import DiscountBasket
 
 
@@ -60,8 +54,8 @@ from apps.discount.models import DiscountBasket
 SHOP_INITIAL_SIZE = 8
 SHOP_LOAD_MORE_SIZE = 8
 
-SHOP_CATEGORY_CACHE_KEY = "shop:categories:v3"
-SHOP_CACHE_VERSION_KEY = "shop:cache:version:v3"
+SHOP_CATEGORY_CACHE_KEY = "shop:categories:v4"
+SHOP_CACHE_VERSION_KEY = "shop:cache:version:v4"
 
 SHOP_CATEGORY_CACHE_TIMEOUT = 300
 SHOP_SECTIONS_CACHE_TIMEOUT = 30
@@ -72,10 +66,11 @@ SHOP_MAX_OFFSET = 100000
 
 
 # =========================================================
-# CACHE VERSION
+# CACHE
 # =========================================================
 
 def get_shop_cache_version():
+
     return cache.get(
         SHOP_CACHE_VERSION_KEY,
         "1",
@@ -84,9 +79,8 @@ def get_shop_cache_version():
 
 def invalidate_shop_cache():
     """
-    با تغییر محصول، دسته‌بندی، قیمت یا تخفیف فراخوانی شود.
-
-    تغییر نسخه باعث می‌شود کلیدهای کش قبلی دیگر استفاده نشوند.
+    با تغییر محصولات، دسته‌بندی‌ها، قیمت‌ها و تخفیف‌ها
+    کش فروشگاه باطل می‌شود.
     """
 
     cache.set(
@@ -95,7 +89,9 @@ def invalidate_shop_cache():
         timeout=None,
     )
 
-    cache.delete(SHOP_CATEGORY_CACHE_KEY)
+    cache.delete(
+        SHOP_CATEGORY_CACHE_KEY
+    )
 
 
 # =========================================================
@@ -103,9 +99,6 @@ def invalidate_shop_cache():
 # =========================================================
 
 def normalize_shop_text(value):
-    """
-    یکسان‌سازی متن فارسی برای جستجو.
-    """
 
     if not value:
         return ""
@@ -129,9 +122,6 @@ def normalize_shop_text(value):
 
 
 def get_shop_search_variants(query):
-    """
-    پشتیبانی از حروف فارسی و عربی در جستجو.
-    """
 
     if not query:
         return []
@@ -148,9 +138,6 @@ def get_shop_search_variants(query):
 
 
 def build_shop_search_query(query):
-    """
-    ساخت شرط جستجوی محصولات.
-    """
 
     search_query = Q()
 
@@ -168,50 +155,72 @@ def build_shop_search_query(query):
 
 
 # =========================================================
-# LEAF CATEGORIES
+# LEVEL 3 CATEGORIES
 # =========================================================
 
 def _build_shop_categories():
     """
-    دریافت آخرین سطح دسته‌بندی‌ها.
+    فقط دسته‌بندی‌های دقیقاً سطح سوم.
 
-    دسته‌بندی والد نمایش داده نمی‌شود.
-    فقط دسته‌بندی‌های فعال دارای محصول نمایش داده می‌شوند.
+    سطح اول:
+        تجهیزات پزشکی
+
+    سطح دوم:
+        دستکش
+
+    سطح سوم:
+        دستکش لاتکس
+
+    دسته‌بندی‌های سطح اول و دوم نمایش داده نمی‌شوند.
     """
 
-    active_children = Category.objects.filter(
-        parent_id=OuterRef("pk"),
-        isActive=True,
-    )
-
-    return list(
+    categories = (
         Category.objects
-        .filter(isActive=True)
-        .annotate(
-            has_active_children=Exists(
-                active_children
-            ),
 
+        .filter(
+            isActive=True,
+
+            # دسته‌بندی باید والد داشته باشد.
+            parent__isnull=False,
+
+            # والد باید خودش والد داشته باشد.
+            parent__parent__isnull=False,
+
+            # والدِ والد باید دسته‌بندی ریشه باشد.
+            # یعنی سطح چهارم یا بالاتر نباشد.
+            parent__parent__parent__isnull=True,
+
+            # والدها نیز فعال باشند.
+            parent__isActive=True,
+            parent__parent__isActive=True,
+        )
+
+        .annotate(
             product_count=Count(
                 "products",
-                filter=Q(products__isActive=True),
+                filter=Q(
+                    products__isActive=True
+                ),
                 distinct=True,
-            ),
+            )
         )
+
         .filter(
-            has_active_children=False,
-            product_count__gt=0,
+            product_count__gt=0
         )
+
         .order_by(
             "-product_count",
             "title",
         )
     )
 
+    return list(categories)
+
 
 def get_shop_categories():
     """
-    کش دسته‌بندی‌های برگ.
+    کش دسته‌بندی‌های سطح سوم.
     """
 
     return cache.get_or_set(
@@ -221,12 +230,12 @@ def get_shop_categories():
     )
 
 
-def select_shop_categories(categories, category_value):
+def select_shop_categories(
+    categories,
+    category_value,
+):
     """
-    انتخاب یک دسته‌بندی از میان دسته‌بندی‌های برگ.
-
-    اگر دسته‌بندی انتخاب نشده باشد، تمام دسته‌بندی‌ها
-    نمایش داده می‌شوند.
+    انتخاب دسته‌بندی از میان دسته‌بندی‌های سطح سوم.
     """
 
     if not category_value:
@@ -234,7 +243,9 @@ def select_shop_categories(categories, category_value):
 
     try:
         category_id = int(category_value)
+
     except (TypeError, ValueError):
+
         return [], category_value
 
     selected_category = next(
@@ -249,7 +260,10 @@ def select_shop_categories(categories, category_value):
     if selected_category is None:
         return [], category_value
 
-    return [selected_category], str(selected_category.pk)
+    return (
+        [selected_category],
+        str(selected_category.pk),
+    )
 
 
 # =========================================================
@@ -257,9 +271,6 @@ def select_shop_categories(categories, category_value):
 # =========================================================
 
 def get_shop_filters(request):
-    """
-    دریافت و اعتبارسنجی فیلترهای فروشگاه.
-    """
 
     query = normalize_shop_text(
         request.GET.get("q", "")
@@ -303,16 +314,17 @@ def get_shop_filters(request):
 
 def get_active_product_discounts():
     """
-    دریافت تخفیف‌های معتبر یک محصول.
+    تخفیف‌های معتبر محصول.
 
-    اگر چند سبد تخفیف معتبر وجود داشته باشد،
-    بیشترین درصد تخفیف انتخاب می‌شود.
+    در صورت وجود چند تخفیف معتبر،
+    بیشترین درصد انتخاب می‌شود.
     """
 
     now = timezone.now()
 
     return (
         DiscountBasket.objects
+
         .filter(
             discountOfBasket__product_id=OuterRef("pk"),
             isActive=True,
@@ -321,38 +333,12 @@ def get_active_product_discounts():
             discount__gt=0,
             discount__lte=100,
         )
+
         .order_by(
             "-discount",
             "-startDate",
             "pk",
         )
-    )
-
-
-# =========================================================
-# PRODUCT SALE TYPE PREFETCH
-# =========================================================
-
-def get_shop_sale_prefetch():
-    """
-    دریافت انواع فروش فعال محصولات.
-
-    ارزان‌ترین نوع فروش اولویت دارد.
-    """
-
-    sale_queryset = (
-        ProductSaleType.objects
-        .filter(isActive=True)
-        .order_by(
-            "price",
-            "pk",
-        )
-    )
-
-    return Prefetch(
-        "saleTypes",
-        queryset=sale_queryset,
-        to_attr="shop_active_sale_types",
     )
 
 
@@ -397,34 +383,29 @@ def get_shop_product_queryset(
     discounted_only=False,
 ):
     """
-    ساخت QuerySet اصلی فروشگاه.
+    دریافت محصولات فروشگاه.
 
-    منبع قیمت:
-        ProductSaleType.price
+    هیچ اطلاعاتی از عنوان یا نوع فروش به تمپلیت
+    ارسال نمی‌شود.
 
-    منبع تخفیف:
-        DiscountBasket.discount
-
-    تخفیف:
-        معتبر از نظر وضعیت و تاریخ
-
-    اگر چند تخفیف فعال باشد:
-        بیشترین درصد انتخاب می‌شود.
+    فقط قیمت از ProductSaleType استخراج می‌شود.
     """
 
     if not category_ids:
         return Product.objects.none()
 
     # -----------------------------------------------------
-    # ارزان‌ترین نوع فروش فعال
+    # PRICE SOURCE
     # -----------------------------------------------------
 
     sale_queryset = (
         ProductSaleType.objects
+
         .filter(
             product_id=OuterRef("pk"),
             isActive=True,
         )
+
         .order_by(
             "price",
             "pk",
@@ -437,7 +418,7 @@ def get_shop_product_queryset(
     )
 
     # -----------------------------------------------------
-    # تخفیف معتبر
+    # ACTIVE DISCOUNTS
     # -----------------------------------------------------
 
     active_discounts = get_active_product_discounts()
@@ -458,17 +439,20 @@ def get_shop_product_queryset(
     )
 
     # -----------------------------------------------------
-    # محصولات
+    # PRODUCTS
     # -----------------------------------------------------
 
     products = (
         Product.objects
+
         .filter(
             isActive=True,
             category__isActive=True,
             category__id__in=category_ids,
         )
+
         .select_related("brand")
+
         .annotate(
             shop_base_price=base_price_subquery,
 
@@ -490,6 +474,7 @@ def get_shop_product_queryset(
                 active_discounts
             ),
         )
+
         .order_by()
     )
 
@@ -515,7 +500,7 @@ def get_shop_product_queryset(
         )
 
     # -----------------------------------------------------
-    # FINAL PRICE CALCULATION
+    # FINAL PRICE
     # -----------------------------------------------------
 
     decimal_field = DecimalField(
@@ -562,48 +547,32 @@ def get_shop_product_queryset(
 
 def prepare_shop_products(products):
     """
-    آماده‌سازی اطلاعات کارت محصولات.
+    آماده‌سازی اطلاعات نمایشی کارت.
 
-    این تابع کوئری اضافه اجرا نمی‌کند.
+    نوع فروش و شیء ProductSaleType به تمپلیت ارسال نمی‌شود.
     """
 
     for product in products:
 
-        sale_types = getattr(
-            product,
-            "shop_active_sale_types",
-            [],
+        product.shop_original_price = (
+            product.shop_base_price
         )
 
-        product.shop_sale = (
-            sale_types[0]
-            if sale_types
-            else None
+        product.shop_effective_price = (
+            product.shop_price
         )
 
-        product.discount_percent = 0
-        product.shop_original_price = None
-        product.shop_effective_price = None
+        if product.shop_base_price is not None:
 
-        product.shop_discount_title = ""
-        product.shop_is_amazing = False
+            product.discount_percent = int(
+                product.shop_discount_percent or 0
+            )
 
-        if not product.shop_sale:
-            continue
+        else:
 
-        sale = product.shop_sale
+            product.discount_percent = 0
 
-        original_price = sale.price
-
-        discount_percent = int(
-            getattr(
-                product,
-                "shop_discount_percent",
-                0,
-            ) or 0
-        )
-
-        product.shop_original_price = original_price
+            product.shop_effective_price = None
 
         product.shop_discount_title = (
             getattr(
@@ -614,33 +583,8 @@ def prepare_shop_products(products):
         )
 
         product.shop_is_amazing = bool(
-            getattr(
-                product,
-                "shop_is_amazing",
-                False,
-            )
+            product.shop_is_amazing
         )
-
-        if 0 < discount_percent <= 100:
-
-            effective_price = (
-                Decimal(original_price)
-                * Decimal(100 - discount_percent)
-                / Decimal(100)
-            ).quantize(
-                Decimal("1"),
-                rounding=ROUND_HALF_UP,
-            )
-
-            product.discount_percent = discount_percent
-
-            product.shop_effective_price = int(
-                effective_price
-            )
-
-        else:
-
-            product.shop_effective_price = original_price
 
     return products
 
@@ -656,14 +600,13 @@ def build_shop_sections(
     sort="newest",
 ):
     """
-    ساخت محصولات دسته‌بندی‌ها.
+    ساخت بخش محصولات برای دسته‌بندی‌های سطح سوم.
 
-    هر محصول در تمام دسته‌بندی‌های برگ مرتبط نمایش داده می‌شود.
+    بارگذاری اولیه:
+        8 محصول + 1 محصول برای تشخیص Load More
 
-    بارگذاری اولیه هر بخش:
-        8 محصول + یک محصول اضافه برای تشخیص Load More
-
-    تعداد محصولات یکتا در result_count محاسبه می‌شود.
+    هر محصول در تمام دسته‌بندی‌های سطح سوم مرتبط
+    نمایش داده می‌شود.
     """
 
     if not categories:
@@ -680,7 +623,7 @@ def build_shop_sections(
         discounted_only=discounted_only,
     )
 
-    # تعداد محصولات یکتا در کل نتیجه
+    # تعداد محصولات یکتا
     result_count = (
         products_queryset
         .order_by()
@@ -689,12 +632,17 @@ def build_shop_sections(
         .count()
     )
 
-    # دریافت محصولات به تفکیک دسته‌بندی با یک Query
+    # -----------------------------------------------------
+    # GROUP PRODUCTS BY CATEGORY
+    # -----------------------------------------------------
+
     products = (
         products_queryset
+
         .annotate(
             shop_category_id=F("category__id")
         )
+
         .annotate(
             shop_row=Window(
                 expression=RowNumber(),
@@ -706,15 +654,14 @@ def build_shop_sections(
                 order_by=get_shop_ordering(sort),
             )
         )
+
         .filter(
             shop_row__lte=SHOP_INITIAL_SIZE + 1
         )
+
         .order_by(
             "shop_category_id",
             "shop_row",
-        )
-        .prefetch_related(
-            get_shop_sale_prefetch()
         )
     )
 
@@ -728,6 +675,10 @@ def build_shop_sections(
         grouped_products[
             product.shop_category_id
         ].append(product)
+
+    # -----------------------------------------------------
+    # BUILD SECTIONS
+    # -----------------------------------------------------
 
     sections = []
 
@@ -773,6 +724,10 @@ def get_shop_sections_payload(
     discounted_only,
     sort,
 ):
+    """
+    کش HTML بخش‌های فروشگاه.
+    """
+
     category_ids = [
         category.pk
         for category in categories
@@ -795,7 +750,7 @@ def get_shop_sections_payload(
         ).encode("utf-8")
     ).hexdigest()
 
-    cache_key = f"shop:sections:v3:{cache_hash}"
+    cache_key = f"shop:sections:v4:{cache_hash}"
 
     cached_payload = cache.get(cache_key)
 
@@ -830,8 +785,9 @@ def get_shop_sections_payload(
 
     return payload
 
+
 # =========================================================
-# MAIN SHOP VIEW
+# VIEW 1: SHOP
 # =========================================================
 
 @require_GET
@@ -859,6 +815,7 @@ def shop(request):
     )
 
     context = {
+
         "categories": categories,
 
         "result_count": payload["result_count"],
@@ -890,20 +847,13 @@ def shop(request):
 
 
 # =========================================================
-# AJAX SEARCH AND FILTER
+# VIEW 2: AJAX SEARCH
 # =========================================================
 
 @require_GET
 def shop_search(request):
     """
-    جستجوی بک‌اند و فیلتر فروشگاه.
-
-    خروجی:
-        sections_html
-        result_count
-        selected_category_id
-
-    هیچ انتقال صفحه‌ای اتفاق نمی‌افتد.
+    جستجو و فیلترینگ بک‌اند.
     """
 
     categories = get_shop_categories()
@@ -925,6 +875,7 @@ def shop_search(request):
     )
 
     return JsonResponse({
+
         "success": True,
 
         "sections_html": payload["sections_html"],
@@ -932,11 +883,12 @@ def shop_search(request):
         "result_count": payload["result_count"],
 
         "selected_category_id": selected_category_id,
+
     })
 
 
 # =========================================================
-# LOAD MORE CACHE
+# LOAD MORE CACHE KEY
 # =========================================================
 
 def get_shop_load_more_cache_key(
@@ -944,20 +896,21 @@ def get_shop_load_more_cache_key(
     offset,
     filters,
 ):
-    """
-    کلید اختصاصی Load More.
-
-    تغییر دسته‌بندی، جستجو، تخفیف، مرتب‌سازی یا Offset
-    باعث ایجاد کش مستقل می‌شود.
-    """
 
     cache_data = {
+
         "version": get_shop_cache_version(),
+
         "category": category_id,
+
         "offset": offset,
+
         "query": filters["query"],
+
         "discounted": filters["discounted_only"],
+
         "sort": filters["sort"],
+
         "size": SHOP_LOAD_MORE_SIZE,
     }
 
@@ -969,21 +922,17 @@ def get_shop_load_more_cache_key(
         ).encode("utf-8")
     ).hexdigest()
 
-    return f"shop:load-more:v3:{digest}"
+    return f"shop:load-more:v4:{digest}"
 
 
 # =========================================================
-# AJAX LOAD MORE
+# VIEW 3: LOAD MORE
 # =========================================================
 
 @require_GET
 def shop_load_more(request):
     """
-    بارگذاری بیشتر محصولات یک دسته‌بندی مشخص.
-
-    هر دسته‌بندی Offset مستقل دارد.
-
-    هیچ Pagination شماره‌ای وجود ندارد.
+    بارگذاری مستقل محصولات هر دسته‌بندی سطح سوم.
     """
 
     categories = get_shop_categories()
@@ -991,16 +940,17 @@ def shop_load_more(request):
     filters = get_shop_filters(request)
 
     # -----------------------------------------------------
-    # Category validation
+    # CATEGORY
     # -----------------------------------------------------
 
-    category_value = request.GET.get(
-        "section_category",
-        "",
-    ).strip()
-
     try:
-        category_id = int(category_value)
+
+        category_id = int(
+            request.GET.get(
+                "section_category",
+                "",
+            )
+        )
 
     except (TypeError, ValueError):
 
@@ -1032,7 +982,7 @@ def shop_load_more(request):
         )
 
     # -----------------------------------------------------
-    # Validate selected category filter
+    # FILTER VALIDATION
     # -----------------------------------------------------
 
     if (
@@ -1043,13 +993,13 @@ def shop_load_more(request):
         return JsonResponse(
             {
                 "success": False,
-                "message": "دسته‌بندی درخواست‌شده معتبر نیست.",
+                "message": "درخواست دسته‌بندی نامعتبر است.",
             },
             status=400,
         )
 
     # -----------------------------------------------------
-    # Offset validation
+    # OFFSET
     # -----------------------------------------------------
 
     try:
@@ -1081,7 +1031,7 @@ def shop_load_more(request):
         )
 
     # -----------------------------------------------------
-    # Cache lookup
+    # CACHE
     # -----------------------------------------------------
 
     cache_key = get_shop_load_more_cache_key(
@@ -1100,7 +1050,7 @@ def shop_load_more(request):
         })
 
     # -----------------------------------------------------
-    # Product Query
+    # PRODUCTS
     # -----------------------------------------------------
 
     products_queryset = get_shop_product_queryset(
@@ -1111,17 +1061,13 @@ def shop_load_more(request):
 
     products = list(
         products_queryset
+
         .order_by(
             *get_shop_ordering(filters["sort"])
         )
-        .prefetch_related(
-            get_shop_sale_prefetch()
-        )[offset:offset + SHOP_LOAD_MORE_SIZE + 1]
-    )
 
-    # -----------------------------------------------------
-    # Has More
-    # -----------------------------------------------------
+        [offset:offset + SHOP_LOAD_MORE_SIZE + 1]
+    )
 
     has_more = (
         len(products) > SHOP_LOAD_MORE_SIZE
@@ -1136,7 +1082,7 @@ def shop_load_more(request):
     )
 
     # -----------------------------------------------------
-    # Render HTML
+    # RENDER
     # -----------------------------------------------------
 
     products_html = render_to_string(
@@ -1146,17 +1092,15 @@ def shop_load_more(request):
         },
     )
 
-    next_offset = offset + len(visible_products)
-
     payload = {
-        "html": products_html,
-        "has_more": has_more,
-        "next_offset": next_offset,
-    }
 
-    # -----------------------------------------------------
-    # Cache result
-    # -----------------------------------------------------
+        "html": products_html,
+
+        "has_more": has_more,
+
+        "next_offset": offset + len(visible_products),
+
+    }
 
     cache.set(
         cache_key,
