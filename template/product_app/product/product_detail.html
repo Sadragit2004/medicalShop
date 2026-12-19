@@ -1353,7 +1353,7 @@ input[type="number"]::-webkit-outer-spin-button {
 <!-- نوار ثابت پایین برای موبایل -->
 
 
-<main class="container pd-page">
+<main class="container pd-page" data-product-stock="{{ product_stock|default:product.stock|default:0|unlocalize }}">
     <!-- پس‌زمینه تزئینی -->
     <div class="pd-bg" aria-hidden="true"><span></span><span></span></div>
 
@@ -1726,7 +1726,7 @@ input[type="number"]::-webkit-outer-spin-button {
                                        value="{{ q_min|unlocalize }}"
                                        data-per-carton="{{ per_carton|default:1|unlocalize }}"
                                        onchange="validateQty(this)">
-                                <span class="bx-qty-unit">{% if default_sale_type.typeSale == 2 %}{{ product_type_title.title|default:"بسته" }}{% else %}عدد{% endif %}</span>
+                                <span class="bx-qty-unit" id="bx-qty-unit">{% if default_sale_type.typeSale == 2 %}{{ product_type_title.title|default:"بسته" }}{% else %}عدد{% endif %}</span>
                             </div>
                         </div>
 
@@ -1764,6 +1764,7 @@ input[type="number"]::-webkit-outer-spin-button {
                         </span>
                         <svg class="w-5 h-5"><use href="#shopping-bag"></use></svg>
                     </button>
+                    <div id="pd-cart-feedback" class="bx-feedback" hidden></div>
                 </div>
 
             {% endif %}
