@@ -65,7 +65,7 @@ overlay?.addEventListener('click', () => {
   overlay.classList.remove('active');
   searchModal.classList.remove('active');
   searchButton.classList.remove('active');
-  cart.classList.remove('active');
+  cart?.classList.remove('active');
   citylistMenu.classList.remove('active');
   mobileMenu.classList.remove('active')
 });
@@ -86,7 +86,7 @@ openCartButton?.addEventListener('click', () => {
 
 // Event Listener for Closing Cart
 closeCartButton?.addEventListener('click', () => {
-  cart.classList.remove('active');
+  cart?.classList.remove('active');
   overlay.classList.remove('active');
 });
 

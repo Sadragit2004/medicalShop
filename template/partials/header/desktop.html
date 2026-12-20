@@ -93,41 +93,14 @@
                 </button>
                 {% endif %}
 
-                <!-- Shopping cart -->
-                <button class="flex-center p-2 hdr-theme-bg hdr-btn text-gray-100 rounded-full open-cart relative" aria-label="سبد خرید">
+                <!-- Shopping cart: direct link to cart page -->
+                <a href="{% url 'order:cart_page' %}" class="flex-center p-2 hdr-theme-bg hdr-btn text-gray-100 rounded-full relative" aria-label="سبد خرید">
                     <svg class="size-6"><use href="#shopping-bag" /></svg>
                     <span class="cart-counter absolute -top-1 -right-1 flex h-4 w-4" style="display: none;">
                         <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-600 opacity-75"></span>
                         <span class="relative inline-flex rounded-full h-4 w-4 bg-red-500 text-xs pt-1 flex-center text-white">0</span>
                     </span>
-                </button>
-
-                <!-- Cart -->
-                <div class="cart">
-                    <div class="flex items-center justify-between pb-2 border-b-2 border-gray-200 dark:border-gray-600 text-gray-800 dark:text-gray-300">
-                        <span class="font-DanaMedium text-lg">سبد خرید <span class="text-sm text-gray-400 font-Dana">(0 مورد)</span></span>
-                        <svg class="size-5 cursor-pointer close-cart mb-.5"><use href="#x-mark" /></svg>
-                    </div>
-
-                    <div class="flex flex-col divide-y-2 divide-gray-200 dark:divide-gray-600 my-4">
-                        <div class="py-8 text-center text-gray-500">
-                            <svg class="w-16 h-16 mx-auto mb-4 text-gray-300"><use href="#shopping-bag"></use></svg>
-                            <p>سبد خرید شما خالی است</p>
-                        </div>
-                    </div>
-
-                    <div class="w-[90%] fixed bottom-2 flex items-center justify-between border-t-2 border-gray-200 dark:border-gray-600 pt-4">
-                        <div>
-                            <p class="text-gray-500 dark:text-gray-300 text-sm">مبلغ قابل پرداخت :</p>
-                            <p class="text-lg hdr-theme-text font-DanaDemiBold cart-total-price">0
-                                <span class="font-Dana text-sm">تومان</span>
-                            </p>
-                        </div>
-                        <a href="{% url 'order:cart_page' %}" class="py-2 px-4 hdr-theme-bg hdr-btn flex-center transition-all rounded-lg text-gray-200">
-                            ثبت سفارش
-                        </a>
-                    </div>
-                </div>
+                </a>
 
             </div>
         </div>
