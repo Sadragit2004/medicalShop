@@ -15,19 +15,6 @@
         {% if cart_items %}<span class="ct-chip" id="cart-items-count">{{ cart_count }} کالا</span>{% endif %}
     </header>
 
-    {% if is_foreign_ip %}
-    <section class="ct-geoip-notice" role="status" aria-live="polite">
-        <span class="ct-geoip-notice-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"/></svg>
-        </span>
-        <span class="ct-geoip-notice-copy">
-            <strong>اتصال شما خارج از ایران شناسایی شده است.</strong>
-            <small>برای استفاده از سایا مدیکال، لطفاً فیلترشکن یا پروکسی خود را خاموش کنید. اگر داخل ایران هستید، پس از خاموش کردن دوباره بررسی کنید.</small>
-        </span>
-        <button type="button" class="ct-geoip-notice-refresh" onclick="window.location.reload()">بررسی مجدد</button>
-    </section>
-    {% endif %}
-
     {% if messages %}
         <div class="ct-msgs" aria-live="polite">
             {% for message in messages %}<div class="ct-msg ct-msg--{{ message.tags|default:'info' }}">{{ message }}</div>{% endfor %}
@@ -304,16 +291,21 @@
                     <strong><span id="payable-total">—</span> تومان</strong>
                 </div>
 
-            
+                {% if is_foreign_ip %}
+                <div class="ct-pay-warn" role="alert">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2.5 20h19L12 3z"/><path d="M12 9v5"/><circle cx="12" cy="17.5" r="1"/></svg>
+                    <span>فیلترشکن شما باعث مشکل در پرداخت می‌شود؛ لطفاً قبل از پرداخت آن را خاموش کنید.</span>
+                </div>
+                {% endif %}
+
+                <div class="ct-cta">
+                    <button type="submit" id="pay-button" class="ct-pay">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+                        <span id="pay-button-label">پرداخت اینترنتی</span>
+                    </button>
+                </div>
             </div>
 
-            <div class="ct-cta">
-                <button type="submit" id="pay-button" class="ct-pay">
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
-                    <span id="pay-button-label">ورود به درگاه پرداخت</span>
-                    <span id="pay-amount"></span>
-                </button>
-            </div>
         </aside>
     </form>
 
@@ -401,7 +393,7 @@
     const gSt = $('g-state'), gCi = $('g-city'), gDet = $('g-detail'), gPost = $('g-postal');
     const modal = $('address-modal'), mSt = $('m-state'), mCi = $('m-city'), mDet = $('m-detail'), mPost = $('m-postal'), mSave = $('address-modal-save');
     const shipTotal = $('shipping-total'), payable = $('payable-total'), shipMsg = $('shipping-message'), cod = $('cod-note');
-    const pay = $('pay-button'), payLabel = $('pay-button-label'), payAmt = $('pay-amount');
+    const pay = $('pay-button'), payLabel = $('pay-button-label');
     const fFirst = $('field-first-name'), fLast = $('field-last-name'), fPhone = $('field-phone');
     const bAddr = $('block-address'), bShip = $('block-shipping');
 
@@ -477,7 +469,6 @@
 
     const setPay = v => {
         payable.textContent = v;
-        payAmt.textContent = v === '—' ? '' : v + ' تومان';
     };
 
     const toast = (msg, type = 'ok') => {
@@ -1213,7 +1204,7 @@
     window.addEventListener('pageshow', () => {
         pay.disabled = false;
         pay.classList.remove('is-loading');
-        payLabel.textContent = 'ورود به درگاه پرداخت';
+        payLabel.textContent = 'پرداخت اینترنتی';
     });
 
     /* ---------- مقداردهی اولیه ---------- */
@@ -2390,6 +2381,55 @@
     margin-top: 12px;
     padding: 0;
     background: transparent;
+}
+
+/* هشدار کوتاه فیلترشکن قبل از پرداخت */
+.ct-pay-warn {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin-top: 8px;
+    padding: 9px 11px;
+    border-radius: 13px;
+    border: 1px solid rgba(217, 119, 6, .30);
+    border-inline-start: 3px solid #d97706;
+    background: rgba(217, 119, 6, .10);
+    color: #92400e;
+    font-size: .8rem;
+    font-weight: 700;
+    line-height: 1.85;
+}
+
+.ct-pay-warn svg {
+    width: 18px;
+    height: 18px;
+    flex: 0 0 auto;
+    margin-top: 2px;
+    fill: none;
+    stroke: #d97706;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.dark .ct-pay-warn {
+    background: rgba(251, 191, 36, .12);
+    border-color: rgba(251, 191, 36, .30);
+    border-inline-start-color: #fbbf24;
+    color: #fbbf24;
+}
+
+.dark .ct-pay-warn svg {
+    stroke: #fbbf24;
+}
+
+/* دکمه پرداخت داخل باکس خلاصه */
+.ct-sum .ct-cta {
+    margin-top: 10px;
+}
+
+.ct-sum .ct-pay {
+    border-radius: 15px;
 }
 
 .ct-pay {
