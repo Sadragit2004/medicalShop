@@ -30,6 +30,19 @@ PENDING_CHECKOUT_ORDER_SESSION_KEY = "pending_checkout_order_id"
 # Helpers
 # ============================================================
 
+def _clean_checkout_text(value):
+    """متن خالی/None را به رشته خالی تبدیل می‌کند تا مقدار «None» ذخیره یا ارسال نشود."""
+    if value is None:
+        return ""
+
+    text = str(value).strip()
+
+    if text.lower() in ("none", "null"):
+        return ""
+
+    return text
+
+
 def _normalize_digits(value):
     value = str(value or "")
 
@@ -89,21 +102,21 @@ def _login_for_checkout(request):
 
 def _parse_checkout_payload(post_data):
     return {
-        "first_name": (
-            post_data.get("first_name") or ""
-        ).strip(),
+        "first_name": _clean_checkout_text(
+            post_data.get("first_name")
+        ),
 
-        "last_name": (
-            post_data.get("last_name") or ""
-        ).strip(),
+        "last_name": _clean_checkout_text(
+            post_data.get("last_name")
+        ),
 
         "phone": _normalize_digits(
-            post_data.get("phone")
+            _clean_checkout_text(post_data.get("phone"))
         ).strip(),
 
-        "description": (
-            post_data.get("description") or ""
-        ).strip(),
+        "description": _clean_checkout_text(
+            post_data.get("description")
+        ),
 
         "address_mode": (
             post_data.get("address_mode") or "new"
@@ -634,12 +647,19 @@ def cart_page(request):
         cart_items = cart.get_cart_items()
         total_price = cart.calc_total_price()
 
-        checkout_data = dict(
-            request.session.get(
-                "cart_checkout_draft",
-                {},
-            ) or {}
-        )
+        checkout_data = {
+            key: (
+                _clean_checkout_text(value)
+                if isinstance(value, str) or value is None
+                else value
+            )
+            for key, value in (
+                request.session.get(
+                    "cart_checkout_draft",
+                    {},
+                ) or {}
+            ).items()
+        }
 
         if request.user.is_authenticated:
 
@@ -755,19 +775,25 @@ def cart_page(request):
             "is_authenticated": request.user.is_authenticated,
 
             "profile_first_name": (
-                getattr(request.user, "name", "")
+                _clean_checkout_text(
+                    getattr(request.user, "name", "")
+                )
                 if request.user.is_authenticated
                 else ""
             ),
 
             "profile_last_name": (
-                getattr(request.user, "family", "")
+                _clean_checkout_text(
+                    getattr(request.user, "family", "")
+                )
                 if request.user.is_authenticated
                 else ""
             ),
 
             "profile_phone": (
-                getattr(request.user, "mobileNumber", "")
+                _clean_checkout_text(
+                    getattr(request.user, "mobileNumber", "")
+                )
                 if request.user.is_authenticated
                 else ""
             ),
