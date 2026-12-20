@@ -1799,11 +1799,11 @@ input[type="number"]::-webkit-outer-spin-button {
                         </button>
                     </div>
 
-                    <!-- اطلاعات سفارش: مستقل و بیرون از باکس +/- -->
-                    <div class="bx-qty-sub" id="qty-sub"></div>
-
                     <!-- هشدار قانون تعداد (حداقل خرید / مضرب بودن) -->
                     <div class="bx-qty-warn" id="qty-warn" role="alert" aria-live="polite" hidden></div>
+
+                    <!-- اطلاعات سفارش: مستقل و بیرون از باکس +/- -->
+                    <div class="bx-qty-sub" id="qty-sub"></div>
 
                     <!-- فقط وقتی موجودی کم است -->
                     {% if product.stock <= 10 %}
