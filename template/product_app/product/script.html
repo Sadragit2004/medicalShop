@@ -321,10 +321,21 @@ function setupCartFunctionality() {
     }
 
     function getQuantityForSubmit() {
+        // صفحه جزئیات محصول: تعداد باید برای فروش بسته‌ای به «عدد» تبدیل شود
+        if (window.pdPurchase && typeof window.pdPurchase.getQuantity === 'function') {
+            return window.pdPurchase.getQuantity();
+        }
         if (window.pdOrderStepper) {
             return window.pdOrderStepper.getQuantity();
         }
         return quantityInput ? (parseInt(quantityInput.value, 10) || 0) : 0;
+    }
+
+    function getSaleTypeForSubmit() {
+        if (window.pdPurchase && typeof window.pdPurchase.getSaleType === 'function') {
+            return window.pdPurchase.getSaleType();
+        }
+        return window.currentSaleType || 1;
     }
 
     // ========================
@@ -380,8 +391,10 @@ function setupCartFunctionality() {
             const productData = {
                 product_id: productId,
                 quantity: quantity,
-                sale_type: window.currentSaleType,
-                detail: ''
+                sale_type: getSaleTypeForSubmit(),
+                detail: (window.pdPurchase && typeof window.pdPurchase.getDetail === 'function')
+                    ? window.pdPurchase.getDetail()
+                    : ''
             };
 
             try {
@@ -491,6 +504,10 @@ function setupCartFunctionality() {
     const saleTypeBtns = Array.from(document.querySelectorAll('.sale-type-btn'));
     saleTypeBtns.forEach(btn => {
         btn.addEventListener('click', function() {
+            // در صفحه جزئیات محصول، تغییر نوع فروش را خود صفحه مدیریت می‌کند
+            if (window.pdPurchase) {
+                return;
+            }
             if (isProcessing || this.classList.contains('is-active')) {
                 return;
             }

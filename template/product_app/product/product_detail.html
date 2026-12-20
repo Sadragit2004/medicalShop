@@ -654,6 +654,21 @@
 
 .bx-note svg { width: 16px; height: 16px; flex: 0 0 auto; color: var(--pd-teal); }
 
+.bx-note[hidden] { display: none; }
+
+.bx-feedback {
+    margin-top: 8px;
+    padding: 8px 12px;
+    border-radius: 12px;
+    background: rgba(239, 68, 68, 0.1);
+    color: #b91c1c;
+    font-size: 12.5px;
+    line-height: 1.8;
+    text-align: center;
+}
+
+.bx-feedback[hidden] { display: none; }
+
 /* انتخاب نوع فروش (فقط وقتی چند قیمت داریم) */
 .bx-types {
     display: flex;
@@ -1745,9 +1760,9 @@ input[type="number"]::-webkit-outer-spin-button {
 
                     <!-- ۵) مجموع (یک عدد بزرگ برای هر سه نوع فروش) -->
                     <div class="bx-total">
-                        <span class="bx-total-label">مجموع</span>
+                        <span class="bx-total-label">مجموع خرید</span>
                         <div class="bx-total-value">
-                            <span id="total-price" data-unit-price="{{ default_sale_type.final_price|default:default_sale_type.price|default:0|unlocalize }}">0</span><small>تومان</small>
+                            <span id="total-price" data-unit-price="{{ default_sale_type.final_price|default:default_sale_type.price|default:0|unlocalize }}">۰ تومان</span>
                         </div>
                     </div>
                 {% endif %}
@@ -2047,7 +2062,32 @@ const pdCfg = {
     finalPrice: {{ default_sale_type.final_price|default:0|unlocalize }},
     discount: {{ discount_percent|default:0|unlocalize }},
     isCall: {% if is_call %}true{% else %}false{% endif %},
+    perCarton: {{ default_sale_type.memberCarton|default:member_carton_value|default:0|unlocalize }},
+    limitedSale: {{ default_sale_type.limitedSale|default:0|unlocalize }},
     cartonTitle: "{{ product_type_title.title|default:'بسته'|escapejs }}"
+};
+
+// رابط مشترک صفحه خرید؛ script.html از همین برای تعداد/نوع فروش استفاده می‌کند
+window.pdPurchase = {
+    getSaleType: function () {
+        return Number(pdCfg.typeSale) || 1;
+    },
+    // بک‌اند همیشه «تعداد عدد» را می‌گیرد:
+    // نوع ۲ (بسته) = تعداد بسته × تعداد عدد داخل بسته، بقیه = همان عدد ورودی
+    getQuantity: function () {
+        const input = document.getElementById('quantity');
+        if (!input) return 0;
+        const value = Math.max(0, parseInt(input.value, 10) || 0);
+        if ((Number(pdCfg.typeSale) || 1) === 2) {
+            const per = Math.max(1, parseInt(input.dataset.perCarton, 10) || pdCfg.perCarton || 1);
+            return value * per;
+        }
+        return value;
+    },
+    getDetail: function () {
+        const size = document.getElementById('selected-size');
+        return size ? size.value : '';
+    }
 };
 </script>
 
@@ -2356,14 +2396,30 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     // ========================
+    // تغییر نوع فروش (قیمت، محدوده تعداد و برچسب‌ها با هم عوض می‌شوند)
+    // ========================
+    const saleButtons = document.querySelectorAll('.bx-types .sale-type-btn');
+    saleButtons.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            applySaleOption(btn);
+        });
+    });
+
+    // ========================
     // مقداردهی اولیه تعداد و مجموع
     // ========================
     const qtyInput = document.getElementById('quantity');
     if (qtyInput) {
         validateQty(qtyInput);
     }
-    // بعد از بارگذاری کامل (و اجرای اسکریپت‌های دیگر) متن دکمه دوباره هماهنگ شود
-    window.addEventListener('load', syncAddButton);
+    // بعد از بارگذاری کامل (و اجرای اسکریپت‌های دیگر) متن دکمه و مجموع دوباره هماهنگ شود
+    window.addEventListener('load', function () {
+        if (qtyInput) {
+            validateQty(qtyInput);
+        } else {
+            syncAddButton();
+        }
+    });
 });
 
 // =====================================================
@@ -2413,13 +2469,99 @@ function validateQty(input) {
     refreshQtySummary(input, value);
 }
 
+function applySaleOption(btn) {
+    if (!btn) return;
+
+    const type = parseInt(btn.dataset.saleType, 10) || 1;
+    const finalPrice = parseFloat(btn.dataset.price) || 0;
+    const basePrice = parseFloat(btn.dataset.basePrice) || finalPrice;
+    const memberCarton = Math.max(0, parseInt(btn.dataset.memberCarton, 10) || 0);
+    const limitedSale = Math.max(0, parseInt(btn.dataset.limitedSale, 10) || 0);
+
+    pdCfg.typeSale = type;
+    pdCfg.finalPrice = finalPrice;
+    pdCfg.price = basePrice;
+    pdCfg.perCarton = memberCarton;
+    pdCfg.limitedSale = limitedSale;
+
+    document.querySelectorAll('.bx-types .sale-type-btn').forEach(function (b) {
+        const active = b === btn;
+        b.classList.toggle('bg-blue-500', active);
+        b.classList.toggle('text-white', active);
+        b.classList.toggle('border-blue-500', active);
+        b.setAttribute('aria-pressed', active ? 'true' : 'false');
+    });
+
+    const priceEl = document.getElementById('current-price');
+    if (priceEl) priceEl.textContent = pdFmt(finalPrice);
+
+    const oldEl = document.querySelector('.bx-old');
+    if (oldEl) oldEl.textContent = pdFmt(basePrice);
+
+    const badgeEl = document.querySelector('.bx-badge');
+    if (badgeEl) badgeEl.textContent = pdFmt(pdCfg.discount) + '٪ تخفیف';
+
+    const totalEl = document.getElementById('total-price');
+    if (totalEl) {
+        totalEl.dataset.unitPrice = String(finalPrice);
+        totalEl.dataset.saleType = String(type);
+    }
+
+    const input = document.getElementById('quantity');
+    const per = Math.max(1, memberCarton || 1);
+    const stock = Math.max(0, Number(pdCfg.stock) || 0);
+
+    let min = 1;
+    let max = Math.max(1, stock);
+    let step = 1;
+
+    if (type === 2) {
+        min = Math.max(1, limitedSale || 1);
+        max = Math.max(min, Math.floor(stock / per));
+        step = 1;
+    } else if (type === 3) {
+        min = Math.max(1, limitedSale || 1);
+        max = Math.max(min, stock);
+        step = min;
+    }
+
+    if (input) {
+        input.min = String(min);
+        input.max = String(max);
+        input.step = String(step);
+        input.value = String(min);
+        input.dataset.perCarton = String(per);
+    }
+
+    const unitEl = document.getElementById('bx-qty-unit');
+    if (unitEl) unitEl.textContent = type === 2 ? (pdCfg.cartonTitle || 'بسته') : 'عدد';
+
+    const note = document.getElementById('bx-pack-note');
+    const noteText = document.getElementById('bx-pack-note-text');
+    if (note && noteText) {
+        if (memberCarton > 1) {
+            noteText.textContent = 'هر ' + (pdCfg.cartonTitle || 'بسته') + ' شامل ' + pdFmt(memberCarton) + ' عدد می‌باشد';
+            note.hidden = false;
+        } else {
+            note.hidden = true;
+        }
+    }
+
+    if (input) {
+        refreshQtySummary(input, parseInt(input.value, 10) || min);
+    }
+}
+
 function syncAddButton() {
     const btn = document.querySelector('.add-to-cart-desktop');
     if (!btn) return;
     const q = document.getElementById('quantity');
     const sz = document.getElementById('selected-size');
-    const qty = q ? (parseInt(q.value) || 1) : 1;
-    btn.setAttribute('data-quantity', qty);
+    const qty = q ? (parseInt(q.value, 10) || 1) : 1;
+    const perCarton = q ? Math.max(1, parseInt(q.dataset.perCarton, 10) || 1) : 1;
+    const units = pdCfg.typeSale === 2 ? qty * perCarton : qty;
+    btn.setAttribute('data-quantity', units);
+    btn.setAttribute('data-sale-type', pdCfg.typeSale);
     btn.setAttribute('data-detail', sz ? sz.value : '');
 
     // همگام‌سازی متن دکمه با تعداد انتخاب‌شده
@@ -2432,25 +2574,30 @@ function syncAddButton() {
 
 function refreshQtySummary(input, value) {
     syncAddButton();
-    const perCarton = parseInt(input.dataset.perCarton) || 1;
-    const min = parseInt(input.min) || 1;
+    const perCarton = Math.max(1, parseInt(input.dataset.perCarton, 10) || 1);
+    const min = parseInt(input.min, 10) || 1;
     const units = pdCfg.typeSale === 2 ? value * perCarton : value;
 
-    // متن کوچک زیر تعداد
+    // متن زیر تعداد: جمله سفارش + اطلاعات تکمیلی
     const sub = document.getElementById('qty-sub');
     if (sub) {
-        const parts = [];
-        if (pdCfg.typeSale === 2) {
-            parts.push(pdFmt(units) + ' عدد');
-        } else {
-            if (pdCfg.typeSale === 3) parts.push('حداقل خرید ' + pdFmt(min) + ' عدد');
+        const unitWord = pdCfg.typeSale === 2 ? (pdCfg.cartonTitle || 'بسته') : 'عدد';
+        let sentence = 'شما در حال سفارش ' + pdFmt(value) + ' ' + unitWord;
+        if (pdCfg.typeSale === 2 && perCarton > 1) {
+            sentence += ' (' + pdFmt(units) + ' عدد)';
+        }
+        sentence += ' هستید';
+
+        const extra = [];
+        if (pdCfg.typeSale === 3) {
+            extra.push('حداقل خرید ' + pdFmt(min) + ' عدد');
             if (perCarton > 1) {
                 const cartons = units / perCarton;
                 const shown = Number.isInteger(cartons) ? cartons : Math.round(cartons * 10) / 10;
-                parts.push('معادل ' + pdFmt(shown) + ' ' + pdCfg.cartonTitle);
+                extra.push('معادل ' + pdFmt(shown) + ' ' + pdCfg.cartonTitle);
             }
         }
-        sub.textContent = parts.join(' · ');
+        sub.textContent = extra.length ? sentence + ' · ' + extra.join(' · ') : sentence;
     }
 
     updateTotalPrice(units);
@@ -2460,7 +2607,7 @@ function updateTotalPrice(units) {
     const totalEl = document.getElementById('total-price');
     if (totalEl) {
         const unitPrice = parseFloat(totalEl.dataset.unitPrice) || 0;
-        totalEl.textContent = pdFmt(unitPrice * units);
+        totalEl.textContent = pdFmt(unitPrice * units) + ' تومان';
     }
     updateMobilePriceTotal(units);
 }
