@@ -818,6 +818,30 @@
 
 .bx-qty-sub:empty { display: none; }
 
+.bx-qty-warn {
+    margin-top: -4px;
+    padding: 8px 12px;
+    border-radius: 12px;
+    background: rgba(245, 158, 11, 0.10);
+    border: 1px solid rgba(245, 158, 11, 0.28);
+    color: #b45309;
+    font-size: 12.5px;
+    line-height: 1.8;
+    text-align: right;
+}
+
+.bx-qty-warn[hidden] { display: none; }
+
+.dark .bx-qty-warn {
+    background: rgba(245, 158, 11, 0.14);
+    border-color: rgba(251, 191, 36, 0.28);
+    color: #fbbf24;
+}
+
+.bx-qty input.is-invalid {
+    color: #b45309;
+}
+
 /* مجموع */
 .bx-total {
     display: flex;
@@ -1778,6 +1802,9 @@ input[type="number"]::-webkit-outer-spin-button {
                     <!-- اطلاعات سفارش: مستقل و بیرون از باکس +/- -->
                     <div class="bx-qty-sub" id="qty-sub"></div>
 
+                    <!-- هشدار قانون تعداد (حداقل خرید / مضرب بودن) -->
+                    <div class="bx-qty-warn" id="qty-warn" role="alert" aria-live="polite" hidden></div>
+
                     <!-- فقط وقتی موجودی کم است -->
                     {% if product.stock <= 10 %}
                     <div class="bx-low">فقط {{ product.stock }} عدد در انبار باقی مانده است</div>
@@ -2429,6 +2456,28 @@ document.addEventListener('DOMContentLoaded', function() {
         addBtn.addEventListener('click', syncAddButton, true);
     }
 
+    // جلوگیری از رفتن به سبد وقتی تعداد با قانون حداقل خرید/گام هماهنگ نیست
+    document.addEventListener('click', function (e) {
+        const btn = e.target.closest('.add-to-cart-desktop');
+        if (!btn) return;
+
+        const q = document.getElementById('quantity');
+        if (!q || pdCfg.stock <= 0) return;
+
+        const value = parseInt(q.value, 10);
+        if (isQtyValid(q, value)) return;
+
+        e.preventDefault();
+        e.stopPropagation();
+        e.stopImmediatePropagation();
+
+        showQtyWarning(q);
+        showToast(buildQtyRuleMessage(q, value), 'error');
+
+        q.focus();
+        if (q.select) q.select();
+    }, true);
+
     // ========================
     // تغییر نوع فروش (قیمت، محدوده تعداد و برچسب‌ها با هم عوض می‌شوند)
     // ========================
@@ -2457,6 +2506,117 @@ document.addEventListener('DOMContentLoaded', function() {
 });
 
 // =====================================================
+// قوانین تعداد سفارش (حداقل خرید / گام سفارش / حداکثر موجودی)
+// =====================================================
+function getQtyRules(input) {
+    if (!input) return { min: 1, max: 0, step: 1 };
+    return {
+        min: parseInt(input.min, 10) || 1,
+        max: parseInt(input.max, 10) || 0,
+        step: parseInt(input.step, 10) || 1
+    };
+}
+
+function isQtyValid(input, value) {
+    const r = getQtyRules(input);
+    if (!Number.isFinite(value)) return false;
+    if (value < r.min) return false;
+    if (r.max > 0 && value > r.max) return false;
+    return ((value - r.min) % r.step) === 0;
+}
+
+// نزدیک‌ترین تعداد مجاز در جهت افزایش (۱) یا کاهش (-۱)
+function nearestValidQty(input, value, direction) {
+    const r = getQtyRules(input);
+    let v = Number.isFinite(value) ? value : r.min;
+    if (v < r.min) v = r.min;
+
+    const base = v <= r.min
+        ? r.min
+        : r.min + Math.floor((v - r.min) / r.step) * r.step;
+
+    let next;
+    if (direction > 0) {
+        next = isQtyValid(input, v) ? v + r.step : base + r.step;
+    } else {
+        next = isQtyValid(input, v) ? v - r.step : base;
+    }
+
+    if (next < r.min) next = r.min;
+
+    if (r.max > 0 && next > r.max) {
+        next = r.min + Math.floor((r.max - r.min) / r.step) * r.step;
+        if (next < r.min) next = r.max;
+    }
+
+    return next;
+}
+
+function getQtyUnitWord() {
+    return pdCfg.typeSale === 2 ? (pdCfg.cartonTitle || 'بسته') : 'عدد';
+}
+
+function buildQtyRuleMessage(input, value) {
+    const r = getQtyRules(input);
+    const unit = getQtyUnitWord();
+
+    if (!Number.isFinite(value)) {
+        return 'لطفاً تعداد سفارش را وارد کنید.';
+    }
+
+    if (value < r.min) {
+        return 'حداقل خرید ' + pdFmt(r.min) + ' ' + unit + ' است.';
+    }
+
+    if (r.max > 0 && value > r.max) {
+        return 'حداکثر موجودی ' + pdFmt(r.max) + ' ' + unit + ' است.';
+    }
+
+    const base = r.min + Math.floor((value - r.min) / r.step) * r.step;
+    const below = Math.max(r.min, base);
+    let above = base + r.step;
+    if (r.max > 0 && above > r.max) {
+        above = r.min + Math.floor((r.max - r.min) / r.step) * r.step;
+    }
+
+    let msg = 'سفارش فقط در مضارب ' + pdFmt(r.step) + ' ' + unit + ' امکان‌پذیر است.';
+    const options = [];
+    if (below > 0) options.push(pdFmt(below));
+    if (above > below) options.push(pdFmt(above));
+    if (options.length) msg += ' تعدادهای مجاز نزدیک: ' + options.join(' یا ') + '.';
+
+    return msg;
+}
+
+function showQtyWarning(input) {
+    const box = document.getElementById('qty-warn');
+    const value = input ? parseInt(input.value, 10) : NaN;
+
+    if (box) {
+        box.textContent = buildQtyRuleMessage(input, value);
+        box.hidden = false;
+    }
+
+    if (input) {
+        input.setAttribute('aria-invalid', 'true');
+        input.classList.add('is-invalid');
+    }
+}
+
+function clearQtyWarning(input) {
+    const box = document.getElementById('qty-warn');
+    if (box) {
+        box.hidden = true;
+        box.textContent = '';
+    }
+
+    if (input) {
+        input.removeAttribute('aria-invalid');
+        input.classList.remove('is-invalid');
+    }
+}
+
+// =====================================================
 // انتخاب تعداد: یک منطق برای هر سه نوع فروش
 //   نوع ۱: تعداد بر حسب عدد
 //   نوع ۲: تعداد بر حسب بسته (کل = بسته × تعداد در بسته)
@@ -2471,48 +2631,60 @@ function changeQty(action) {
         return;
     }
 
-    const step = parseInt(input.step) || 1;
-    const current = parseInt(input.value) || parseInt(input.min) || 1;
-    input.value = action === 'increment' ? current + step : current - step;
+    const current = parseInt(input.value, 10);
+    const safeCurrent = Number.isFinite(current) ? current : (parseInt(input.min, 10) || 1);
+    const next = nearestValidQty(input, safeCurrent, action === 'increment' ? 1 : -1);
 
+    input.value = String(next);
     validateQty(input);
 }
 
-// پیش‌نمایش زنده هنگام تایپ تعداد (اعتبارسنجی و اصلاح مقدار در onchange انجام می‌شود)
+// پیش‌نمایش زنده هنگام تایپ تعداد + هشدار قانون حداقل خرید/گام
 function previewQty(input) {
     if (!input) return;
-    const min = parseInt(input.min, 10) || 1;
-    const max = parseInt(input.max, 10) || Infinity;
-    const step = parseInt(input.step, 10) || 1;
+
+    const r = getQtyRules(input);
     const value = parseInt(input.value, 10);
-    if (isNaN(value)) return;
-    let safe = Math.min(Math.max(value, min), max);
-    if (step > 1) safe = min + Math.floor((safe - min) / step) * step;
-    refreshQtySummary(input, safe);
+
+    if (!isQtyValid(input, value)) {
+        showQtyWarning(input);
+
+        // برای نمایش مجموع از نزدیک‌ترین مقدار مجاز پایین‌تر استفاده شود
+        let preview = value;
+        if (!Number.isFinite(value)) {
+            preview = r.min;
+        } else if (value < r.min) {
+            preview = r.min;
+        } else if (r.max > 0 && value > r.max) {
+            preview = r.min + Math.floor((r.max - r.min) / r.step) * r.step;
+        } else {
+            preview = r.min + Math.floor((value - r.min) / r.step) * r.step;
+        }
+
+        refreshQtySummary(input, preview);
+        return;
+    }
+
+    clearQtyWarning(input);
+    refreshQtySummary(input, value);
 }
 
 function validateQty(input) {
-    const min = parseInt(input.min) || 1;
-    const step = parseInt(input.step) || 1;
-    let max = parseInt(input.max);
-    if (!max || max < min) max = min;
+    if (!input) return;
 
-    let value = parseInt(input.value);
-    if (isNaN(value)) value = min;
+    const r = getQtyRules(input);
+    let value = parseInt(input.value, 10);
+    if (isNaN(value)) value = r.min;
 
-    // مضرب گام بودن (برای نوع ۳)
-    if (step > 1) value = min + Math.floor((value - min) / step) * step;
+    // مقدار واردشده دست‌نخورده می‌ماند تا کاربر دلیل رد شدن را ببیند
+    input.value = String(value);
 
-    if (value < min) value = min;
-
-    if (value > max) {
-        value = step > 1 ? min + Math.floor((max - min) / step) * step : max;
-        showToast(pdCfg.typeSale === 2
-            ? 'بیش از این تعداد ' + pdCfg.cartonTitle + ' موجود نمی‌باشد'
-            : 'موجودی محصول تا این تعداد موجود می‌باشد', 'error');
+    if (!isQtyValid(input, value)) {
+        showQtyWarning(input);
+        return;
     }
 
-    input.value = value;
+    clearQtyWarning(input);
     refreshQtySummary(input, value);
 }
 
@@ -2595,6 +2767,7 @@ function applySaleOption(btn) {
     }
 
     if (input) {
+        clearQtyWarning(input);
         refreshQtySummary(input, parseInt(input.value, 10) || min);
     }
 }
