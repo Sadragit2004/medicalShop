@@ -81,7 +81,7 @@ class ShopCart:
         # محاسبه قیمت پایه بر اساس نوع فروش
         if sale_type:
             if sale_type.typeSale == 2 and sale_type.memberCarton:  # فروش کارتن
-                base_price = sale_type.price  # قیمت هر کارتن
+                base_price = sale_type.price  # قیمت هر عدد (حتی در فروش کارتنی)
             else:
                 base_price = sale_type.price  # قیمت هر عدد
         else:

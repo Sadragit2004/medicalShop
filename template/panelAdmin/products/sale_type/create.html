@@ -238,10 +238,10 @@
                 <!-- کارتن فروشی -->
                 <div class="guide-item mb-4">
                     <h6 class="text-success"><i class="fas fa-boxes"></i> کارتن فروشی</h6>
-                    <p class="small text-muted">فروش محصول به صورت کارتنی. قیمت برای هر کارتن محاسبه می‌شود.</p>
+                    <p class="small text-muted">فروش محصول به صورت کارتنی/بسته‌ای. قیمت هر عدد محاسبه و مجموع بر اساس تعداد عدد داخل هر بسته محاسبه می‌شود.</p>
                     <ul class="small">
-                        <li>قیمت = قیمت هر کارتن</li>
-                        <li>تعیین تعداد در هر کارتن</li>
+                        <li>قیمت = قیمت هر عدد</li>
+                        <li>تعیین تعداد عدد در هر کارتن/بسته</li>
                         <li>مناسب برای فروش عمده</li>
                     </ul>
                 </div>
@@ -264,8 +264,9 @@
                     <h6><i class="fas fa-lightbulb"></i> نکات مهم</h6>
                     <ul class="small mb-0">
                         <li>قیمت نهایی همیشه برابر با قیمت پایه است</li>
-                        <li>برای کارتن فروشی، قیمت هر کارتن را وارد کنید</li>
-                        <li>محدودیت خرید فقط برای نوع سوم کاربرد دارد</li>
+                        <li>قیمت ثبت‌شده در همه انواع فروش، قیمت هر عدد است</li>
+                        <li>برای کارتن فروشی، تعداد عدد در هر کارتن/بسته را وارد کنید</li>
+                        <li>محدودیت خرید برای نوع دوم حداقل تعداد بسته و برای نوع سوم حداقل تعداد عدد است</li>
                         <li>می‌توانید چند نوع فروش برای یک محصول ایجاد کنید</li>
                     </ul>
                 </div>
@@ -447,7 +448,7 @@ function updatePreview() {
             typeText = 'کارتن فروشی';
             if (memberCarton) {
                 detailsHtml = `
-                    <div><i class="fas fa-check text-success"></i> قیمت برای هر کارتن</div>
+                    <div><i class="fas fa-check text-success"></i> قیمت برای هر عدد</div>
                     <div class="mt-1"><strong>تعداد در کارتن:</strong> ${memberCarton} عدد</div>
                 `;
                 if (title) detailsHtml += `<div class="mt-1"><strong>عنوان:</strong> ${title}</div>`;

@@ -115,8 +115,8 @@ closeMenuButton?.addEventListener('click', () => {
 document.addEventListener('DOMContentLoaded', () => {
   // Function to update total price and button text on product detail page
   function updateTotalPrice() {
-    // Product detail pages with the dedicated order stepper are handled by product-detail.js
-    if (document.querySelector('#pd-order-stepper')) {
+    // Product detail pages with the dedicated order stepper or new buy box are handled by their own script
+    if (document.querySelector('#pd-order-stepper') || window.pdPurchase) {
       return;
     }
 
@@ -268,12 +268,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Also listen for direct input changes on quantity field
   const quantityInput = document.querySelector('#quantity');
-  if (quantityInput && !document.querySelector('#pd-order-stepper')) {
+  if (quantityInput && !document.querySelector('#pd-order-stepper') && !window.pdPurchase) {
     quantityInput.addEventListener('input', updateTotalPrice);
   }
 
   // Initialize total price display (only on product detail pages without the dedicated stepper)
-  if (document.querySelector('#total-price') && !document.querySelector('#pd-order-stepper')) {
+  if (document.querySelector('#total-price') && !document.querySelector('#pd-order-stepper') && !window.pdPurchase) {
     updateTotalPrice();
   }
 });

@@ -1,4 +1,4 @@
-{% load static %}
+{% load static l10n %}
 <div class="overlay"></div>
 <div class="search-overlay"></div>
 
@@ -264,11 +264,11 @@ function hideCartModal() {
 function setupCartFunctionality() {
     const productId = "{{ product.id }}";
 
-    window.currentSaleType = {{ default_sale_type.typeSale|default:1 }};
-    window.currentUnitPrice = {{ default_sale_type.final_price|default:default_sale_type.price|default:0 }};
-    window.currentBasePrice = {{ default_sale_type.price|default:0 }};
-    window.currentMemberCarton = {{ default_sale_type.memberCarton|default:1 }};
-    window.currentLimitedSale = {{ default_sale_type.limitedSale|default:1 }};
+    window.currentSaleType = {{ default_sale_type.typeSale|default:1|unlocalize }};
+    window.currentUnitPrice = {{ default_sale_type.final_price|default:default_sale_type.price|default:0|unlocalize }};
+    window.currentBasePrice = {{ default_sale_type.price|default:0|unlocalize }};
+    window.currentMemberCarton = {{ default_sale_type.memberCarton|default:1|unlocalize }};
+    window.currentLimitedSale = {{ default_sale_type.limitedSale|default:1|unlocalize }};
 
     if (!window.pdOrderStepper && typeof initOrderStepper === 'function') {
         initOrderStepper();
@@ -278,6 +278,7 @@ function setupCartFunctionality() {
     const quantityInput = document.getElementById('quantity');
     const addToCartBtn = document.querySelector('#arv-btn .add-to-cart-btn') || document.querySelector('.add-to-cart-btn');
     const addToCartText = addToCartBtn ? addToCartBtn.querySelector('.add-to-cart-text') : null;
+    const defaultButtonText = addToCartText ? addToCartText.textContent.trim() : 'افزودن به سبد خرید';
     const feedbackBox = document.getElementById('pd-cart-feedback');
     const continueBtn = document.getElementById('continueShoppingBtn');
 
@@ -305,6 +306,19 @@ function setupCartFunctionality() {
         addToCartBtn.setAttribute('aria-busy', state === 'loading' ? 'true' : 'false');
         if (addToCartText && typeof text === 'string') {
             addToCartText.textContent = text;
+        }
+    }
+
+    function resetAddButton() {
+        if (addToCartBtn) addToCartBtn.disabled = false;
+        if (window.pdOrderStepper) {
+            window.pdOrderStepper.setBusy(false);
+        }
+        if (typeof window.syncAddButton === 'function') {
+            setButtonState('idle', null);
+            window.syncAddButton();
+        } else {
+            setButtonState('idle', defaultButtonText || 'افزودن به سبد خرید');
         }
     }
 
@@ -426,23 +440,13 @@ function setupCartFunctionality() {
                 }
 
                 isProcessing = false;
-                if (window.pdOrderStepper) {
-                    window.pdOrderStepper.setBusy(false);
-                } else {
-                    this.disabled = false;
-                }
-                setButtonState('idle', null);
+                resetAddButton();
                 showFeedback(getServerErrorMessage(data));
             } catch (error) {
                 console.error('Error adding to cart:', error);
 
                 isProcessing = false;
-                if (window.pdOrderStepper) {
-                    window.pdOrderStepper.setBusy(false);
-                } else {
-                    this.disabled = false;
-                }
-                setButtonState('idle', null);
+                resetAddButton();
                 showFeedback('خطا در ارتباط با سرور. لطفاً دوباره تلاش کنید.');
             }
         });

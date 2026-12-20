@@ -365,8 +365,8 @@ class ProductSaleType(models.Model):
         """
         محاسبه خودکار finalPrice بر اساس typeSale:
         1. finalPrice همیشه برابر price است (قیمت پایه فروش)
-        2. برای فروش کارتن، price قیمت هر کارتن است
-        3. برای فروش تک، price قیمت هر عدد است
+        2. price در همه انواع فروش، قیمت هر عدد است
+        3. برای فروش کارتن، تعداد در کارتن (memberCarton) مشخص می‌کند هر بسته چند عدد است
         4. updatedAt به صورت خودکار ست می‌شود
         """
         self.finalPrice = self.price

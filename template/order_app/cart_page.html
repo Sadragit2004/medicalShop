@@ -73,7 +73,7 @@
                             <p class="ct-meta">
                                 {% if item.sale_type == 2 %}<span>هر {{ item.pack_title|default:'بسته' }} {{ item.member_carton }} عدد</span>{% elif item.sale_type == 3 %}<span>فروش محدود</span>{% endif %}
                                 {% if item.detail %}<span>{{ item.detail }}</span>{% endif %}
-                                <span>هر واحد {{ item.price|floatformat:0|intcomma }} تومان</span>
+                                <span>هر عدد {{ item.price|floatformat:0|intcomma }} تومان</span>
                             </p>
 
                             <div class="ct-bot">

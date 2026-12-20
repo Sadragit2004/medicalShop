@@ -599,29 +599,35 @@
 .bx-price-wrap {
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: 2px;
 }
 
 .bx-label {
     font-size: 13px;
     color: var(--pd-muted);
+    line-height: 1.7;
 }
 
 .bx-price-row {
     display: flex;
-    align-items: baseline;
+    align-items: center;
     flex-wrap: wrap;
-    gap: 6px 10px;
+    gap: 6px 8px;
 }
 
 .bx-price {
     font-size: 28px;
     font-weight: 700;
-    line-height: 1.4;
+    line-height: 1.25;
     color: var(--pd-ink);
 }
 
-.bx-price.has-discount { color: #e11d48; }
+.bx-price.has-discount {
+    color: #e11d48;
+    font-size: 30px;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+}
 
 .bx-unit {
     font-size: 13px;
@@ -629,19 +635,33 @@
 }
 
 .bx-old {
-    font-size: 14px;
+    font-size: 13.5px;
+    font-weight: 500;
     color: #94a3b8;
     text-decoration: line-through;
+    line-height: 1.7;
 }
 
 .bx-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     align-self: center;
-    background: #f43f5e;
-    color: #fff;
+    padding: 2px 8px;
+    border-radius: 9px;
+    background: rgba(225, 29, 72, 0.10);
+    border: 1px solid rgba(225, 29, 72, 0.22);
+    color: #e11d48;
     font-size: 11px;
-    line-height: 1.6;
-    padding: 1px 9px;
-    border-radius: 999px;
+    font-weight: 700;
+    line-height: 1.7;
+    white-space: nowrap;
+}
+
+.dark .bx-badge {
+    background: rgba(225, 29, 72, 0.18);
+    border-color: rgba(251, 113, 133, 0.30);
+    color: #fda4af;
 }
 
 .bx-note {
@@ -721,10 +741,6 @@
     border: 1px solid var(--pd-teal-line);
 }
 
-.bx-stepper > .bx-qty-sub {
-    grid-column: 1 / -1;
-}
-
 .bx-step-btn {
     flex: 0 0 auto;
     width: 44px;
@@ -778,13 +794,26 @@
 }
 
 .bx-qty-sub {
-    margin-top: 2px;
-    padding-top: 8px;
-    border-top: 1px dashed var(--pd-teal-line);
+    margin-top: -4px;
+    padding: 10px 14px;
+    border-radius: 14px;
+    background: var(--pd-teal-soft);
+    border: 1px solid var(--pd-teal-line);
     font-size: 12.5px;
-    line-height: 1.7;
-    text-align: center;
+    line-height: 1.85;
+    text-align: right;
     color: var(--pd-muted);
+}
+
+.bx-qty-sub > div + div {
+    margin-top: 5px;
+    padding-top: 5px;
+    border-top: 1px dashed var(--pd-teal-line);
+}
+
+.bx-qty-sub > div:first-child {
+    color: var(--pd-muted);
+    font-weight: 400;
 }
 
 .bx-qty-sub:empty { display: none; }
@@ -1691,8 +1720,8 @@ input[type="number"]::-webkit-outer-spin-button {
                         {% if discount_percent > 0 and default_sale_type.final_price > 0 %}
                             <span class="bx-price has-discount" id="current-price">{{ default_sale_type.final_price|intcomma }}</span>
                             <span class="bx-unit">تومان</span>
-                            <span class="bx-old">{{ default_sale_type.price|intcomma }}</span>
                             <span class="bx-badge">{{ discount_percent }}٪ تخفیف</span>
+                            <span class="bx-old">{{ default_sale_type.price|intcomma }}</span>
                         {% else %}
                             <span class="bx-price" id="current-price">{{ default_sale_type.final_price|default:default_sale_type.price|intcomma }}</span>
                             <span class="bx-unit">تومان</span>
@@ -1711,6 +1740,7 @@ input[type="number"]::-webkit-outer-spin-button {
                             data-base-price="{{ sale.price|unlocalize }}"
                             data-member-carton="{{ sale.memberCarton|default:1|unlocalize }}"
                             data-limited-sale="{{ sale.limitedSale|default:0|unlocalize }}"
+                            aria-pressed="{% if sale.typeSale == default_sale_type.typeSale %}true{% else %}false{% endif %}"
                             class="sale-type-btn {% if sale.typeSale == default_sale_type.typeSale %}bg-blue-500 text-white border-blue-500{% endif %}">
                         {{ sale.get_typeSale_display }}
                     </button>
@@ -1720,13 +1750,7 @@ input[type="number"]::-webkit-outer-spin-button {
 
                 {% if product.stock > 0 %}
 
-                    <!-- ۳) توضیح یک‌خطی: هر بسته چند عدد است -->
-                    <div class="bx-note" id="bx-pack-note" {% if per_carton <= 1 %}hidden{% endif %}>
-                        <svg><use href="#info"></use></svg>
-                        <span id="bx-pack-note-text">هر {{ product_type_title.title|default:"بسته" }} شامل {{ per_carton }} عدد می‌باشد</span>
-                    </div>
-
-                    <!-- ۴) انتخاب تعداد (تنها کنترل اصلی) + معادل خرید داخل باکس -->
+                    <!-- ۴) انتخاب تعداد (تنها کنترل اصلی) + توضیحات داخل باکس -->
                     <div class="bx-stepper">
                         <button type="button" class="bx-step-btn" aria-label="افزایش" onclick="changeQty('increment')">
                             <svg><use href="#plus"></use></svg>
@@ -1740,6 +1764,7 @@ input[type="number"]::-webkit-outer-spin-button {
                                        step="{{ q_step|unlocalize }}"
                                        value="{{ q_min|unlocalize }}"
                                        data-per-carton="{{ per_carton|default:1|unlocalize }}"
+                                       oninput="previewQty(this)"
                                        onchange="validateQty(this)">
                                 <span class="bx-qty-unit" id="bx-qty-unit">{% if default_sale_type.typeSale == 2 %}{{ product_type_title.title|default:"بسته" }}{% else %}عدد{% endif %}</span>
                             </div>
@@ -1748,10 +1773,10 @@ input[type="number"]::-webkit-outer-spin-button {
                         <button type="button" class="bx-step-btn" aria-label="کاهش" onclick="changeQty('decrement')">
                             <svg><use href="#minus"></use></svg>
                         </button>
-
-                        <!-- حداقل خرید / معادل: داخل باکس، زیر +/- -->
-                        <div class="bx-qty-sub" id="qty-sub"></div>
                     </div>
+
+                    <!-- اطلاعات سفارش: مستقل و بیرون از باکس +/- -->
+                    <div class="bx-qty-sub" id="qty-sub"></div>
 
                     <!-- فقط وقتی موجودی کم است -->
                     {% if product.stock <= 10 %}
@@ -2387,8 +2412,17 @@ document.addEventListener('DOMContentLoaded', function() {
     });
 
     // ========================
+    // یکسان‌سازی قالب اعداد قیمت اولیه با محاسبات جاوااسکریپت (ارقام فارسی)
+    // ========================
+    const initialPriceEl = document.getElementById('current-price');
+    if (initialPriceEl) initialPriceEl.textContent = pdFmt(pdCfg.finalPrice);
+    const initialOldEl = document.querySelector('.bx-old');
+    if (initialOldEl) initialOldEl.textContent = pdFmt(pdCfg.price);
+    const initialBadgeEl = document.querySelector('.bx-badge');
+    if (initialBadgeEl) initialBadgeEl.textContent = pdFmt(pdCfg.discount) + '٪ تخفیف';
+    // ========================
     // دکمه افزودن به سبد
-    // خودِ افزودن را cart.js انجام می‌دهد؛ اینجا فقط تعداد و سایز را روی دکمه نگه می‌داریم
+    // خودِ افزودن را script.html انجام می‌دهد؛ اینجا فقط تعداد و سایز را روی دکمه نگه می‌داریم
     // ========================
     const addBtn = document.querySelector('.add-to-cart-desktop');
     if (addBtn) {
@@ -2444,6 +2478,19 @@ function changeQty(action) {
     validateQty(input);
 }
 
+// پیش‌نمایش زنده هنگام تایپ تعداد (اعتبارسنجی و اصلاح مقدار در onchange انجام می‌شود)
+function previewQty(input) {
+    if (!input) return;
+    const min = parseInt(input.min, 10) || 1;
+    const max = parseInt(input.max, 10) || Infinity;
+    const step = parseInt(input.step, 10) || 1;
+    const value = parseInt(input.value, 10);
+    if (isNaN(value)) return;
+    let safe = Math.min(Math.max(value, min), max);
+    if (step > 1) safe = min + Math.floor((safe - min) / step) * step;
+    refreshQtySummary(input, safe);
+}
+
 function validateQty(input) {
     const min = parseInt(input.min) || 1;
     const step = parseInt(input.step) || 1;
@@ -2473,6 +2520,11 @@ function applySaleOption(btn) {
     if (!btn) return;
 
     const type = parseInt(btn.dataset.saleType, 10) || 1;
+    const currentType = Number(pdCfg.typeSale) || 1;
+    if (type === currentType && btn.classList.contains('bg-blue-500')) {
+        return;
+    }
+
     const finalPrice = parseFloat(btn.dataset.price) || 0;
     const basePrice = parseFloat(btn.dataset.basePrice) || finalPrice;
     const memberCarton = Math.max(0, parseInt(btn.dataset.memberCarton, 10) || 0);
@@ -2536,15 +2588,10 @@ function applySaleOption(btn) {
     const unitEl = document.getElementById('bx-qty-unit');
     if (unitEl) unitEl.textContent = type === 2 ? (pdCfg.cartonTitle || 'بسته') : 'عدد';
 
-    const note = document.getElementById('bx-pack-note');
-    const noteText = document.getElementById('bx-pack-note-text');
-    if (note && noteText) {
-        if (memberCarton > 1) {
-            noteText.textContent = 'هر ' + (pdCfg.cartonTitle || 'بسته') + ' شامل ' + pdFmt(memberCarton) + ' عدد می‌باشد';
-            note.hidden = false;
-        } else {
-            note.hidden = true;
-        }
+    const feedback = document.getElementById('pd-cart-feedback');
+    if (feedback) {
+        feedback.hidden = true;
+        feedback.textContent = '';
     }
 
     if (input) {
@@ -2578,26 +2625,37 @@ function refreshQtySummary(input, value) {
     const min = parseInt(input.min, 10) || 1;
     const units = pdCfg.typeSale === 2 ? value * perCarton : value;
 
-    // متن زیر تعداد: جمله سفارش + اطلاعات تکمیلی
+    // متن زیر تعداد: دو سطر به ترتیب (حداقل خرید، محتوای بسته)
     const sub = document.getElementById('qty-sub');
     if (sub) {
-        const unitWord = pdCfg.typeSale === 2 ? (pdCfg.cartonTitle || 'بسته') : 'عدد';
-        let sentence = 'شما در حال سفارش ' + pdFmt(value) + ' ' + unitWord;
-        if (pdCfg.typeSale === 2 && perCarton > 1) {
-            sentence += ' (' + pdFmt(units) + ' عدد)';
-        }
-        sentence += ' هستید';
+        const isCarton = pdCfg.typeSale === 2;
+        const cartonWord = pdCfg.cartonTitle || 'بسته';
+        const unitWord = isCarton ? cartonWord : 'عدد';
 
-        const extra = [];
-        if (pdCfg.typeSale === 3) {
-            extra.push('حداقل خرید ' + pdFmt(min) + ' عدد');
+        // ۱) شما در حال سفارش X ... هستید — فعلاً غیرفعال (در صورت نیاز دوباره فعال شود)
+        // const orderLine = 'شما در حال سفارش ' + pdFmt(value) + ' ' + unitWord + ' هستید';
+
+        // ۲) حداقل خرید X ... (معادل ...)
+        let minLine = 'حداقل خرید ' + pdFmt(min) + ' ' + unitWord;
+        if (isCarton) {
             if (perCarton > 1) {
-                const cartons = units / perCarton;
-                const shown = Number.isInteger(cartons) ? cartons : Math.round(cartons * 10) / 10;
-                extra.push('معادل ' + pdFmt(shown) + ' ' + pdCfg.cartonTitle);
+                minLine += ' (معادل ' + pdFmt(min * perCarton) + ' عدد)';
             }
+        } else {
+            const cartons = min / perCarton;
+            const shown = Number.isInteger(cartons) ? cartons : Math.round(cartons * 100) / 100;
+            minLine += ' (معادل ' + pdFmt(shown) + ' ' + cartonWord + ')';
         }
-        sub.textContent = extra.length ? sentence + ' · ' + extra.join(' · ') : sentence;
+
+        // ۳) هر بسته شامل X عدد
+        const packLine = 'هر ' + cartonWord + ' شامل ' + pdFmt(perCarton) + ' عدد';
+
+        sub.textContent = '';
+        [/* orderLine, */ minLine, packLine].forEach(function (line) {
+            const row = document.createElement('div');
+            row.textContent = line;
+            sub.appendChild(row);
+        });
     }
 
     updateTotalPrice(units);
@@ -2635,44 +2693,6 @@ function updateMobilePriceTotal(units) {
 // نام‌های قدیمی (برای سازگاری با فایل‌های دیگر مثل cart.js)
 window.updateSingleQuantity = window.updateLimitedQuantity = window.updateCartonQuantity = changeQty;
 window.validateSingleQuantity = window.validateLimitedQuantity = window.validateCartonQuantity = validateQty;
-
-// =====================================================
-// افزودن به سبد خرید
-// =====================================================
-function addToCart(productId, quantity, detail) {
-    if (pdCfg.stock <= 0) {
-        showToast('متاسفانه این محصول موجود نمی‌باشد', 'error');
-        return;
-    }
-
-    const formData = new FormData();
-    formData.append('product_id', productId);
-    formData.append('quantity', quantity);
-    if (detail) {
-        formData.append('detail', detail);
-    }
-
-    const tokenEl = document.querySelector('[name=csrfmiddlewaretoken]');
-    formData.append('csrfmiddlewaretoken', tokenEl ? tokenEl.value : '{{ csrf_token }}');
-
-    fetch('/cart/add/', {
-        method: 'POST',
-        body: formData
-    })
-    .then(response => response.json())
-    .then(data => {
-        if (data.success) {
-            showToast('محصول با موفقیت به سبد خرید اضافه شد', 'success');
-        } else {
-            showToast(data.error || 'خطا در افزودن به سبد خرید', 'error');
-        }
-    })
-    .catch(error => {
-        console.error('Error:', error);
-        showToast('خطا در ارتباط با سرور', 'error');
-    })
-;
-}
 
 // =====================================================
 // toast
