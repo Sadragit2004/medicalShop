@@ -1,4 +1,5 @@
 
+from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.db.models import (
@@ -9,10 +10,12 @@ from django.db.models import (
     BigIntegerField,
     ExpressionWrapper,
 )
-from django.shortcuts import render
+from django.shortcuts import redirect, render
 from django.utils import timezone
+from django.views.decorators.http import require_POST
 
 from apps.order.models import Order, UserAddress, State
+from apps.order.shop_cart import ShopCart
 
 
 @login_required
@@ -1160,6 +1163,120 @@ def complete_profile(request):
 
 from django.shortcuts import get_object_or_404, render
 from apps.order.models import Order
+
+
+def _valid_reorder_qty(sale_type, max_qty):
+    """بیشترین تعداد معتبر (بر حسب عدد) قابل افزودن برای یک نوع فروش."""
+    max_qty = int(max_qty or 0)
+    if max_qty < 1:
+        return 0
+
+    if sale_type.typeSale == 2 and sale_type.memberCarton:
+        carton = max(1, int(sale_type.memberCarton or 1))
+        min_cartons = max(1, int(sale_type.limitedSale or 1))
+        min_qty = carton * min_cartons
+        if max_qty < min_qty:
+            return 0
+        return (max_qty // carton) * carton if carton > 1 else max_qty
+
+    if sale_type.typeSale == 3:
+        min_qty = max(1, int(sale_type.limitedSale or 1))
+        return max_qty if max_qty >= min_qty else 0
+
+    return max_qty
+
+
+@login_required
+@require_POST
+def reorder_order(request, order_id):
+    """افزودن محصولات یک سفارش کاربر به سبد خرید با همان تعداد (در صورت موجود بودن)."""
+    order = get_object_or_404(Order, id=order_id, customer=request.user)
+    cart = ShopCart(request)
+    details = list(order.details.select_related("product").all())
+
+    if not details:
+        messages.warning(request, "این سفارش محصولی برای سفارش مجدد ندارد.")
+        return redirect("order:cart_page")
+
+    added_count = 0
+    skipped_messages = []
+
+    for item in details:
+        product = item.product
+        if product is None or not product.isActive:
+            title = product.title if product else "محصول"
+            skipped_messages.append(f"«{title}» در حال حاضر در فروشگاه موجود نیست.")
+            continue
+
+        stock = int(product.stock or 0)
+        if stock <= 0:
+            skipped_messages.append(f"«{product.title}» موجودی ندارد.")
+            continue
+
+        in_cart_qty = sum(
+            int(entry.get("qty") or 0)
+            for entry in cart.shop_cart.values()
+            if str(entry.get("product_id")) == str(product.id)
+        )
+        available = stock - in_cart_qty
+        if available <= 0:
+            skipped_messages.append(
+                f"موجودی «{product.title}» کافی نیست؛ بخشی از آن در سبد خرید شماست."
+            )
+            continue
+
+        desired_qty = max(1, int(item.qty or 1))
+        max_qty = min(desired_qty, available)
+        order_unit_price = int(item.price or 0)
+
+        best = None
+        for sale_type in product.saleTypes.filter(isActive=True).order_by("id"):
+            add_qty = _valid_reorder_qty(sale_type, max_qty)
+            if add_qty <= 0:
+                continue
+
+            sale_price = int(sale_type.finalPrice or sale_type.price or 0)
+            rank = (
+                -add_qty,
+                0 if add_qty == desired_qty else 1,
+                abs(sale_price - order_unit_price),
+                sale_type.id,
+            )
+            if best is None or rank < best[0]:
+                best = (rank, add_qty, sale_type)
+
+        if best is None:
+            skipped_messages.append(
+                f"«{product.title}» با تعداد {desired_qty} قابل افزودن به سبد خرید نیست."
+            )
+            continue
+
+        _, add_qty, sale_type = best
+        detail = item.selectedOptions or ""
+
+        try:
+            cart.add_to_shop_cart(product, add_qty, detail, sale_type.typeSale)
+        except ValueError as exc:
+            skipped_messages.append(str(exc))
+            continue
+
+        added_count += 1
+        if add_qty < desired_qty:
+            messages.warning(
+                request,
+                f"از «{product.title}» به دلیل محدودیت موجودی، {add_qty} عدد به سبد اضافه شد.",
+            )
+
+    if added_count:
+        messages.success(
+            request,
+            f"{added_count} قلم از محصولات این سفارش به سبد خرید اضافه شد.",
+        )
+
+    for msg in skipped_messages:
+        messages.warning(request, msg)
+
+    return redirect("order:cart_page")
 
 
 def sms_order_tracking(request, orderid):

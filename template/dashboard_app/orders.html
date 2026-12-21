@@ -330,6 +330,31 @@
     border-color: var(--orders-primary);
 }
 
+.orders-reorder-form {
+    display: inline-flex;
+    margin: 0;
+}
+
+.orders-reorder-button {
+    background: var(--orders-primary);
+    color: #fff;
+    border-color: var(--orders-primary);
+}
+
+.orders-reorder-button:hover {
+    background: var(--orders-primary-hover);
+    border-color: var(--orders-primary-hover);
+    color: #fff;
+}
+
+.dark .orders-reorder-button {
+    color: #0f172a;
+}
+
+.dark .orders-reorder-button:hover {
+    color: #0f172a;
+}
+
 .orders-detail-button svg {
     width: 16px;
     height: 16px;
@@ -1000,7 +1025,16 @@
                         </div>
                     </div>
 
-                    <div class="flex justify-end mt-3 pt-3 border-t border-gray-100 dark:border-gray-700">
+                    <div class="flex flex-wrap justify-end items-center gap-2 mt-3 pt-3 border-t border-gray-100 dark:border-gray-700">
+                        <form method="post"
+                              action="{% url 'dashboard:reorder' order.id %}"
+                              class="orders-reorder-form">
+                            {% csrf_token %}
+                            <button type="submit" class="orders-detail-button orders-reorder-button">
+                                <svg><use href="#shopping-cart"></use></svg>
+                                سفارش مجدد
+                            </button>
+                        </form>
                         <button type="button"
                                 class="view-order-details orders-detail-button"
                                 data-target="order-details-{{ order.id }}">

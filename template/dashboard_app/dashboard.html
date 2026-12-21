@@ -388,6 +388,21 @@
         background: #1d4ed8;
     }
 
+    .pd-reorder-form {
+        display: inline-flex;
+        margin: 0;
+    }
+
+    .pd-reorder-button {
+        color: #0f766e !important;
+        background: #ecfdf5;
+        border-color: #a7f3d0;
+    }
+
+    .pd-reorder-button:hover {
+        background: #d1fae5;
+    }
+
     .pd-products-button {
         color: #5b21b6 !important;
         background: #f5f3ff;
@@ -405,6 +420,12 @@
 
     .pd-detail-button:hover {
         background: #dbeafe;
+    }
+
+    .dark .pd-reorder-button {
+        color: #5eead4 !important;
+        background: rgba(20, 184, 166, .14);
+        border-color: rgba(45, 212, 191, .22);
     }
 
     .dark .pd-products-button {
@@ -1199,6 +1220,23 @@
                         </div>
 
                         <div class="pd-order-actions">
+                            <form method="post"
+                                  action="{% url 'dashboard:reorder' order.id %}"
+                                  class="pd-reorder-form">
+                                {% csrf_token %}
+                                <button
+                                    type="submit"
+                                    class="pd-action-button pd-reorder-button"
+                                >
+                                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                                        <circle cx="9" cy="20" r="1.5"/>
+                                        <circle cx="18" cy="20" r="1.5"/>
+                                        <path d="M3 4h2l2.4 10.2a1.5 1.5 0 0 0 1.46 1.16h8.9a1.5 1.5 0 0 0 1.45-1.12L21 8H6"/>
+                                    </svg>
+                                    سفارش مجدد
+                                </button>
+                            </form>
+
                             {% if order.status == "pending" %}
                                 <a
                                     href="{% url 'order:checkout' order.id %}"
