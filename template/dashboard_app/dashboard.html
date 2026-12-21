@@ -300,6 +300,128 @@
 
     }
 
+    .pd-address-list {
+
+        display: flex;
+
+        flex-direction: column;
+
+    }
+
+    .pd-address-row {
+
+        display: flex;
+
+        align-items: flex-start;
+
+        gap: 6px;
+
+        padding: 5px 0;
+
+        border-bottom: 1px solid var(--pd-border);
+
+    }
+
+    .pd-address-row:first-child {
+
+        padding-top: 0;
+
+    }
+
+    .pd-address-row:last-child {
+
+        padding-bottom: 0;
+
+        border-bottom: 0;
+
+    }
+
+    .pd-address-line {
+
+        flex: 1;
+
+        min-width: 0;
+
+        color: var(--pd-text);
+
+        font-size: 11.5px;
+
+        line-height: 1.75;
+
+        overflow-wrap: anywhere;
+
+    }
+
+    .pd-address-edit {
+
+        display: inline-flex;
+
+        align-items: center;
+
+        justify-content: center;
+
+        flex: 0 0 auto;
+
+        width: 26px;
+
+        height: 26px;
+
+        padding: 0;
+
+        border: 0;
+
+        border-radius: 8px;
+
+        background: transparent;
+
+        color: var(--pd-muted);
+
+        cursor: pointer;
+
+        transition: background .15s, color .15s;
+
+    }
+
+    .pd-address-edit:hover {
+
+        color: var(--pd-primary);
+
+        background: var(--pd-primary-soft);
+
+    }
+
+    .pd-address-edit svg {
+
+        width: 14px;
+
+        height: 14px;
+
+        fill: none;
+
+        stroke: currentColor;
+
+        stroke-width: 1.8;
+
+        stroke-linecap: round;
+
+        stroke-linejoin: round;
+
+    }
+
+    .pd-address-edit:focus-visible {
+
+        outline: 2px solid var(--pd-primary);
+
+        outline-offset: 1px;
+
+    }
+
+    .dark .pd-address-edit {
+
+        color: #93c5fd;
+
+    }
+
     .pd-address-heading {
 
         display: flex;
@@ -1728,6 +1850,12 @@
 
         }
 
+        .pd-address-line {
+
+            font-size: 11px;
+
+        }
+
         .pd-order-card {
 
             padding: 10px;
@@ -1939,57 +2067,42 @@
 
         </div>
 
-        <div class="pd-address-grid">
+        <div class="pd-address-list">
 
             {% for address in addresses %}
 
-                <article class="pd-address-card">
+                <div class="pd-address-row">
 
-                    <div class="pd-address-heading">
+                    <span class="pd-address-line"
+                          title="{{ address.state.name }}، {{ address.city.name }}، {{ address.addressDetail }}{% if address.postalCode %} — کد پستی: {{ address.postalCode }}{% endif %}">
+                        {{ address.state.name }}، {{ address.city.name }}، {{ address.addressDetail }}{% if address.postalCode %} — کد پستی: {{ address.postalCode }}{% endif %}
+                    </span>
 
-                        <span class="pd-section-icon">
+                    <button type="button"
+                            class="pd-address-edit"
+                            data-address-id="{{ address.id }}"
+                            data-state-id="{{ address.state_id }}"
+                            data-city-id="{{ address.city_id }}"
+                            data-address-detail="{{ address.addressDetail }}"
+                            data-postal-code="{{ address.postalCode|default:'' }}"
+                            aria-label="ویرایش آدرس {{ address.city.name }}"
+                            title="ویرایش آدرس">
 
-                            <svg><use href="#map-pin"/></svg>
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
 
-                        </span>
+                            <path d="M12 20h9"/>
 
-                        <div class="min-w-0">
+                            <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>
 
-                            <strong>{{ address.city.name }}</strong>
+                        </svg>
 
-                            <small>استان {{ address.state.name }}</small>
+                    </button>
 
-                        </div>
-
-                    </div>
-
-                    <p class="pd-address-text">{{ address.addressDetail }}</p>
-
-                    {% if address.postalCode %}
-
-                        <div class="pd-address-meta">
-
-                            <span>کد پستی</span>
-
-                            <strong>{{ address.postalCode }}</strong>
-
-                        </div>
-
-                    {% endif %}
-
-                    <div class="pd-address-meta">
-
-                        <span>گیرنده</span>
-
-                        <strong>{{ request.user.name|default:"-" }}</strong>
-
-                    </div>
-
-                </article>
+                </div>
 
             {% empty %}
 
-                <div class="pd-empty" style="grid-column:1/-1;">
+                <div class="pd-empty" style="padding: 16px 10px;">
 
                     <svg><use href="#map-pin"/></svg>
 
@@ -2591,6 +2704,10 @@ document.addEventListener('DOMContentLoaded', function () {
 
     let cityRequestId = 0;
 
+    let editingAddressId = null;
+
+    let pendingCityId = '';
+
     function openModal(modal) {
 
         if (!modal) return;
@@ -2755,6 +2872,16 @@ document.addEventListener('DOMContentLoaded', function () {
 
         submitSpinner.textContent = 'در حال ذخیره...';
 
+        editingAddressId = null;
+
+        pendingCityId = '';
+
+        const title = document.getElementById('addressModalTitle');
+
+        if (title) title.textContent = 'افزودن آدرس جدید';
+
+        submitText.textContent = 'ذخیره آدرس';
+
     }
 
     function closeAddressModal() {
@@ -2767,7 +2894,47 @@ document.addEventListener('DOMContentLoaded', function () {
 
     addNewAddressBtn?.addEventListener('click', function () {
 
+        resetAddressForm();
+
         openModal(addressModal);
+
+    });
+
+    document.querySelectorAll('.pd-address-edit').forEach(function (button) {
+
+        button.addEventListener('click', function () {
+
+            const addressId = button.dataset.addressId;
+
+            if (!addressId) return;
+
+            resetAddressForm();
+
+            editingAddressId = addressId;
+
+            const title = document.getElementById('addressModalTitle');
+
+            if (title) title.textContent = 'ویرایش آدرس';
+
+            submitText.textContent = 'ذخیره تغییرات';
+
+            stateSelect.value = button.dataset.stateId || '';
+
+            pendingCityId = button.dataset.cityId || '';
+
+            document.getElementById('addressDetail').value = button.dataset.addressDetail || '';
+
+            document.getElementById('postalCode').value = button.dataset.postalCode || '';
+
+            openModal(addressModal);
+
+            if (stateSelect.value) {
+
+                stateSelect.dispatchEvent(new Event('change'));
+
+            }
+
+        });
 
     });
 
@@ -2871,6 +3038,14 @@ document.addEventListener('DOMContentLoaded', function () {
 
             });
 
+            if (pendingCityId) {
+
+                citySelect.value = pendingCityId;
+
+                pendingCityId = '';
+
+            }
+
             citySelect.disabled = false;
 
         } catch (error) {
@@ -2915,41 +3090,75 @@ document.addEventListener('DOMContentLoaded', function () {
 
         }
 
-        const formData = new FormData();
-
-        formData.append('state', stateSelect.value);
-
-        formData.append('city', citySelect.value);
-
-        formData.append('address_detail', addressDetail);
-
-        formData.append('postal_code', postalCode);
-
         submitBtn.disabled = true;
 
         submitText.hidden = true;
 
         submitSpinner.hidden = false;
 
+        let response;
+
         try {
 
-            const response = await fetch('/order/api/addresses/create/', {
+            const headers = {
 
-                method: 'POST',
+                'X-CSRFToken': csrfInput.value,
 
-                body: formData,
+                'X-Requested-With': 'XMLHttpRequest'
 
-                credentials: 'same-origin',
+            };
 
-                headers: {
+            if (editingAddressId) {
 
-                    'X-CSRFToken': csrfInput.value,
+                response = await fetch('/dashboard/api/addresses/update/', {
 
-                    'X-Requested-With': 'XMLHttpRequest'
+                    method: 'PUT',
 
-                }
+                    credentials: 'same-origin',
 
-            });
+                    headers: Object.assign({ 'Content-Type': 'application/json' }, headers),
+
+                    body: JSON.stringify({
+
+                        id: editingAddressId,
+
+                        state: stateSelect.value,
+
+                        city: citySelect.value,
+
+                        address_detail: addressDetail,
+
+                        postal_code: postalCode
+
+                    })
+
+                });
+
+            } else {
+
+                const formData = new FormData();
+
+                formData.append('state', stateSelect.value);
+
+                formData.append('city', citySelect.value);
+
+                formData.append('address_detail', addressDetail);
+
+                formData.append('postal_code', postalCode);
+
+                response = await fetch('/order/api/addresses/create/', {
+
+                    method: 'POST',
+
+                    body: formData,
+
+                    credentials: 'same-origin',
+
+                    headers: headers
+
+                });
+
+            }
 
             const data = await response.json().catch(() => ({}));
 
