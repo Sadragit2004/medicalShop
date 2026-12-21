@@ -2821,11 +2821,9 @@ function refreshQtySummary(input, value) {
             equivalentLine = 'معادل ' + pdFmt(currentShown) + ' ' + cartonWord;
         }
 
-        // ۲) حداقل خرید X ...
+        // ۲) حداقل خرید و معادل در یک خط
         const minLine = 'حداقل خرید ' + pdFmt(min) + ' ' + unitWord;
-
-        // ۳) هر بسته شامل X عدد
-        const packLine = 'هر ' + cartonWord + ' شامل ' + pdFmt(perCarton) + ' عدد';
+        const summaryLine = minLine + ' · ' + equivalentLine;
 
         sub.textContent = '';
 
@@ -2834,11 +2832,9 @@ function refreshQtySummary(input, value) {
         orderRow.style.display = 'none';
         sub.appendChild(orderRow);
 
-        [equivalentLine, minLine, packLine].forEach(function (line) {
-            const row = document.createElement('div');
-            row.textContent = line;
-            sub.appendChild(row);
-        });
+        const summaryRow = document.createElement('div');
+        summaryRow.textContent = summaryLine;
+        sub.appendChild(summaryRow);
     }
 
     updateTotalPrice(units);
