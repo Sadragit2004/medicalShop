@@ -17,6 +17,7 @@ from django.views.decorators.csrf import csrf_exempt
 
 from apps.product.models import Product
 from .models import City, Logistics, Order, OrderDetail, State, UserAddress
+from .cart_activity import log_cart_activity
 from .shop_cart import ShopCart
 
 
@@ -1134,6 +1135,9 @@ def add_to_cart(request):
             detail,
             sale_type_id,
         )
+
+        # فقط برای مشاهده مدیر (بدون ارتباط با سفارش/حسابداری)
+        log_cart_activity(request, product, quantity, sale_type_id)
 
         return JsonResponse({
             "success": True,

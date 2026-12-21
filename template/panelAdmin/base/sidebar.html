@@ -282,6 +282,18 @@
                 تحلیل و گزارش‌ها
             </h6>
             <ul class="nav flex-column">
+                <!-- گزارش سبد خرید کاربران (فقط مشاهده مدیر) -->
+                <li class="nav-item">
+                    <a href="{% url 'panelAdmin:admin_cart_activity_list' %}"
+                       class="nav-link {% if 'admin_cart_activity' in request.resolver_match.url_name %}active{% endif %}"
+                       data-tooltip="فعالیت سبد خرید کاربران">
+                        <span class="nav-icon">
+                            <i class="fas fa-cart-plus"></i>
+                        </span>
+                        <span class="nav-text">سبد خرید کاربران</span>
+                    </a>
+                </li>
+
                 <!-- گزارش سفارشات -->
                 <li class="nav-item">
                     <a href="{% url 'panelAdmin:admin_order_report' %}"

@@ -15,6 +15,7 @@ from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from apps.order.models import Order, UserAddress, State
+from apps.order.cart_activity import log_cart_activity
 from apps.order.shop_cart import ShopCart
 
 
@@ -1259,6 +1260,8 @@ def reorder_order(request, order_id):
         except ValueError as exc:
             skipped_messages.append(str(exc))
             continue
+
+        log_cart_activity(request, product, add_qty, sale_type.typeSale)
 
         added_count += 1
         if add_qty < desired_qty:

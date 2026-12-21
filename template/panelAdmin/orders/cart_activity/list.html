@@ -1,0 +1,262 @@
+{% extends '../../base/base.html' %}
+{% load static %}
+{% load humanize %}
+
+{% block title %}فعالیت سبد خرید کاربران{% endblock %}
+
+{% block breadcrumb_items %}
+<li class="breadcrumb-item active">سبد خرید کاربران</li>
+{% endblock %}
+
+{% block page_title %}
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+    <h4 class="mb-0">
+        <i class="fas fa-cart-plus me-2"></i>فعالیت سبد خرید کاربران
+    </h4>
+    <span class="badge bg-primary">
+        <i class="fas fa-eye me-1"></i>
+        {{ page_obj.paginator.count|intcomma }} رویداد
+    </span>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="alert alert-info border-0 shadow-sm d-flex align-items-start gap-2 mb-4" role="alert">
+    <i class="fas fa-circle-info mt-1"></i>
+    <div class="small">
+        سبد خرید همچنان فقط در نشست (Session) کاربر ذخیره می‌شود. این صفحه صرفاً برای اطلاع مدیر از اینکه
+        چه کاربری (یا مهمان) با موبایل یا کامپیوتر، در چه زمانی چه محصولی را به سبد اضافه کرده است.
+        <strong>این رویدادها سفارش نیستند و در حساب و کتاب، پرداخت یا موجودی هیچ اثری ندارند.</strong>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body d-flex align-items-center gap-3">
+                <div class="rounded-circle bg-primary bg-opacity-10 text-primary d-flex align-items-center justify-content-center" style="width:46px;height:46px;">
+                    <i class="fas fa-list"></i>
+                </div>
+                <div>
+                    <div class="small text-muted">کل رویدادها</div>
+                    <div class="fs-5 fw-bold">{{ stats.total|default:0|intcomma }}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body d-flex align-items-center gap-3">
+                <div class="rounded-circle bg-success bg-opacity-10 text-success d-flex align-items-center justify-content-center" style="width:46px;height:46px;">
+                    <i class="fas fa-calendar-day"></i>
+                </div>
+                <div>
+                    <div class="small text-muted">امروز</div>
+                    <div class="fs-5 fw-bold">{{ stats.today|default:0|intcomma }}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body d-flex align-items-center gap-3">
+                <div class="rounded-circle bg-warning bg-opacity-10 text-warning d-flex align-items-center justify-content-center" style="width:46px;height:46px;">
+                    <i class="fas fa-mobile-screen-button"></i>
+                </div>
+                <div>
+                    <div class="small text-muted">با موبایل</div>
+                    <div class="fs-5 fw-bold">{{ stats.mobile|default:0|intcomma }}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body d-flex align-items-center gap-3">
+                <div class="rounded-circle bg-info bg-opacity-10 text-info d-flex align-items-center justify-content-center" style="width:46px;height:46px;">
+                    <i class="fas fa-desktop"></i>
+                </div>
+                <div>
+                    <div class="small text-muted">با کامپیوتر</div>
+                    <div class="fs-5 fw-bold">{{ stats.desktop|default:0|intcomma }}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-header bg-light border-0 py-3">
+        <h6 class="mb-0">
+            <i class="fas fa-filter text-primary me-2"></i>فیلتر رویدادها
+        </h6>
+    </div>
+    <div class="card-body p-4">
+        <form method="get" class="row g-3 align-items-end">
+            <div class="col-md-4">
+                <label class="form-label small text-muted mb-1">
+                    <i class="fas fa-search me-1"></i>جستجو
+                </label>
+                <input type="text" name="search" class="form-control form-control-sm"
+                       placeholder="نام محصول، موبایل کاربر، نام یا شناسه نشست..."
+                       value="{{ search_query }}">
+            </div>
+
+            <div class="col-md-2">
+                <label class="form-label small text-muted mb-1">
+                    <i class="fas fa-display me-1"></i>دستگاه
+                </label>
+                <select name="device" class="form-select form-select-sm">
+                    <option value="">همه دستگاه‌ها</option>
+                    {% for code, label in device_choices %}
+                    <option value="{{ code }}" {% if selected_device == code %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="col-md-2">
+                <label class="form-label small text-muted mb-1">
+                    <i class="fas fa-calendar-alt me-1"></i>از تاریخ
+                </label>
+                <input type="date" name="date_from" class="form-control form-control-sm" value="{{ date_from }}">
+            </div>
+
+            <div class="col-md-2">
+                <label class="form-label small text-muted mb-1">
+                    <i class="fas fa-calendar-alt me-1"></i>تا تاریخ
+                </label>
+                <input type="date" name="date_to" class="form-control form-control-sm" value="{{ date_to }}">
+            </div>
+
+            <div class="col-md-2 d-flex gap-2">
+                <button type="submit" class="btn btn-primary btn-sm flex-fill">
+                    <i class="fas fa-filter me-1"></i>فیلتر
+                </button>
+                <a href="{% url 'panelAdmin:admin_cart_activity_list' %}"
+                   class="btn btn-outline-secondary btn-sm" title="حذف فیلترها">
+                    <i class="fas fa-redo"></i>
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card border-0 shadow-sm">
+    <div class="card-header bg-light border-0 py-3 d-flex justify-content-between align-items-center">
+        <h6 class="mb-0">
+            <i class="fas fa-clock-rotate-left text-primary me-2"></i>آخرین رویدادها
+        </h6>
+    </div>
+    <div class="card-body p-0">
+        {% if activities %}
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th class="small text-muted text-nowrap">زمان</th>
+                        <th class="small text-muted">کاربر</th>
+                        <th class="small text-muted">محصول</th>
+                        <th class="small text-muted text-center">تعداد</th>
+                        <th class="small text-muted">نوع فروش</th>
+                        <th class="small text-muted">دستگاه</th>
+                        <th class="small text-muted">مرورگر / آی‌پی</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for activity in activities %}
+                    <tr>
+                        <td class="text-nowrap small" title="{{ activity.created_at|date:'Y-m-d H:i:s' }}">
+                            {{ activity.get_jalali_datetime }}
+                        </td>
+                        <td>
+                            {% if activity.user %}
+                                <div class="fw-semibold small">
+                                    {{ activity.user.name|default:'' }} {{ activity.user.family|default:'' }}
+                                </div>
+                                <div class="small text-muted" dir="ltr">{{ activity.user.mobileNumber }}</div>
+                            {% else %}
+                                <span class="badge bg-secondary-subtle text-secondary">مهمان</span>
+                                {% if activity.session_key %}
+                                <div class="small text-muted mt-1" dir="ltr" title="{{ activity.session_key }}">
+                                    نشست: {{ activity.session_key|slice:":8" }}…
+                                </div>
+                                {% endif %}
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if activity.product %}
+                                <a href="{% url 'panelAdmin:admin_product_detail' activity.product_id %}"
+                                   class="text-decoration-none fw-semibold small">
+                                    {{ activity.product_title }}
+                                </a>
+                            {% else %}
+                                <span class="small">{{ activity.product_title }}</span>
+                                <span class="badge bg-light text-muted border">حذف‌شده</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-center">
+                            <span class="badge bg-primary-subtle text-primary">{{ activity.quantity|intcomma }}</span>
+                        </td>
+                        <td class="small text-nowrap">{{ activity.get_sale_type_label }}</td>
+                        <td class="text-nowrap">
+                            {% if activity.device_type == 'mobile' %}
+                                <span class="badge bg-warning-subtle text-warning-emphasis">
+                                    <i class="fas fa-mobile-screen-button me-1"></i>موبایل
+                                </span>
+                            {% elif activity.device_type == 'desktop' %}
+                                <span class="badge bg-info-subtle text-info-emphasis">
+                                    <i class="fas fa-desktop me-1"></i>کامپیوتر
+                                </span>
+                            {% elif activity.device_type == 'tablet' %}
+                                <span class="badge bg-primary-subtle text-primary-emphasis">
+                                    <i class="fas fa-tablet-screen-button me-1"></i>تبلت
+                                </span>
+                            {% else %}
+                                <span class="badge bg-light text-muted border">{{ activity.get_device_type_display }}</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="small text-muted text-truncate" style="max-width:220px;" title="{{ activity.user_agent }}">
+                                {{ activity.user_agent|default:"—" }}
+                            </div>
+                            {% if activity.ip_address %}
+                            <div class="small text-muted" dir="ltr">{{ activity.ip_address }}</div>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="text-center py-5 text-muted">
+            <i class="fas fa-cart-plus fa-2x mb-3 d-block opacity-50"></i>
+            <p class="mb-1">هنوز رویدادی ثبت نشده است.</p>
+            <small>با افزودن محصول به سبد خرید توسط کاربران، اینجا نمایش داده می‌شود.</small>
+        </div>
+        {% endif %}
+    </div>
+
+    {% if page_obj.paginator.num_pages > 1 %}
+    <div class="card-footer bg-white border-0 py-3">
+        <nav aria-label="صفحه‌بندی رویدادهای سبد خرید">
+            <ul class="pagination pagination-sm justify-content-center mb-0">
+                {% if page_obj.has_previous %}
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value|urlencode }}{% endif %}{% endfor %}">قبلی</a>
+                </li>
+                {% endif %}
+                <li class="page-item disabled">
+                    <span class="page-link">صفحه {{ page_obj.number }} از {{ page_obj.paginator.num_pages }}</span>
+                </li>
+                {% if page_obj.has_next %}
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ page_obj.next_page_number }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value|urlencode }}{% endif %}{% endfor %}">بعدی</a>
+                </li>
+                {% endif %}
+            </ul>
+        </nav>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

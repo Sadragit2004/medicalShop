@@ -381,3 +381,65 @@ class OrderDetail(models.Model):
     class Meta:
         verbose_name = "جزئیات سفارش"
         verbose_name_plural = "جزئیات سفارش‌ها"
+
+
+class CartActivity(models.Model):
+    """فقط برای مشاهده مدیر: ثبت رویداد افزودن محصول به سبد خرید (سشن)؛
+    به سفارش، حسابداری، موجودی یا پرداخت هیچ ارتباطی ندارد.
+    """
+
+    DEVICE_CHOICES = (
+        ("mobile", "موبایل"),
+        ("tablet", "تبلت"),
+        ("desktop", "کامپیوتر"),
+        ("other", "سایر"),
+    )
+
+    user = models.ForeignKey(
+        CustomUser,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="cart_activities",
+        verbose_name="کاربر",
+    )
+    session_key = models.CharField(max_length=64, blank=True, default="", verbose_name="کلید نشست")
+    product = models.ForeignKey(
+        Product,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="cart_activities",
+        verbose_name="محصول",
+    )
+    product_title = models.CharField(max_length=255, verbose_name="نام محصول")
+    quantity = models.PositiveIntegerField(default=1, verbose_name="تعداد")
+    sale_type = models.PositiveSmallIntegerField(default=1, verbose_name="نوع فروش")
+    device_type = models.CharField(max_length=10, choices=DEVICE_CHOICES, default="other", verbose_name="دستگاه")
+    user_agent = models.CharField(max_length=400, blank=True, default="", verbose_name="مرورگر / دستگاه")
+    ip_address = models.CharField(max_length=45, blank=True, default="", verbose_name="آی‌پی")
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True, verbose_name="زمان افزودن")
+
+    class Meta:
+        verbose_name = "فعالیت سبد خرید"
+        verbose_name_plural = "فعالیت‌های سبد خرید"
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        who = self.user.mobileNumber if self.user else "مهمان"
+        return f"{who} | {self.product_title} × {self.quantity} | {self.get_device_type_display()}"
+
+    def get_sale_type_label(self):
+        return {
+            1: "تکی",
+            2: "بسته / کارتن",
+            3: "حداقل خرید",
+        }.get(self.sale_type, "—")
+
+    def get_jalali_datetime(self):
+        if not self.created_at:
+            return "-"
+        dt = self.created_at
+        if getattr(dt, "tzinfo", None) is not None:
+            dt = dt.astimezone(timezone.get_current_timezone()).replace(tzinfo=None)
+        return jdatetime.datetime.fromgregorian(datetime=dt).strftime("%Y/%m/%d %H:%M")

@@ -113,6 +113,8 @@ urlpatterns = [
 
     # Order URLs
     path('orders/', order_views.order_list, name='admin_order_list'),
+    # گزارش مشاهده‌ای سبد خرید کاربران (فقط برای مدیر)
+    path('cart-activity/', order_views.cart_activity_list, name='admin_cart_activity_list'),
     path('order/<int:order_id>/invoice/', order_views.order_invoice, name='admin_order_invoice'),    path('orders/create/', order_views.order_create, name='admin_order_create'),
     path('orders/<int:order_id>/', order_views.order_detail, name='admin_order_detail'),
     path('orders/<int:order_id>/update/', order_views.order_update, name='admin_order_update'),

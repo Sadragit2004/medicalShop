@@ -9,6 +9,7 @@ from .models import (
     Logistics,
     Order,
     OrderDetail,
+    CartActivity,
 )
 
 
@@ -380,3 +381,34 @@ class UserAddressAdmin(admin.ModelAdmin):
         "state",
         "city",
     )
+
+
+@admin.register(CartActivity)
+class CartActivityAdmin(admin.ModelAdmin):
+    list_display = (
+        "created_at",
+        "user",
+        "product_title",
+        "quantity",
+        "sale_type",
+        "device_type",
+        "ip_address",
+    )
+    list_filter = ("device_type", "sale_type", "created_at")
+    search_fields = ("product_title", "user__mobileNumber", "user__name", "user__family", "session_key")
+    readonly_fields = (
+        "user",
+        "session_key",
+        "product",
+        "product_title",
+        "quantity",
+        "sale_type",
+        "device_type",
+        "user_agent",
+        "ip_address",
+        "created_at",
+    )
+    list_per_page = 50
+
+    def has_add_permission(self, request):
+        return False

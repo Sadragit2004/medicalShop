@@ -1,6 +1,7 @@
 # views/order_views.py
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib import messages
+from django.contrib.auth.decorators import login_required, user_passes_test
 from django.db import transaction
 from django.core.paginator import Paginator
 from django.db.models import Q, Sum, Count, F
@@ -10,7 +11,7 @@ from datetime import datetime, timedelta
 import uuid  # اضافه شده
 from apps.order.models import (
     State, City, UserAddress,
-    Order, OrderDetail, CustomUser, Product, Brand
+    Order, OrderDetail, CustomUser, Product, Brand, CartActivity
 )
 import json
 import utils
@@ -989,3 +990,73 @@ def order_invoice(request, order_id):
     }
 
     return render(request, 'panelAdmin/orders/order/invoice.html', context)
+
+
+# ========================
+# گزارش مشاهده‌ای سبد خرید کاربران (فقط برای مدیر)
+# ========================
+
+@login_required(login_url='/admin/login/')
+@user_passes_test(lambda u: u.is_authenticated and u.is_staff, login_url='/admin/login/')
+def cart_activity_list(request):
+    """نمایش فعالیت‌های افزودن محصول به سبد خرید (سشن) فقط برای اطلاع مدیر.
+
+    این داده‌ها هیچ ارتباطی با سفارش‌ها، پرداخت، موجودی یا حسابداری ندارند.
+    """
+    base_qs = CartActivity.objects.all()
+    today = timezone.localdate()
+
+    stats = base_qs.aggregate(
+        total=Count('id'),
+        today=Count('id', filter=Q(created_at__date=today)),
+        mobile=Count('id', filter=Q(device_type='mobile')),
+        desktop=Count('id', filter=Q(device_type='desktop')),
+        tablet=Count('id', filter=Q(device_type='tablet')),
+    )
+
+    qs = base_qs.select_related('user', 'product')
+
+    search = (request.GET.get('search') or '').strip()
+    if search:
+        qs = qs.filter(
+            Q(product_title__icontains=search)
+            | Q(user__mobileNumber__icontains=search)
+            | Q(user__name__icontains=search)
+            | Q(user__family__icontains=search)
+            | Q(session_key__istartswith=search)
+        )
+
+    device = (request.GET.get('device') or '').strip()
+    valid_devices = {code for code, _ in CartActivity.DEVICE_CHOICES}
+    if device in valid_devices:
+        qs = qs.filter(device_type=device)
+    else:
+        device = ''
+
+    date_from = (request.GET.get('date_from') or '').strip()
+    if date_from:
+        try:
+            qs = qs.filter(created_at__date__gte=datetime.strptime(date_from, '%Y-%m-%d').date())
+        except ValueError:
+            date_from = ''
+
+    date_to = (request.GET.get('date_to') or '').strip()
+    if date_to:
+        try:
+            qs = qs.filter(created_at__date__lte=datetime.strptime(date_to, '%Y-%m-%d').date())
+        except ValueError:
+            date_to = ''
+
+    paginator = Paginator(qs, 40)
+    page_obj = paginator.get_page(request.GET.get('page'))
+
+    return render(request, 'panelAdmin/orders/cart_activity/list.html', {
+        'page_obj': page_obj,
+        'activities': page_obj.object_list,
+        'stats': stats,
+        'device_choices': CartActivity.DEVICE_CHOICES,
+        'search_query': search,
+        'selected_device': device,
+        'date_from': date_from,
+        'date_to': date_to,
+    })
