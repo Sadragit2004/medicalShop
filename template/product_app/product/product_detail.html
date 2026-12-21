@@ -2805,26 +2805,36 @@ function refreshQtySummary(input, value) {
         const cartonWord = pdCfg.cartonTitle || 'بسته';
         const unitWord = isCarton ? cartonWord : 'عدد';
 
-        // ۱) شما در حال سفارش X ... هستید — فعلاً غیرفعال (در صورت نیاز دوباره فعال شود)
-        // const orderLine = 'شما در حال سفارش ' + pdFmt(value) + ' ' + unitWord + ' هستید';
-
-        // ۲) حداقل خرید X ... (معادل ...)
-        let minLine = 'حداقل خرید ' + pdFmt(min) + ' ' + unitWord;
+        // ۱) شما در حال سفارش X ... هستید (معادل ...) — پویا بر اساس تعداد فعلی، اما مخفی
+        let orderLine = 'شما در حال سفارش ' + pdFmt(value) + ' ' + unitWord + ' هستید';
+        let equivalentLine;
         if (isCarton) {
+            const shownUnits = units;
             if (perCarton > 1) {
-                minLine += ' (معادل ' + pdFmt(min * perCarton) + ' عدد)';
+                orderLine += ' (معادل ' + pdFmt(shownUnits) + ' عدد)';
             }
+            equivalentLine = 'معادل ' + pdFmt(shownUnits) + ' عدد';
         } else {
-            const cartons = min / perCarton;
-            const shown = Number.isInteger(cartons) ? cartons : Math.round(cartons * 100) / 100;
-            minLine += ' (معادل ' + pdFmt(shown) + ' ' + cartonWord + ')';
+            const currentCartons = units / perCarton;
+            const currentShown = Number.isInteger(currentCartons) ? currentCartons : Math.round(currentCartons * 100) / 100;
+            orderLine += ' (معادل ' + pdFmt(currentShown) + ' ' + cartonWord + ')';
+            equivalentLine = 'معادل ' + pdFmt(currentShown) + ' ' + cartonWord;
         }
+
+        // ۲) حداقل خرید X ...
+        const minLine = 'حداقل خرید ' + pdFmt(min) + ' ' + unitWord;
 
         // ۳) هر بسته شامل X عدد
         const packLine = 'هر ' + cartonWord + ' شامل ' + pdFmt(perCarton) + ' عدد';
 
         sub.textContent = '';
-        [/* orderLine, */ minLine, packLine].forEach(function (line) {
+
+        const orderRow = document.createElement('div');
+        orderRow.textContent = orderLine;
+        orderRow.style.display = 'none';
+        sub.appendChild(orderRow);
+
+        [equivalentLine, minLine, packLine].forEach(function (line) {
             const row = document.createElement('div');
             row.textContent = line;
             sub.appendChild(row);
