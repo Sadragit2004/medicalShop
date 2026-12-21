@@ -730,6 +730,7 @@
    انتخاب‌گر تعداد — grid (ردیف اول + / تعداد / -، ردیف دوم معادل خرید)
    ===================================================== */
 .bx-stepper {
+    position: relative;
     display: grid;
     grid-template-columns: auto 1fr auto;
     align-items: center;
@@ -740,6 +741,43 @@
     background: var(--pd-glass-strong);
     border: 1px solid var(--pd-teal-line);
 }
+
+/* پیام ریز و گذرا هنگام رسیدن به حد مجاز (+/-) */
+.bx-qty-tip {
+    position: absolute;
+    left: 50%;
+    bottom: calc(100% + 7px);
+    z-index: 5;
+    max-width: 240px;
+    padding: 5px 10px;
+    border: 1px solid rgba(245, 158, 11, 0.32);
+    border-radius: 999px;
+    background: rgba(255, 251, 235, 0.97);
+    box-shadow: 0 4px 14px rgba(30, 64, 90, 0.12);
+    color: #b45309;
+    font-size: 11.5px;
+    font-weight: 700;
+    line-height: 1.7;
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+    transform: translate(-50%, 4px);
+    transition: opacity 0.18s ease, transform 0.18s ease;
+}
+
+.bx-qty-tip.is-visible {
+    opacity: 1;
+    transform: translate(-50%, 0);
+}
+
+.dark .bx-qty-tip {
+    background: rgba(41, 37, 36, 0.97);
+    border-color: rgba(251, 191, 36, 0.32);
+    color: #fbbf24;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
+}
+
+.bx-step-btn:active { transform: scale(0.94); }
 
 .bx-step-btn {
     flex: 0 0 auto;
@@ -753,7 +791,7 @@
     cursor: pointer;
     background: var(--pd-teal-soft);
     color: var(--pd-teal-dark);
-    transition: background 0.2s ease, color 0.2s ease;
+    transition: background 0.2s ease, color 0.2s ease, transform 0.12s ease;
 }
 
 .bx-step-btn:hover { background: var(--pd-teal); color: #fff; }
@@ -1985,6 +2023,8 @@ input[type="number"]::-webkit-outer-spin-button {
                         <button type="button" class="bx-step-btn" aria-label="کاهش" onclick="changeQty('decrement')">
                             <svg><use href="#minus"></use></svg>
                         </button>
+
+                        <div class="bx-qty-tip" id="qty-tip" role="status" aria-live="polite" aria-atomic="true"></div>
                     </div>
 
                     <!-- هشدار قانون تعداد (حداقل خرید / مضرب بودن) -->
@@ -2827,8 +2867,47 @@ function changeQty(action) {
     const safeCurrent = Number.isFinite(current) ? current : (parseInt(input.min, 10) || 1);
     const next = nearestValidQty(input, safeCurrent, action === 'increment' ? 1 : -1);
 
+    // رسیدن به سقف موجودی یا کف حداقل خرید: پیام ریز و گذرا نشان بده تا کاربر فکر نکند دکمه خراب است
+    if (next === safeCurrent) {
+        const rules = getQtyRules(input);
+        const unit = getQtyUnitWord();
+
+        if (action === 'increment') {
+            if (rules.max > 0 && safeCurrent >= rules.max) {
+                showQtyTip('حداکثر موجودی ' + pdFmt(rules.max) + ' ' + unit + ' است');
+            } else {
+                showQtyTip('بیشتر از این مقدار قابل سفارش نیست');
+            }
+        } else {
+            if (safeCurrent <= rules.min) {
+                showQtyTip('حداقل خرید ' + pdFmt(rules.min) + ' ' + unit + ' است');
+            } else {
+                showQtyTip('کمتر از این مقدار قابل سفارش نیست');
+            }
+        }
+        return;
+    }
+
     input.value = String(next);
     validateQty(input);
+}
+
+let qtyTipTimer = null;
+
+function showQtyTip(message) {
+    const tip = document.getElementById('qty-tip');
+    if (!tip) return;
+
+    tip.textContent = message;
+    tip.classList.remove('is-visible');
+    // ری‌استارت انیمیشن در صورت کلیک‌های پشت‌سرهم
+    void tip.offsetWidth;
+    tip.classList.add('is-visible');
+
+    clearTimeout(qtyTipTimer);
+    qtyTipTimer = window.setTimeout(function () {
+        tip.classList.remove('is-visible');
+    }, 2000);
 }
 
 // پیش‌نمایش زنده هنگام تایپ تعداد + هشدار قانون حداقل خرید/گام
