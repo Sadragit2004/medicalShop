@@ -275,6 +275,184 @@ import re
 # SaleType, DiscountBasket, SettingShop) را مثل فایل اصلی خودتان نگه دارید.
 
 
+def _smart_related_products(product, product_features, current_price, now, limit=8):
+    """انتخاب هوشمند محصولات مرتبط بر اساس دسته‌بندی، برند، ویژگی‌ها، قیمت، موجودی و امتیاز."""
+    discount_subquery = (
+        DiscountBasket.objects.filter(
+            isActive=True,
+            startDate__lte=now,
+            endDate__gte=now,
+            discountOfBasket__product=OuterRef("pk"),
+        )
+        .order_by("-discount")
+        .values("discount")[:1]
+    )
+
+    base_qs = (
+        Product.objects.filter(isActive=True)
+        .exclude(id=product.id)
+        .annotate(
+            price=Subquery(
+                ProductSaleType.objects.filter(
+                    product=OuterRef("pk"),
+                    isActive=True,
+                )
+                .order_by("price")
+                .values("price")[:1]
+            ),
+            discount_percent=Subquery(discount_subquery),
+        )
+        .annotate(
+            final_price=ExpressionWrapper(
+                Floor(
+                    F("price")
+                    * (
+                        Value(100)
+                        - Coalesce(F("discount_percent"), Value(0))
+                    )
+                    / Value(100)
+                ),
+                output_field=PositiveIntegerField(),
+            )
+        )
+        .filter(price__isnull=False)
+    )
+
+    # ساخت درخت دسته‌بندی برای پیدا کردن هم‌خانواده‌ها (والد، فرزند، خواهر/برادر)
+    category_parents = dict(Category.objects.values_list("id", "parent_id"))
+    category_children = {}
+    for cid, pid in category_parents.items():
+        if pid is not None:
+            category_children.setdefault(pid, []).append(cid)
+
+    def ancestors(cid):
+        result = []
+        seen = set()
+        cur = category_parents.get(cid)
+        while cur and cur not in seen:
+            seen.add(cur)
+            result.append(cur)
+            cur = category_parents.get(cur)
+        return result
+
+    def depth(cid):
+        return len(ancestors(cid))
+
+    current_category_ids = list(product.category.values_list("id", flat=True))
+    current_ancestor_cache = {
+        cid: set(ancestors(cid)) for cid in current_category_ids
+    }
+
+    related_category_ids = set(current_category_ids)
+    queue = list(current_category_ids)
+    while queue:
+        cid = queue.pop()
+        for child in category_children.get(cid, []):
+            if child not in related_category_ids:
+                related_category_ids.add(child)
+                queue.append(child)
+        pid = category_parents.get(cid)
+        if pid and pid not in related_category_ids:
+            related_category_ids.add(pid)
+            queue.append(pid)
+
+    def feature_signature(features):
+        signature = set()
+        for pf in features:
+            if pf.filterValue_id:
+                signature.add(("fv", pf.filterValue_id))
+            value = (pf.value or "").strip().lower()
+            if pf.feature_id and value:
+                signature.add(("txt", pf.feature_id, value))
+        return signature
+
+    current_feature_list = list(product_features)
+    current_features = feature_signature(current_feature_list)
+    current_feature_ids = {
+        pf.feature_id for pf in current_feature_list if pf.feature_id
+    }
+
+    candidate_filter = Q(category__in=related_category_ids)
+    if product.brand_id:
+        candidate_filter |= Q(brand_id=product.brand_id)
+    if current_feature_ids:
+        candidate_filter |= Q(featuresValue__feature_id__in=current_feature_ids)
+
+    candidates = list(
+        base_qs.filter(candidate_filter)
+        .distinct()
+        .prefetch_related("category", "featuresValue")
+    )
+
+    candidate_ids = [p.id for p in candidates]
+    rating_map = dict(
+        Rating.objects.filter(product_id__in=candidate_ids)
+        .values("product_id")
+        .annotate(avg=Avg("rating"))
+        .values_list("product_id", "avg")
+    )
+
+    def similarity_score(candidate):
+        cand_categories = {c.id for c in candidate.category.all()}
+        category_score = 0
+        for cid in current_category_ids:
+            if cid in cand_categories:
+                category_score = max(category_score, 70 + depth(cid) * 15)
+            for shared in current_ancestor_cache[cid] & cand_categories:
+                category_score = max(category_score, 20 + depth(shared) * 12)
+
+        brand_score = (
+            45
+            if product.brand_id and candidate.brand_id == product.brand_id
+            else 0
+        )
+
+        feature_score = min(
+            len(current_features & feature_signature(candidate.featuresValue.all())) * 14,
+            42,
+        )
+
+        price_score = 0
+        price = candidate.final_price or candidate.price or 0
+        if current_price > 0 and price > 0:
+            ratio = abs(price - current_price) / max(price, current_price)
+            price_score = max(0, round(20 * (1 - ratio)))
+
+        stock_score = 18 if (candidate.stock or 0) > 0 else 0
+        rating_score = round(float(rating_map.get(candidate.id) or 0) * 3, 2)
+
+        return (
+            category_score
+            + brand_score
+            + feature_score
+            + price_score
+            + stock_score
+            + rating_score
+        )
+
+    candidates.sort(
+        key=lambda p: (
+            similarity_score(p),
+            p.stock or 0,
+            p.createdAt,
+        ),
+        reverse=True,
+    )
+    selected = candidates[:limit]
+
+    if len(selected) < limit:
+        chosen_ids = {p.id for p in selected}
+        selected.extend(
+            list(
+                base_qs.exclude(id__in=chosen_ids).order_by(
+                    "-stock", "-createdAt"
+                )[: limit - len(selected)]
+            )
+        )
+
+    return selected
+
+
 def product_detail(request, slug):
     """
     صفحه جزئیات محصول
@@ -494,53 +672,12 @@ def product_detail(request, slug):
             id=product.id
         ).exists()
 
-    # محصولات مرتبط و تخفیف آن‌ها
-    discount_subquery = (
-        DiscountBasket.objects.filter(
-            isActive=True,
-            startDate__lte=now,
-            endDate__gte=now,
-            discountOfBasket__product=OuterRef("pk"),
-        )
-        .order_by("-discount")
-        .values("discount")[:1]
-    )
-
-    related_products = (
-        Product.objects.filter(
-            isActive=True,
-            category__in=product.category.all(),
-        )
-        .exclude(id=product.id)
-        .annotate(
-            price=Subquery(
-                ProductSaleType.objects.filter(
-                    product=OuterRef("pk"),
-                    isActive=True,
-                )
-                .order_by("price")
-                .values("price")[:1]
-            ),
-            discount_percent=Subquery(discount_subquery),
-        )
-        .annotate(
-            final_price=ExpressionWrapper(
-                Floor(
-                    F("price")
-                    * (
-                        Value(100)
-                        - Coalesce(
-                            F("discount_percent"),
-                            Value(0),
-                        )
-                    )
-                    / Value(100)
-                ),
-                output_field=PositiveIntegerField(),
-            )
-        )
-        .filter(price__isnull=False)
-        .distinct()[:8]
+    # محصولات مرتبط هوشمند (دسته‌بندی دقیق، برند، ویژگی، قیمت، موجودی و امتیاز)
+    related_products = _smart_related_products(
+        product,
+        product_features,
+        default_final_price or default_base_price or 0,
+        now,
     )
 
     # متاتگ‌های محصول
