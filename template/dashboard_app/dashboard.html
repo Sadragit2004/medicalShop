@@ -1,1399 +1,2432 @@
 
+
 {% extends "dashboard_template.html" %}
+
 {% load static %}
+
 {% load humanize %}
 
 {% block dashboard_content %}
 
 <style>
+
     .profile-dashboard {
+
         --pd-primary: #2563eb;
+
         --pd-primary-soft: #eff6ff;
+
         --pd-text: #172033;
+
         --pd-muted: #8791a2;
+
         --pd-border: #e9edf2;
+
         --pd-surface: #fff;
+
         --pd-soft: #f7f9fc;
+
         width: 100%;
+
         min-width: 0;
+
         color: var(--pd-text);
+
         direction: rtl;
+
         font-size: 12px;
+
     }
 
     .dark .profile-dashboard {
+
         --pd-text: #f1f5f9;
+
         --pd-muted: #94a3b8;
+
         --pd-border: #334155;
+
         --pd-surface: #1e293b;
+
         --pd-soft: #172235;
+
         --pd-primary-soft: rgba(37, 99, 235, .15);
+
     }
 
     .profile-dashboard *,
+
     .profile-dashboard *::before,
+
     .profile-dashboard *::after,
+
     .pd-modal,
+
     .pd-modal * {
+
         box-sizing: border-box;
+
     }
 
     .pd-heading {
+
         margin-bottom: 12px;
+
     }
 
     .pd-heading h1 {
+
         color: var(--pd-text);
-        font-size: 18px;
+
+        font-size: 20px;
+
         line-height: 1.5;
+
         font-weight: 800;
+
     }
 
     .pd-heading p {
+
         margin-top: 3px;
+
         color: var(--pd-muted);
+
         font-size: 11px;
+
         line-height: 1.8;
+
     }
 
     /* ================= ADDRESS SECTION ================= */
 
     .pd-section {
+
         min-width: 0;
+
         margin-bottom: 12px;
+
         padding: 13px;
+
         background: var(--pd-surface);
+
         border: 1px solid var(--pd-border);
+
         border-radius: 14px;
+
     }
 
     .pd-address-priority {
+
         border-color: #d7e5fa;
+
         box-shadow: 0 2px 10px rgba(37, 99, 235, .035);
+
     }
 
     .dark .pd-address-priority {
+
         border-color: rgba(96, 165, 250, .2);
+
         box-shadow: none;
+
     }
 
     .pd-section-header {
+
         display: flex;
+
         align-items: center;
+
         justify-content: space-between;
+
         gap: 8px;
+
         min-width: 0;
+
         margin-bottom: 11px;
+
     }
 
     .pd-section-title {
+
         display: flex;
+
         align-items: center;
+
         gap: 7px;
+
         min-width: 0;
+
         color: var(--pd-text);
+
         font-size: 13px;
+
         font-weight: 800;
+
     }
 
     .pd-section-icon {
+
         display: flex;
+
         align-items: center;
+
         justify-content: center;
+
         flex: 0 0 auto;
+
         width: 29px;
+
         height: 29px;
+
         border-radius: 9px;
+
         background: var(--pd-primary-soft);
+
         color: var(--pd-primary);
+
     }
 
     .pd-section-icon svg {
+
         width: 16px;
+
         height: 16px;
+
         fill: none;
+
         stroke: currentColor;
+
         stroke-width: 1.8;
+
     }
 
     .pd-section-count {
+
         color: var(--pd-muted);
+
         font-size: 10px;
+
         white-space: nowrap;
+
     }
 
     .pd-add-address {
+
         display: inline-flex;
+
         align-items: center;
+
         justify-content: center;
+
         gap: 5px;
+
         min-height: 34px;
+
         padding: 0 10px;
+
         border: 1px solid #dbeafe;
+
         border-radius: 9px;
+
         background: #eff6ff;
+
         color: #2563eb;
+
         font-family: inherit;
+
         font-size: 11px;
+
         font-weight: 800;
+
         cursor: pointer;
+
         white-space: nowrap;
+
     }
 
     .pd-add-address:hover {
+
         background: #dbeafe;
+
     }
 
     .dark .pd-add-address {
+
         border-color: #334155;
+
         background: #26364d;
+
         color: #93c5fd;
+
     }
 
     .pd-add-address svg {
+
         width: 15px;
+
         height: 15px;
+
         fill: none;
+
         stroke: currentColor;
+
         stroke-width: 2;
+
     }
 
     .pd-address-grid {
+
         display: grid;
+
         grid-template-columns: repeat(2, minmax(0, 1fr));
+
         gap: 8px;
+
     }
 
     .pd-address-card {
+
         min-width: 0;
+
         padding: 11px;
+
         border: 1px solid var(--pd-border);
+
         border-radius: 11px;
+
         background: var(--pd-surface);
+
     }
 
     .pd-address-heading {
+
         display: flex;
+
         align-items: center;
+
         gap: 8px;
+
     }
 
     .pd-address-heading strong {
+
         display: block;
+
         color: var(--pd-text);
+
         font-size: 12px;
+
         font-weight: 800;
+
     }
 
     .pd-address-heading small {
+
         display: block;
+
         margin-top: 2px;
+
         color: var(--pd-muted);
+
         font-size: 10px;
+
     }
 
     .pd-address-text {
+
         margin-top: 8px;
+
         color: var(--pd-muted);
+
         font-size: 11px;
+
         line-height: 1.9;
+
         overflow-wrap: anywhere;
+
     }
 
     .pd-address-meta {
+
         display: flex;
+
         justify-content: space-between;
+
         gap: 8px;
+
         margin-top: 7px;
+
         padding-top: 7px;
+
         border-top: 1px solid var(--pd-border);
+
         color: var(--pd-muted);
+
         font-size: 10px;
+
     }
 
     .pd-address-meta strong {
+
         color: var(--pd-text);
+
         font-weight: 700;
+
     }
 
     /* ================= ORDERS ================= */
 
     .pd-order-list {
+
         display: flex;
+
         flex-direction: column;
+
         gap: 8px;
+
     }
 
     .pd-order-card {
+
         min-width: 0;
+
         padding: 12px;
+
         border: 1px solid var(--pd-border);
+
         border-radius: 12px;
+
         background: var(--pd-surface);
+
     }
 
     .pd-order-top {
+
         display: flex;
+
         align-items: center;
+
         justify-content: space-between;
+
         gap: 10px;
+
         min-width: 0;
+
     }
 
     .pd-order-identity {
+
         min-width: 0;
+
     }
 
     .pd-order-code {
+
         display: flex;
+
         align-items: center;
+
         flex-wrap: wrap;
+
         gap: 6px;
+
         color: var(--pd-text);
+
         font-size: 12px;
+
         font-weight: 800;
+
     }
 
     .pd-order-code-value {
+
         color: var(--pd-muted);
+
         font-size: 10px;
+
         font-weight: 500;
+
         overflow-wrap: anywhere;
+
         direction: ltr;
+
     }
 
     .pd-order-date {
+
         margin-top: 3px;
+
         color: var(--pd-muted);
+
         font-size: 10px;
+
     }
 
     .pd-order-bottom {
+
         display: flex;
+
         align-items: center;
+
         justify-content: space-between;
+
         gap: 10px;
+
         margin-top: 10px;
+
         padding-top: 9px;
+
         border-top: 1px solid var(--pd-border);
+
     }
 
     .pd-order-info {
+
         display: flex;
+
         align-items: center;
+
         flex-wrap: wrap;
+
         gap: 15px;
+
         min-width: 0;
+
     }
 
     .pd-order-info-item {
+
         min-width: 0;
+
     }
 
     .pd-order-info-label {
+
         display: block;
+
         color: var(--pd-muted);
+
         font-size: 10px;
+
     }
 
     .pd-order-info-value {
+
         display: block;
+
         margin-top: 3px;
+
         color: var(--pd-text);
+
         font-size: 11px;
+
         font-weight: 800;
+
         overflow-wrap: anywhere;
+
     }
 
     .pd-status {
+
         display: inline-flex;
+
         align-items: center;
+
         gap: 5px;
+
         flex-shrink: 0;
+
         padding: 5px 8px;
+
         border-radius: 7px;
+
         font-size: 10px;
+
         font-weight: 700;
+
         white-space: nowrap;
+
     }
 
     .pd-status::before {
+
         content: "";
+
         width: 5px;
+
         height: 5px;
+
         flex: 0 0 5px;
+
         border-radius: 50%;
+
         background: currentColor;
+
     }
 
     .status-delivered { color: #15803d; background: #f0fdf4; }
+
     .status-shipped { color: #2563eb; background: #eff6ff; }
+
     .status-paid { color: #0891b2; background: #ecfeff; }
+
     .status-processing { color: #b45309; background: #fffbeb; }
+
     .status-pending { color: #a16207; background: #fefce8; }
+
     .status-canceled { color: #dc2626; background: #fef2f2; }
 
     .dark .status-delivered { color: #4ade80; background: rgba(22, 163, 74, .13); }
+
     .dark .status-shipped { color: #60a5fa; background: rgba(37, 99, 235, .15); }
+
     .dark .status-paid { color: #22d3ee; background: rgba(8, 145, 178, .15); }
+
     .dark .status-processing { color: #fbbf24; background: rgba(217, 119, 6, .13); }
+
     .dark .status-pending { color: #facc15; background: rgba(202, 138, 4, .13); }
+
     .dark .status-canceled { color: #f87171; background: rgba(220, 38, 38, .13); }
 
     .pd-order-actions {
+
         display: flex;
+
         align-items: center;
+
         justify-content: flex-end;
+
         flex-wrap: wrap;
+
         gap: 6px;
+
         flex-shrink: 0;
+
     }
 
     .pd-action-button {
+
         display: inline-flex;
+
         align-items: center;
+
         justify-content: center;
+
         gap: 5px;
+
         min-height: 33px;
+
         padding: 0 9px;
+
         border: 1px solid transparent;
+
         border-radius: 8px;
+
         font-family: inherit;
+
         font-size: 10px;
+
         font-weight: 800;
+
         line-height: 1.5;
+
         text-decoration: none !important;
+
         white-space: nowrap;
+
         cursor: pointer;
+
         transition: background .15s, border-color .15s;
+
     }
 
     .pd-action-button svg {
+
         width: 14px;
+
         height: 14px;
+
         flex: 0 0 14px;
+
         fill: none;
+
         stroke: currentColor;
+
         stroke-width: 1.9;
+
         stroke-linecap: round;
+
         stroke-linejoin: round;
+
     }
 
     .pd-continue-button {
+
         color: #fff !important;
+
         background: #2563eb;
+
     }
 
     .pd-continue-button:hover {
+
         background: #1d4ed8;
+
     }
 
     .pd-reorder-form {
+
         display: inline-flex;
+
         margin: 0;
+
     }
 
     .pd-reorder-button {
+
         color: #0f766e !important;
+
         background: #ecfdf5;
+
         border-color: #a7f3d0;
+
     }
 
     .pd-reorder-button:hover {
+
         background: #d1fae5;
+
     }
 
     .pd-products-button {
+
         color: #5b21b6 !important;
+
         background: #f5f3ff;
+
         border-color: #ede9fe;
+
     }
 
     .pd-products-button:hover {
+
         background: #ede9fe;
+
     }
 
     .pd-detail-button {
+
         color: #2563eb;
+
         background: #eff6ff;
+
     }
 
     .pd-detail-button:hover {
+
         background: #dbeafe;
+
     }
 
     .dark .pd-reorder-button {
+
         color: #5eead4 !important;
+
         background: rgba(20, 184, 166, .14);
+
         border-color: rgba(45, 212, 191, .22);
+
     }
 
     .dark .pd-products-button {
+
         color: #c4b5fd !important;
+
         background: rgba(124, 58, 237, .14);
+
         border-color: rgba(167, 139, 250, .2);
+
     }
 
     .dark .pd-detail-button {
+
         color: #93c5fd;
+
         background: rgba(37, 99, 235, .15);
+
     }
 
     .pd-action-button:focus-visible,
+
     .pd-add-address:focus-visible {
+
         outline: 3px solid rgba(37, 99, 235, .28);
+
         outline-offset: 2px;
+
     }
 
     /* ================= EMPTY & PAGINATION ================= */
 
     .pd-empty {
+
         display: flex;
+
         flex-direction: column;
+
         align-items: center;
+
         justify-content: center;
+
         padding: 22px 12px;
+
         border: 1px dashed var(--pd-border);
+
         border-radius: 11px;
+
         color: var(--pd-muted);
+
         text-align: center;
+
     }
 
     .pd-empty svg {
+
         width: 26px;
+
         height: 26px;
+
         margin-bottom: 7px;
+
         opacity: .5;
+
     }
 
     .pd-empty strong {
+
         color: var(--pd-text);
+
         font-size: 12px;
+
     }
 
     .pd-empty p {
+
         margin-top: 4px;
+
         font-size: 10px;
+
     }
 
     .pd-pagination {
+
         display: flex;
+
         align-items: center;
+
         justify-content: center;
+
         gap: 10px;
+
         margin-top: 12px;
+
         padding-top: 10px;
+
         border-top: 1px solid var(--pd-border);
+
         color: var(--pd-muted);
+
         font-size: 10px;
+
     }
 
     .pd-pagination a {
+
         padding: 6px 10px;
+
         border: 1px solid var(--pd-border);
+
         border-radius: 7px;
+
         color: var(--pd-text);
+
         text-decoration: none;
+
     }
 
     .pd-pagination a:hover {
+
         border-color: #93c5fd;
+
         background: var(--pd-soft);
+
     }
 
     /* ================= MODALS ================= */
 
     .pd-modal {
+
         --modal-bg: #fff;
+
         --modal-text: #172033;
+
         --modal-muted: #64748b;
+
         --modal-border: #e5eaf1;
+
         --modal-input: #f8fafc;
+
         --modal-soft: #f1f5f9;
 
         position: fixed !important;
+
         inset: 0 !important;
+
         z-index: 99999 !important;
+
         display: none;
+
         align-items: center;
+
         justify-content: center;
+
         width: 100%;
+
         height: 100%;
+
         height: 100dvh;
+
         padding: 15px;
+
         overflow-y: auto;
+
         overscroll-behavior: contain;
+
         background: rgba(15, 23, 42, .68);
+
         backdrop-filter: blur(5px);
+
         -webkit-backdrop-filter: blur(5px);
+
         direction: rtl;
+
         color: var(--modal-text);
+
         font-family: inherit;
+
     }
 
     .dark .pd-modal {
+
         --modal-bg: #1e293b;
+
         --modal-text: #f1f5f9;
+
         --modal-muted: #a8b4c5;
+
         --modal-border: #3b4a60;
+
         --modal-input: #263449;
+
         --modal-soft: #29384d;
+
     }
 
     .pd-modal.is-open {
+
         display: flex !important;
+
     }
 
     .pd-modal-panel {
+
         position: relative;
+
         display: flex;
+
         flex-direction: column;
+
         width: min(100%, 600px);
+
         max-height: min(88dvh, 800px);
+
         margin: auto;
+
         overflow: hidden;
+
         border: 1px solid var(--modal-border);
+
         border-radius: 16px;
+
         background: var(--modal-bg);
+
         color: var(--modal-text);
+
         box-shadow: 0 25px 70px rgba(0,0,0,.25);
+
     }
 
     .pd-modal-header {
+
         display: flex;
+
         align-items: center;
+
         justify-content: space-between;
+
         gap: 12px;
+
         flex-shrink: 0;
+
         padding: 13px 16px;
+
         border-bottom: 1px solid var(--modal-border);
+
         background: var(--modal-bg);
+
     }
 
     .pd-modal-header h3 {
+
         color: var(--modal-text);
+
         font-size: 14px;
+
         line-height: 1.7;
+
         font-weight: 800;
+
     }
 
     .pd-modal-header p {
+
         margin-top: 2px;
+
         color: var(--modal-muted);
+
         font-size: 10px;
+
         line-height: 1.8;
+
     }
 
     .pd-modal-close {
+
         display: flex;
+
         align-items: center;
+
         justify-content: center;
+
         width: 34px;
+
         height: 34px;
+
         flex: 0 0 34px;
+
         border: 1px solid var(--modal-border);
+
         border-radius: 9px;
+
         background: var(--modal-soft);
+
         color: var(--modal-muted);
+
         cursor: pointer;
+
     }
 
     .pd-modal-close:hover {
+
         background: #fee2e2;
+
         border-color: #fecaca;
+
         color: #dc2626;
+
     }
 
     .pd-modal-close svg {
+
         width: 17px;
+
         height: 17px;
+
         fill: none;
+
         stroke: currentColor;
+
         stroke-width: 2;
+
     }
 
     .pd-modal-body {
+
         min-height: 0;
+
         padding: 14px 16px;
+
         overflow-y: auto;
+
         overscroll-behavior: contain;
+
         background: var(--modal-bg);
+
         color: var(--modal-text);
+
         scrollbar-width: thin;
+
     }
 
     .pd-modal-content {
+
         display: flex;
+
         flex-direction: column;
+
         gap: 11px;
+
     }
 
     .pd-detail-code {
+
         display: flex;
+
         align-items: center;
+
         justify-content: space-between;
+
         gap: 10px;
+
         padding: 10px 12px;
+
         border: 1px solid var(--modal-border);
+
         border-radius: 9px;
+
         background: var(--modal-input);
+
         font-size: 11px;
+
     }
 
     .pd-detail-code span:first-child {
+
         color: var(--modal-muted);
+
     }
 
     .pd-detail-code span:last-child {
+
         color: var(--modal-text);
+
         font-weight: 700;
+
         overflow-wrap: anywhere;
+
     }
 
     .pd-products-list {
+
         display: flex;
+
         flex-direction: column;
+
         gap: 8px;
+
     }
 
     .pd-modal-section-title {
+
         margin-bottom: 2px;
+
         color: var(--modal-text);
+
         font-size: 13px;
+
         font-weight: 800;
+
     }
 
     .pd-product-item {
+
         display: flex;
+
         align-items: flex-start;
+
         gap: 10px;
+
         padding: 10px;
+
         border: 1px solid var(--modal-border);
+
         border-radius: 11px;
+
         background: var(--modal-bg);
+
     }
 
     .pd-product-image,
+
     .pd-product-placeholder {
+
         width: 62px;
+
         height: 62px;
+
         flex: 0 0 62px;
+
         border: 1px solid var(--modal-border);
+
         border-radius: 9px;
+
         object-fit: cover;
+
         background: var(--modal-input);
+
     }
 
     .pd-product-placeholder {
+
         display: flex;
+
         align-items: center;
+
         justify-content: center;
+
         color: var(--modal-muted);
+
         font-size: 9px;
+
     }
 
     .pd-product-content {
+
         flex: 1;
+
         min-width: 0;
+
     }
 
     .pd-product-title {
+
         color: var(--modal-text);
+
         font-size: 12px;
+
         line-height: 1.8;
+
         font-weight: 800;
+
     }
 
     .pd-product-option {
+
         margin-top: 2px;
+
         color: var(--modal-muted);
+
         font-size: 10px;
+
         line-height: 1.8;
+
     }
 
     .pd-product-qty {
+
         margin-top: 4px;
+
         color: var(--modal-muted);
+
         font-size: 10px;
+
     }
 
     .pd-product-price {
+
         margin-top: 5px;
+
         color: var(--modal-text);
+
         font-size: 11px;
+
         font-weight: 800;
+
     }
 
     .pd-detail-summary,
+
     .pd-detail-address {
+
         padding: 12px;
+
         border: 1px solid var(--modal-border);
+
         border-radius: 11px;
+
         background: var(--modal-input);
+
     }
 
     .pd-detail-summary-row {
+
         display: flex;
+
         align-items: center;
+
         justify-content: space-between;
+
         gap: 10px;
+
         font-size: 11px;
+
         line-height: 1.9;
+
     }
 
     .pd-detail-summary-row + .pd-detail-summary-row {
+
         margin-top: 6px;
+
         padding-top: 6px;
+
         border-top: 1px solid var(--modal-border);
+
     }
 
     .pd-detail-summary-row span:first-child {
+
         color: var(--modal-muted);
+
     }
 
     .pd-detail-summary-row strong {
+
         color: var(--modal-text);
+
         font-weight: 800;
+
         text-align: left;
+
     }
 
     .pd-detail-address h4,
+
     .pd-payment-heading {
+
         margin-bottom: 7px;
+
         color: var(--modal-text);
+
         font-size: 12px;
+
         font-weight: 800;
+
     }
 
     .pd-detail-address p {
+
         color: var(--modal-muted);
+
         font-size: 11px;
+
         line-height: 1.9;
+
     }
 
     .pd-payment-list {
+
         border: 1px solid var(--modal-border);
+
         border-radius: 11px;
+
         overflow: hidden;
+
     }
 
     .pd-payment-row {
+
         display: flex;
+
         align-items: center;
+
         justify-content: space-between;
+
         gap: 10px;
+
         padding: 10px 12px;
+
         background: var(--modal-bg);
+
     }
 
     .pd-payment-row + .pd-payment-row {
+
         border-top: 1px solid var(--modal-border);
+
     }
 
     .pd-payment-amount {
+
         color: var(--modal-text);
+
         font-size: 11px;
+
         font-weight: 800;
+
     }
 
     .pd-payment-ref {
+
         margin-top: 3px;
+
         color: var(--modal-muted);
+
         font-size: 9px;
+
         direction: ltr;
+
         text-align: right;
+
         overflow-wrap: anywhere;
+
     }
 
     .pd-payment-state {
+
         flex-shrink: 0;
+
         padding: 5px 8px;
+
         border-radius: 7px;
+
         font-size: 9px;
+
         font-weight: 800;
+
     }
 
     .pd-payment-success {
+
         background: #dcfce7;
+
         color: #15803d;
+
     }
 
     .pd-payment-pending {
+
         background: #fef3c7;
+
         color: #a16207;
+
     }
 
     .dark .pd-payment-success {
+
         background: rgba(22,163,74,.16);
+
         color: #86efac;
+
     }
 
     .dark .pd-payment-pending {
+
         background: rgba(217,119,6,.16);
+
         color: #fcd34d;
+
     }
 
     .pd-modal-empty {
+
         padding: 14px;
+
         border: 1px dashed var(--modal-border);
+
         border-radius: 10px;
+
         color: var(--modal-muted);
+
         font-size: 11px;
+
         text-align: center;
+
     }
 
     /* ================= ADDRESS FORM ================= */
 
     .pd-form {
+
         display: flex;
+
         flex-direction: column;
+
         gap: 12px;
+
         padding: 15px 16px;
+
         background: var(--modal-bg);
+
     }
 
     .pd-form-group label {
+
         display: block;
+
         margin-bottom: 5px;
+
         color: var(--modal-text);
+
         font-size: 11px;
+
         font-weight: 700;
+
     }
 
     .pd-form-group label span {
+
         color: #ef4444;
+
     }
 
     .pd-form input,
+
     .pd-form select,
+
     .pd-form textarea {
+
         display: block;
+
         width: 100%;
+
         min-height: 40px;
+
         padding: 8px 11px;
+
         border: 1px solid var(--modal-border);
+
         border-radius: 9px;
+
         outline: none;
+
         background: var(--modal-input);
+
         color: var(--modal-text);
+
         font-family: inherit;
+
         font-size: 11px;
+
         line-height: 1.8;
+
     }
 
     .pd-form input:focus,
+
     .pd-form select:focus,
+
     .pd-form textarea:focus {
+
         border-color: #60a5fa;
+
         box-shadow: 0 0 0 3px rgba(37,99,235,.1);
+
     }
 
     .pd-form select:disabled {
+
         opacity: .55;
+
         cursor: not-allowed;
+
     }
 
     .pd-form textarea {
+
         min-height: 75px;
+
         resize: vertical;
+
     }
 
     .pd-form-actions {
+
         display: flex;
+
         gap: 8px;
+
         margin-top: 2px;
+
         padding-top: 11px;
+
         border-top: 1px solid var(--modal-border);
+
     }
 
     .pd-form-actions button {
+
         display: inline-flex;
+
         align-items: center;
+
         justify-content: center;
+
         flex: 1;
+
         min-height: 40px;
+
         padding: 8px 12px;
+
         border: 0;
+
         border-radius: 9px;
+
         font-family: inherit;
+
         font-size: 11px;
+
         font-weight: 800;
+
         cursor: pointer;
+
     }
 
     .pd-form-cancel {
+
         background: var(--modal-soft);
+
         color: var(--modal-text);
+
     }
 
     .pd-form-submit {
+
         background: #2563eb;
+
         color: #fff;
+
     }
 
     .pd-form-submit:disabled {
+
         opacity: .65;
+
         cursor: wait;
+
     }
 
     .pd-message {
+
         padding: 9px 11px;
+
         border-radius: 9px;
+
         font-size: 10px;
+
         line-height: 1.8;
+
     }
 
     .pd-error {
+
         border: 1px solid #fecaca;
+
         background: #fef2f2;
+
         color: #b91c1c;
+
     }
 
     .pd-success {
+
         border: 1px solid #bbf7d0;
+
         background: #f0fdf4;
+
         color: #15803d;
+
     }
 
     .dark .pd-error {
+
         border-color: rgba(248,113,113,.2);
+
         background: rgba(220,38,38,.12);
+
         color: #fca5a5;
+
     }
 
     .dark .pd-success {
+
         border-color: rgba(74,222,128,.2);
+
         background: rgba(22,163,74,.12);
+
         color: #86efac;
+
     }
 
     /* ================= RESPONSIVE ================= */
 
     @media (max-width: 640px) {
+
         .pd-heading {
+
             margin-bottom: 10px;
+
         }
 
         .pd-heading h1 {
+
             font-size: 16px;
+
         }
 
         .pd-heading p {
+
             font-size: 10px;
+
         }
 
         .pd-section {
+
             margin-bottom: 10px;
+
             padding: 11px;
+
             border-radius: 12px;
+
         }
 
         .pd-section-header {
+
             margin-bottom: 9px;
+
         }
 
         .pd-section-title {
+
             font-size: 12px;
+
         }
 
         .pd-address-grid {
+
             grid-template-columns: minmax(0, 1fr);
+
             gap: 7px;
+
         }
 
         .pd-address-card {
+
             padding: 10px;
+
         }
 
         .pd-order-card {
+
             padding: 10px;
+
         }
 
         .pd-order-top {
+
             align-items: flex-start;
+
             flex-direction: column;
+
             gap: 7px;
+
         }
 
         .pd-order-bottom {
+
             align-items: flex-start;
+
             flex-direction: column;
+
             gap: 9px;
+
             margin-top: 9px;
+
             padding-top: 8px;
+
         }
 
         .pd-order-info {
+
             gap: 14px;
+
         }
 
         .pd-order-actions {
+
             display: grid;
+
             grid-template-columns: repeat(2, minmax(0, 1fr));
+
             width: 100%;
+
         }
 
         .pd-action-button {
+
             min-width: 0;
+
             min-height: 35px;
+
             padding: 0 6px;
+
             font-size: 10px;
+
         }
 
         .pd-continue-button {
+
             grid-column: 1 / -1;
+
         }
 
         .pd-modal {
+
             align-items: flex-end;
+
             padding: 8px;
+
             padding-bottom: max(8px, env(safe-area-inset-bottom));
+
         }
 
         .pd-modal-panel {
+
             width: 100%;
+
             max-width: 100%;
+
             max-height: 90dvh;
+
             border-radius: 16px 16px 12px 12px;
+
         }
 
         .pd-modal-header {
+
             padding: 11px 13px;
+
         }
 
         .pd-modal-body {
+
             padding: 11px;
+
         }
 
         .pd-form {
+
             gap: 10px;
+
             padding: 12px;
+
         }
 
         .pd-form input,
+
         .pd-form select {
+
             min-height: 42px;
+
         }
+
     }
 
     @media (max-width: 360px) {
+
         .pd-order-actions {
+
             grid-template-columns: minmax(0, 1fr);
+
         }
 
         .pd-continue-button {
+
             grid-column: auto;
+
         }
 
         .pd-action-button {
+
             width: 100%;
+
         }
+
+    }
+
+
+    .pd-order-card-latest {
+        border-color: #bfdbfe;
+        background: linear-gradient(180deg, var(--pd-primary-soft), var(--pd-surface) 38%);
+    }
+    .dark .pd-order-card-latest {
+        border-color: rgba(96,165,250,.35);
+        background: linear-gradient(180deg, rgba(37,99,235,.12), var(--pd-surface) 42%);
+    }
+    .pd-latest-label {
+        display: inline-flex;
+        align-items: center;
+        padding: 3px 7px;
+        border-radius: 6px;
+        color: #1d4ed8;
+        background: #dbeafe;
+        font-size: 11px;
+        font-weight: 800;
+    }
+    .dark .pd-latest-label { color: #93c5fd; background: rgba(37,99,235,.2); }
+    .pd-order-card { transition: border-color .15s ease, box-shadow .15s ease; }
+    .pd-order-card-latest { box-shadow: 0 2px 10px rgba(37,99,235,.045); }
+    .pd-address-card:hover { border-color: #cbd5e1; }
+    .pd-address-text { overflow-wrap: anywhere; }
+    @media (max-width: 640px) {
+        .pd-address-grid { grid-template-columns: minmax(0, 1fr); }
+        .pd-section { padding: 10px; }
+        .pd-heading h1 { font-size: 18px; }
+        .pd-heading p { font-size: 12px; }
+        .pd-order-code { font-size: 13px; }
+        .pd-order-info-label { font-size: 11px; }
+        .pd-order-info-value { font-size: 13px; }
     }
 </style>
 
 <div class="profile-dashboard">
 
     <header class="pd-heading">
+
         <h1>داشبورد من</h1>
+
         <p>مدیریت آدرس‌ها و مشاهده سفارش‌های شما</p>
+
     </header>
 
     <!-- ================= ADDRESSES FIRST ================= -->
 
     <section class="pd-section pd-address-priority">
+
         <div class="pd-section-header">
+
             <h2 class="pd-section-title">
+
                 <span class="pd-section-icon">
+
                     <svg><use href="#map"/></svg>
+
                 </span>
+
                 آدرس‌های من
+
             </h2>
 
             <button type="button" id="addNewAddressBtn" class="pd-add-address">
+
                 <svg><use href="#plus"/></svg>
+
                 افزودن آدرس
+
             </button>
+
         </div>
 
         <div class="pd-address-grid">
+
             {% for address in addresses %}
+
                 <article class="pd-address-card">
+
                     <div class="pd-address-heading">
+
                         <span class="pd-section-icon">
+
                             <svg><use href="#map-pin"/></svg>
+
                         </span>
+
                         <div class="min-w-0">
+
                             <strong>{{ address.city.name }}</strong>
+
                             <small>استان {{ address.state.name }}</small>
+
                         </div>
+
                     </div>
 
                     <p class="pd-address-text">{{ address.addressDetail }}</p>
 
                     {% if address.postalCode %}
+
                         <div class="pd-address-meta">
+
                             <span>کد پستی</span>
+
                             <strong>{{ address.postalCode }}</strong>
+
                         </div>
+
                     {% endif %}
 
                     <div class="pd-address-meta">
+
                         <span>گیرنده</span>
+
                         <strong>{{ request.user.name|default:"-" }}</strong>
+
                     </div>
+
                 </article>
+
             {% empty %}
+
                 <div class="pd-empty" style="grid-column:1/-1;">
+
                     <svg><use href="#map-pin"/></svg>
+
                     <strong>هنوز آدرسی ثبت نکرده‌اید</strong>
+
                     <p>برای ثبت سفارش سریع‌تر، آدرس خود را اضافه کنید.</p>
+
                 </div>
+
             {% endfor %}
+
         </div>
+
     </section>
 
     <!-- ================= RECENT ORDERS ================= -->
 
     <section class="pd-section" id="recent-orders">
+
         <div class="pd-section-header">
+
             <h2 class="pd-section-title">
+
                 <span class="pd-section-icon">
+
                     <svg><use href="#shopping-bag"/></svg>
+
                 </span>
+
                 آخرین سفارش‌های من
+
             </h2>
 
             <span class="pd-section-count">
+
                 {{ statistics.total_orders|default:0|intcomma }} سفارش
+
             </span>
+
         </div>
 
         <div class="pd-order-list">
+
             {% for order in orders %}
-                <article class="pd-order-card">
+
+                <article class="pd-order-card{% if forloop.first %} pd-order-card-latest{% endif %}">
 
                     <div class="pd-order-top">
+
                         <div class="pd-order-identity">
+
                             <div class="pd-order-code">
-                                <span>سفارش</span>
+
+                                {% if forloop.first %}<span class="pd-latest-label">آخرین سفارش</span>{% else %}<span>سفارش</span>{% endif %}
+
                                 <span class="pd-order-code-value">{{ order.orderCode }}</span>
+
                             </div>
 
                             <p class="pd-order-date">
+
                                 ثبت سفارش: {{ order.get_jalali_register_datetime|default:"-" }}
+
                             </p>
+
                         </div>
 
                         <div>
+
                             {% if order.status == "delivered" %}
+
                                 <span class="pd-status status-delivered">تحویل داده شده</span>
+
                             {% elif order.status == "shipped" %}
+
                                 <span class="pd-status status-shipped">ارسال شده</span>
+
                             {% elif order.status == "paid" %}
+
                                 <span class="pd-status status-paid">پرداخت شده</span>
+
                             {% elif order.status == "processing" %}
+
                                 <span class="pd-status status-processing">در حال پردازش</span>
+
                             {% elif order.status == "pending" %}
+
                                 <span class="pd-status status-pending">در حال بررسی</span>
+
                             {% else %}
+
                                 <span class="pd-status status-canceled">لغو شده</span>
+
                             {% endif %}
+
                         </div>
+
                     </div>
 
                     <div class="pd-order-bottom">
+
                         <div class="pd-order-info">
+
                             <div class="pd-order-info-item">
+
                                 <span class="pd-order-info-label">مبلغ سفارش</span>
+
                                 <strong class="pd-order-info-value">
+
                                     {{ order.get_order_total_price|default:0|intcomma }}
+
                                     <span class="text-[10px] font-normal">تومان</span>
+
                                 </strong>
+
                             </div>
 
                             <div class="pd-order-info-item">
+
                                 <span class="pd-order-info-label">تعداد اقلام</span>
+
                                 <strong class="pd-order-info-value">
+
                                     {{ order.details.count|intcomma }} قلم
+
                                 </strong>
+
                             </div>
+
                         </div>
 
                         <div class="pd-order-actions">
+
                             <form method="post"
+
                                   action="{% url 'dashboard:reorder' order.id %}"
+
                                   class="pd-reorder-form">
+
                                 {% csrf_token %}
+
                                 <button
+
                                     type="submit"
+
                                     class="pd-action-button pd-reorder-button"
+
                                 >
+
                                     <svg viewBox="0 0 24 24" aria-hidden="true">
+
                                         <circle cx="9" cy="20" r="1.5"/>
+
                                         <circle cx="18" cy="20" r="1.5"/>
+
                                         <path d="M3 4h2l2.4 10.2a1.5 1.5 0 0 0 1.46 1.16h8.9a1.5 1.5 0 0 0 1.45-1.12L21 8H6"/>
+
                                     </svg>
+
                                     سفارش مجدد
+
                                 </button>
+
                             </form>
 
                             {% if order.status == "pending" %}
+
                                 <a
+
                                     href="{% url 'order:checkout' order.id %}"
+
                                     class="pd-action-button pd-continue-button"
+
                                     aria-label="ادامه خرید سفارش {{ order.orderCode }}"
+
                                 >
+
                                     <span>ادامه خرید</span>
+
                                     <svg viewBox="0 0 24 24" aria-hidden="true">
+
                                         <path d="M19 12H5"/>
+
                                         <path d="m12 19-7-7 7-7"/>
+
                                     </svg>
+
                                 </a>
+
                             {% endif %}
 
                             <button
+
                                 type="button"
+
                                 class="pd-action-button pd-products-button view-order-products"
+
                                 data-target="order-details-{{ order.id }}"
+
                             >
+
                                 <svg viewBox="0 0 24 24" aria-hidden="true">
+
                                     <path d="M6 7h12l1 13H5L6 7Z"/>
+
                                     <path d="M9 9V6a3 3 0 0 1 6 0v3"/>
+
                                 </svg>
+
                                 محصولات سفارش
+
                             </button>
 
                             <button
+
                                 type="button"
+
                                 class="pd-action-button pd-detail-button view-order-details"
+
                                 data-target="order-details-{{ order.id }}"
+
                             >
+
                                 <svg viewBox="0 0 24 24" aria-hidden="true">
+
                                     <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/>
+
                                     <circle cx="12" cy="12" r="3"/>
+
                                 </svg>
+
                                 جزئیات سفارش
+
                             </button>
+
                         </div>
+
                     </div>
 
                 </article>
 
                 <template id="order-details-{{ order.id }}">
+
                     <div class="pd-modal-content">
 
                         <div class="pd-detail-code">
+
                             <span>کد سفارش</span>
+
                             <span>{{ order.orderCode }}</span>
+
                         </div>
 
                         <div class="pd-products-list">
+
                             <h4 class="pd-modal-section-title">محصولات سفارش داده شده</h4>
 
                             {% for item in order.details.all %}
+
                                 <div class="pd-product-item">
+
                                     {% if item.product.mainImage %}
+
                                         <img
+
                                             src="{{ item.product.mainImage.url }}"
+
                                             alt="{{ item.product.title }}"
+
                                             class="pd-product-image"
+
                                             loading="lazy"
+
                                         >
+
                                     {% else %}
+
                                         <div class="pd-product-placeholder">بدون تصویر</div>
+
                                     {% endif %}
 
                                     <div class="pd-product-content">
+
                                         <p class="pd-product-title">{{ item.product.title }}</p>
 
                                         {% if item.selectedOptions %}
+
                                             <p class="pd-product-option">{{ item.selectedOptions }}</p>
+
                                         {% endif %}
 
                                         <p class="pd-product-qty">تعداد: {{ item.qty }}</p>
+
                                         <p class="pd-product-price">{{ item.price|intcomma }} تومان</p>
+
                                     </div>
+
                                 </div>
+
                             {% empty %}
+
                                 <div class="pd-modal-empty">
+
                                     محصولی برای این سفارش ثبت نشده است.
+
                                 </div>
+
                             {% endfor %}
+
                         </div>
 
                         <div class="pd-detail-summary">
+
                             <div class="pd-detail-summary-row">
+
                                 <span>مبلغ نهایی سفارش</span>
+
                                 <strong>{{ order.get_order_total_price|default:0|intcomma }} تومان</strong>
+
                             </div>
 
                             <div class="pd-detail-summary-row">
+
                                 <span>تاریخ ثبت</span>
+
                                 <strong>{{ order.get_jalali_register_datetime|default:"-" }}</strong>
+
                             </div>
+
                         </div>
 
                         {% if order.address %}
+
                             <div class="pd-detail-address">
+
                                 <h4>آدرس سفارش</h4>
+
                                 <p>{{ order.address.fullAddress }}</p>
+
                             </div>
+
                         {% endif %}
 
                         <div>
+
                             <h4 class="pd-payment-heading">تراکنش‌های پرداخت</h4>
 
                             <div class="pd-payment-list">
+
                                 {% for payment in order.peyment_order.all %}
+
                                     <div class="pd-payment-row">
+
                                         <div>
+
                                             <p class="pd-payment-amount">
+
                                                 {{ payment.amount|intcomma }} تومان
+
                                             </p>
+
                                             <p class="pd-payment-ref">
+
                                                 {{ payment.refId|default:"بدون کد پیگیری" }}
+
                                             </p>
+
                                         </div>
 
                                         {% if payment.isFinaly %}
+
                                             <span class="pd-payment-state pd-payment-success">موفق</span>
+
                                         {% else %}
+
                                             <span class="pd-payment-state pd-payment-pending">ناموفق / در انتظار</span>
+
                                         {% endif %}
+
                                     </div>
+
                                 {% empty %}
+
                                     <div class="pd-modal-empty">
+
                                         تراکنشی برای این سفارش ثبت نشده است.
+
                                     </div>
+
                                 {% endfor %}
+
                             </div>
+
                         </div>
 
                     </div>
+
                 </template>
 
             {% empty %}
+
                 <div class="pd-empty">
+
                     <svg><use href="#shopping-bag"/></svg>
+
                     <strong>هنوز سفارشی ثبت نکرده‌اید</strong>
+
                     <p>سفارش‌های شما بعد از ثبت در این قسمت نمایش داده می‌شوند.</p>
+
                 </div>
+
             {% endfor %}
+
         </div>
 
         {% if orders.has_other_pages %}
+
             <div class="pd-pagination">
+
                 {% if orders.has_previous %}
+
                     <a href="?page={{ orders.previous_page_number }}">قبلی</a>
+
                 {% endif %}
 
                 <span>صفحه {{ orders.number }} از {{ orders.paginator.num_pages }}</span>
 
                 {% if orders.has_next %}
+
                     <a href="?page={{ orders.next_page_number }}">بعدی</a>
+
                 {% endif %}
+
             </div>
+
         {% endif %}
+
     </section>
 
 </div>
@@ -1401,259 +2434,411 @@
 <!-- ================= ORDER DETAILS MODAL ================= -->
 
 <div id="orderDetailsModal" class="pd-modal" aria-hidden="true">
+
     <div class="pd-modal-panel" role="dialog" aria-modal="true" aria-labelledby="detailsModalTitle">
 
         <div class="pd-modal-header">
+
             <div>
+
                 <h3 id="detailsModalTitle">جزئیات سفارش</h3>
+
                 <p id="detailsModalDescription">اطلاعات اقلام و پرداخت سفارش</p>
+
             </div>
 
             <button type="button" id="closeDetailsModal" class="pd-modal-close" aria-label="بستن">
+
                 <svg><use href="#x-mark"/></svg>
+
             </button>
+
         </div>
 
         <div id="detailsBody" class="pd-modal-body"></div>
+
     </div>
+
 </div>
 
 <!-- ================= ADD ADDRESS MODAL ================= -->
 
 <div id="addressModal" class="pd-modal" aria-hidden="true">
+
     <div class="pd-modal-panel" role="dialog" aria-modal="true" aria-labelledby="addressModalTitle" style="max-width:480px;">
 
         <div class="pd-modal-header">
+
             <div>
+
                 <h3 id="addressModalTitle">افزودن آدرس جدید</h3>
+
                 <p>اطلاعات محل دریافت سفارش را وارد کنید</p>
+
             </div>
 
             <button type="button" id="closeModal" class="pd-modal-close" aria-label="بستن">
+
                 <svg><use href="#x-mark"/></svg>
+
             </button>
+
         </div>
 
         <form id="addressForm" class="pd-form">
+
             {% csrf_token %}
 
             <div class="pd-form-group">
+
                 <label for="stateSelect">استان <span>*</span></label>
+
                 <select id="stateSelect" required>
+
                     <option value="">انتخاب استان</option>
+
                     {% for state in states %}
+
                         <option value="{{ state.id }}">{{ state.name }}</option>
+
                     {% endfor %}
+
                 </select>
+
             </div>
 
             <div class="pd-form-group">
+
                 <label for="citySelect">شهر <span>*</span></label>
+
                 <select id="citySelect" required disabled>
+
                     <option value="">ابتدا استان را انتخاب کنید</option>
+
                 </select>
+
             </div>
 
             <div class="pd-form-group">
+
                 <label for="addressDetail">آدرس کامل <span>*</span></label>
+
                 <textarea id="addressDetail" rows="3" required placeholder="آدرس دقیق محل سکونت خود را وارد کنید"></textarea>
+
             </div>
 
             <div class="pd-form-group">
+
                 <label for="postalCode">کد پستی</label>
+
                 <input type="text" id="postalCode" inputmode="numeric" placeholder="کد پستی">
+
             </div>
 
             <div id="modalError" class="pd-message pd-error" hidden>
+
                 <span id="errorText"></span>
+
             </div>
 
             <div id="modalSuccess" class="pd-message pd-success" hidden>
+
                 آدرس با موفقیت ثبت شد.
+
             </div>
 
             <div class="pd-form-actions">
+
                 <button type="button" id="cancelBtn" class="pd-form-cancel">انصراف</button>
 
                 <button type="submit" id="submitBtn" class="pd-form-submit">
+
                     <span id="submitText">ذخیره آدرس</span>
+
                     <span id="submitSpinner" hidden>در حال ذخیره...</span>
+
                 </button>
+
             </div>
+
         </form>
 
     </div>
+
 </div>
 
 <!-- ================= JAVASCRIPT ================= -->
 
 <script>
+
 document.addEventListener('DOMContentLoaded', function () {
+
     const detailsModal = document.getElementById('orderDetailsModal');
+
     const addressModal = document.getElementById('addressModal');
+
     const detailsBody = document.getElementById('detailsBody');
+
     const detailsTitle = document.getElementById('detailsModalTitle');
+
     const detailsDescription = document.getElementById('detailsModalDescription');
 
     if (!detailsModal || !addressModal || !detailsBody) return;
 
     let activeModal = null;
+
     let previousBodyOverflow = '';
+
     let cityRequestId = 0;
 
     function openModal(modal) {
+
         if (!modal) return;
 
         if (activeModal && activeModal !== modal) {
+
             activeModal.classList.remove('is-open');
+
             activeModal.setAttribute('aria-hidden', 'true');
+
         }
 
         if (!activeModal) {
+
             previousBodyOverflow = document.body.style.overflow;
+
         }
 
         activeModal = modal;
+
         modal.classList.add('is-open');
+
         modal.setAttribute('aria-hidden', 'false');
+
         document.body.style.overflow = 'hidden';
+
     }
 
     function closeModal(modal) {
+
         if (!modal) return;
 
         modal.classList.remove('is-open');
+
         modal.setAttribute('aria-hidden', 'true');
 
         if (activeModal === modal) {
+
             activeModal = null;
+
         }
 
         if (!document.querySelector('.pd-modal.is-open')) {
+
             document.body.style.overflow = previousBodyOverflow;
+
         }
+
     }
 
     function showOrderModal(button, productsOnly) {
+
         const template = document.getElementById(button.dataset.target);
+
         if (!template) return;
 
         if (productsOnly) {
+
             const products = template.content.querySelector('.pd-products-list');
+
             if (!products) return;
 
             detailsBody.replaceChildren(products.cloneNode(true));
+
             detailsTitle.textContent = 'محصولات سفارش داده شده';
+
             detailsDescription.textContent = 'فهرست کالاهای ثبت‌شده در این سفارش';
+
         } else {
+
             detailsBody.replaceChildren(template.content.cloneNode(true));
+
             detailsTitle.textContent = 'جزئیات سفارش';
+
             detailsDescription.textContent = 'اطلاعات اقلام، آدرس و پرداخت سفارش';
+
         }
 
         openModal(detailsModal);
+
     }
 
     document.querySelectorAll('.view-order-details').forEach(button => {
+
         button.addEventListener('click', function () {
+
             showOrderModal(this, false);
+
         });
+
     });
 
     document.querySelectorAll('.view-order-products').forEach(button => {
+
         button.addEventListener('click', function () {
+
             showOrderModal(this, true);
+
         });
+
     });
 
     document.getElementById('closeDetailsModal')?.addEventListener('click', function () {
+
         closeModal(detailsModal);
+
     });
 
     detailsModal.addEventListener('click', function (event) {
+
         if (event.target === detailsModal) {
+
             closeModal(detailsModal);
+
         }
+
     });
 
     const addNewAddressBtn = document.getElementById('addNewAddressBtn');
+
     const closeAddressBtn = document.getElementById('closeModal');
+
     const cancelBtn = document.getElementById('cancelBtn');
+
     const addressForm = document.getElementById('addressForm');
+
     const stateSelect = document.getElementById('stateSelect');
+
     const citySelect = document.getElementById('citySelect');
+
     const submitBtn = document.getElementById('submitBtn');
+
     const submitText = document.getElementById('submitText');
+
     const submitSpinner = document.getElementById('submitSpinner');
+
     const modalError = document.getElementById('modalError');
+
     const modalSuccess = document.getElementById('modalSuccess');
+
     const errorText = document.getElementById('errorText');
 
     function resetAddressForm() {
+
         if (!addressForm) return;
 
         addressForm.reset();
+
         citySelect.innerHTML = '<option value="">ابتدا استان را انتخاب کنید</option>';
+
         citySelect.disabled = true;
+
         modalError.hidden = true;
+
         modalSuccess.hidden = true;
+
         submitBtn.disabled = false;
+
         submitText.hidden = false;
+
         submitSpinner.hidden = true;
+
         submitSpinner.textContent = 'در حال ذخیره...';
+
     }
 
     function closeAddressModal() {
+
         closeModal(addressModal);
+
         resetAddressForm();
+
     }
 
     addNewAddressBtn?.addEventListener('click', function () {
+
         openModal(addressModal);
+
     });
 
     closeAddressBtn?.addEventListener('click', closeAddressModal);
+
     cancelBtn?.addEventListener('click', closeAddressModal);
 
     addressModal.addEventListener('click', function (event) {
+
         if (event.target === addressModal) {
+
             closeAddressModal();
+
         }
+
     });
 
     function showModalError(message) {
+
         errorText.textContent = message || 'خطایی رخ داده است.';
+
         modalError.hidden = false;
+
         modalSuccess.hidden = true;
+
     }
 
     stateSelect?.addEventListener('change', async function () {
+
         const stateId = this.value;
+
         const requestId = ++cityRequestId;
 
         citySelect.replaceChildren();
 
         if (!stateId) {
+
             citySelect.innerHTML = '<option value="">ابتدا استان را انتخاب کنید</option>';
+
             citySelect.disabled = true;
+
             return;
+
         }
 
         citySelect.disabled = true;
+
         citySelect.innerHTML = '<option value="">در حال بارگذاری شهرها...</option>';
+
         modalError.hidden = true;
 
         try {
+
             const response = await fetch(`/order/api/cities/${encodeURIComponent(stateId)}/`, {
+
                 method: 'GET',
+
                 headers: {
+
                     'X-Requested-With': 'XMLHttpRequest'
+
                 },
+
                 credentials: 'same-origin'
+
             });
 
             if (!response.ok) {
+
                 throw new Error('خطا در دریافت شهرها. دوباره تلاش کنید.');
+
             }
 
             const data = await response.json();
@@ -1661,104 +2846,161 @@ document.addEventListener('DOMContentLoaded', function () {
             if (requestId !== cityRequestId) return;
 
             if (!data.success || !Array.isArray(data.cities)) {
+
                 throw new Error(data.error || 'اطلاعات شهرها معتبر نیست.');
+
             }
 
             const placeholder = document.createElement('option');
+
             placeholder.value = '';
+
             placeholder.textContent = 'انتخاب شهر';
+
             citySelect.appendChild(placeholder);
 
             data.cities.forEach(city => {
+
                 const option = document.createElement('option');
+
                 option.value = city.id;
+
                 option.textContent = city.name;
+
                 citySelect.appendChild(option);
+
             });
 
             citySelect.disabled = false;
 
         } catch (error) {
+
             if (requestId !== cityRequestId) return;
 
             citySelect.innerHTML = '<option value="">خطا در بارگذاری شهرها</option>';
+
             showModalError(error.message);
+
         }
+
     });
 
     addressForm?.addEventListener('submit', async function (event) {
+
         event.preventDefault();
 
         modalError.hidden = true;
+
         modalSuccess.hidden = true;
 
         const addressDetail = document.getElementById('addressDetail').value.trim();
+
         const postalCode = document.getElementById('postalCode').value.trim();
 
         if (!stateSelect.value || !citySelect.value || !addressDetail) {
+
             showModalError('لطفاً استان، شهر و آدرس کامل را وارد کنید.');
+
             return;
+
         }
 
         const csrfInput = addressForm.querySelector('[name=csrfmiddlewaretoken]');
 
         if (!csrfInput) {
+
             showModalError('توکن امنیتی فرم پیدا نشد. صفحه را مجدداً بارگذاری کنید.');
+
             return;
+
         }
 
         const formData = new FormData();
+
         formData.append('state', stateSelect.value);
+
         formData.append('city', citySelect.value);
+
         formData.append('address_detail', addressDetail);
+
         formData.append('postal_code', postalCode);
 
         submitBtn.disabled = true;
+
         submitText.hidden = true;
+
         submitSpinner.hidden = false;
 
         try {
+
             const response = await fetch('/order/api/addresses/create/', {
+
                 method: 'POST',
+
                 body: formData,
+
                 credentials: 'same-origin',
+
                 headers: {
+
                     'X-CSRFToken': csrfInput.value,
+
                     'X-Requested-With': 'XMLHttpRequest'
+
                 }
+
             });
 
             const data = await response.json().catch(() => ({}));
 
             if (!response.ok || !data.success) {
+
                 throw new Error(data.error || 'خطا در ذخیره آدرس. دوباره تلاش کنید.');
+
             }
 
             modalSuccess.hidden = false;
+
             submitSpinner.textContent = 'ثبت شد';
 
             window.setTimeout(function () {
+
                 window.location.reload();
+
             }, 700);
 
         } catch (error) {
+
             showModalError(error.message || 'خطا در ارتباط با سرور');
+
             submitBtn.disabled = false;
+
             submitText.hidden = false;
+
             submitSpinner.hidden = true;
+
         }
+
     });
 
     document.addEventListener('keydown', function (event) {
+
         if (event.key !== 'Escape' || !activeModal) return;
 
         if (activeModal === addressModal) {
+
             closeAddressModal();
+
         } else {
+
             closeModal(activeModal);
+
         }
+
     });
+
 });
+
 </script>
 
 {% endblock dashboard_content %}
