@@ -1587,17 +1587,23 @@ input[type="number"]::-webkit-outer-spin-button {
                         <p class="text-sm text-gray-300 dark:text-gray-500">
                             {{ product.shortDescription }}
                         </p>
+                        {% if average_rating > 0 or total_comments > 0 %}
                         <div class="flex items-center gap-x-2">
+                            {% if average_rating > 0 %}
                             <span class="flex items-center gap-x-1 text-sm">
                                 <svg class="size-4 text-yellow-400 mb-1.5">
                                     <use href="#star"></use>
                                 </svg>
                                 {{ average_rating }} <span class="text-gray-300 dark:text-gray-500">(امتیاز {{ comment_stats.total_ratings }} کاربر)</span>
                             </span>
+                            {% endif %}
+                            {% if total_comments > 0 %}
                             <span class="h-6 bg-slate-100 text-gray-400 dark:bg-slate-700 dark:text-gray-400 flex items-center justify-center rounded-full px-2 text-xs font-DanaMedium pt-1">
                                 {{ total_comments }} دیدگاه
                             </span>
+                            {% endif %}
                         </div>
+                        {% endif %}
                     </div>
 
                     <!-- ویژگی‌های محصول -->
@@ -1901,10 +1907,12 @@ input[type="number"]::-webkit-outer-spin-button {
                                     <svg class="size-4 text-blue-500 mb-0.5"><use href="#rocket"></use></svg>
                                     <p class="text-xs">ارسال امروز</p>
                                 </span>
+                                {% if related.average_rating > 0 %}
                                 <span class="text-gray-400 flex items-center text-sm gap-x-0.5">
                                     <p>{{ related.average_rating|floatformat:1 }}</p>
                                     <svg class="size-4 mb-1"><use href="#star"></use></svg>
                                 </span>
+                                {% endif %}
                             </div>
                             <div class="product-card_price">
                                 {% if is_call %}
@@ -1989,7 +1997,9 @@ input[type="number"]::-webkit-outer-spin-button {
         <div class="tab-content tab3 hidden w-full">
             <div class="flex items-center gap-x-2 mb-6">
                 <span class="font-DanaMedium text-2xl">دیدگاه‌ها</span>
+                {% if total_comments > 0 %}
                 <p class="text-sm text-blue-500">({{ total_comments }} دیدگاه)</p>
+                {% endif %}
             </div>
 
             <div class="w-full flex flex-col md:flex-row items-start gap-10">
