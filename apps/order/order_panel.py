@@ -1,15 +1,18 @@
 import json
 import re
 import logging
+from datetime import datetime, timedelta
+from urllib.parse import urlparse
 
 import jdatetime
 
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 from django.contrib.auth.views import redirect_to_login
 from django.core.exceptions import ValidationError
+from django.core.paginator import Paginator
 from django.core.validators import validate_email
 from django.db import IntegrityError, transaction
-from django.db.models import Count, Q, CharField, Sum
+from django.db.models import Count, Q, CharField, Sum, OuterRef, Subquery
 from django.db.models.functions import Cast
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -17,7 +20,8 @@ from django.urls import reverse, reverse_lazy
 from django.utils import timezone
 from django.views import View
 
-from apps.order.models import City, Order, OrderDetail, State, UserAddress
+from apps.main.models import UniqueVisit, PageVisit
+from apps.order.models import City, Order, OrderDetail, State, UserAddress, CartActivity
 from apps.product.models import Product, ProductSaleType
 from apps.user.models.user import CustomUser
 
@@ -244,6 +248,205 @@ def _get_dashboard_stats():
     }
 
     return counts
+
+
+def _parse_filter_date(value):
+    value = (value or "").strip()
+    if not value:
+        return None, ""
+    try:
+        return datetime.strptime(value, "%Y-%m-%d").date(), value
+    except ValueError:
+        return None, ""
+
+
+def _cart_activity_tab_context(request):
+    """داده‌های تب «سبد خرید کاربران» در پنل سفارشات.
+
+    فقط مشاهده فعالیت ثبت‌شده توسط CartActivity؛ منطق ثبت دست‌نخورده است.
+    """
+    base_qs = CartActivity.objects.all()
+    today = timezone.localdate()
+
+    stats = base_qs.aggregate(
+        total=Count("id"),
+        today=Count("id", filter=Q(created_at__date=today)),
+        mobile=Count("id", filter=Q(device_type="mobile")),
+        desktop=Count("id", filter=Q(device_type="desktop")),
+        tablet=Count("id", filter=Q(device_type="tablet")),
+    )
+
+    qs = base_qs.select_related("user", "product")
+
+    search = (request.GET.get("cart_search") or "").strip()
+    if search:
+        qs = qs.filter(
+            Q(product_title__icontains=search)
+            | Q(user__mobileNumber__icontains=search)
+            | Q(user__name__icontains=search)
+            | Q(user__family__icontains=search)
+            | Q(session_key__istartswith=search)
+        )
+
+    device = (request.GET.get("cart_device") or "").strip()
+    valid_devices = {code for code, _ in CartActivity.DEVICE_CHOICES}
+    if device in valid_devices:
+        qs = qs.filter(device_type=device)
+    else:
+        device = ""
+
+    date_from_obj, cart_date_from = _parse_filter_date(request.GET.get("cart_date_from"))
+    if date_from_obj:
+        qs = qs.filter(created_at__date__gte=date_from_obj)
+
+    date_to_obj, cart_date_to = _parse_filter_date(request.GET.get("cart_date_to"))
+    if date_to_obj:
+        qs = qs.filter(created_at__date__lte=date_to_obj)
+
+    paginator = Paginator(qs, 25)
+    page_obj = paginator.get_page(request.GET.get("cart_page"))
+
+    return {
+        "cart_stats": stats,
+        "cart_activities": page_obj.object_list,
+        "cart_page_obj": page_obj,
+        "cart_device_choices": CartActivity.DEVICE_CHOICES,
+        "cart_search": search,
+        "cart_selected_device": device,
+        "cart_date_from": cart_date_from,
+        "cart_date_to": cart_date_to,
+    }
+
+
+def _visitors_tab_context(request):
+    """داده‌های تب «بازدیدکنندگان واقعی» (بدون ربات‌های گوگل/خزنده‌ها).
+
+    ربات‌ها در میدلور ثبت نمی‌شوند و رکوردهای قدیمی‌شان با is_bot=True کنار گذاشته شده‌اند.
+    بازدید مدیران به‌صورت پیش‌فرض مخفی است تا آمار واقعی مشتریان دیده شود.
+    """
+    now = timezone.now()
+    today = timezone.localdate()
+    online_cutoff = now - timedelta(minutes=5)
+    include_staff = request.GET.get("include_staff") == "1"
+
+    def apply_staff_filter(qs, user_field="user"):
+        if include_staff:
+            return qs
+        return qs.filter(
+            Q(**{f"{user_field}__isnull": True})
+            | (
+                Q(**{f"{user_field}__is_staff": False})
+                & Q(**{f"{user_field}__is_superuser": False})
+            )
+        )
+
+    base_qs = apply_staff_filter(UniqueVisit.objects.filter(is_bot=False))
+
+    stats = {
+        "total": base_qs.count(),
+        "today": base_qs.filter(last_visit__date=today).count(),
+        "online": base_qs.filter(last_visit__gte=online_cutoff).count(),
+        "page_views_today": PageVisit.objects.filter(
+            created_at__date=today,
+            visit__is_bot=False,
+            visit__in=base_qs.values("id"),
+        ).count(),
+    }
+
+    qs = base_qs.select_related("user")
+
+    search = (request.GET.get("visitors_search") or "").strip()
+    if search:
+        qs = qs.filter(
+            Q(user__mobileNumber__icontains=search)
+            | Q(user__name__icontains=search)
+            | Q(user__family__icontains=search)
+            | Q(ip_address__icontains=search)
+            | Q(user_agent__icontains=search)
+            | Q(referer__icontains=search)
+            | Q(session_key__istartswith=search)
+        )
+
+    device = (request.GET.get("visitors_device") or "").strip()
+    valid_devices = {code for code, _ in UniqueVisit.DEVICE_CHOICES}
+    if device in valid_devices:
+        qs = qs.filter(device_type=device)
+    else:
+        device = ""
+
+    date_from_obj, visitors_date_from = _parse_filter_date(request.GET.get("visitors_date_from"))
+    if date_from_obj:
+        qs = qs.filter(last_visit__date__gte=date_from_obj)
+
+    date_to_obj, visitors_date_to = _parse_filter_date(request.GET.get("visitors_date_to"))
+    if date_to_obj:
+        qs = qs.filter(last_visit__date__lte=date_to_obj)
+
+    first_pv = PageVisit.objects.filter(visit=OuterRef("pk")).order_by("created_at", "id")
+    last_pv = PageVisit.objects.filter(visit=OuterRef("pk")).order_by("-created_at", "-id")
+
+    qs = qs.annotate(
+        first_path=Subquery(first_pv.values("path")[:1]),
+        last_path=Subquery(last_pv.values("path")[:1]),
+    ).order_by("-last_visit")
+
+    paginator = Paginator(qs, 25)
+    page_obj = paginator.get_page(request.GET.get("visitors_page"))
+
+    # منابع ورود پرتکرار (بر اساس میزبان referrer)
+    source_counts = {}
+    for visit in base_qs.order_by("-last_visit").only("referer")[:500]:
+        source = visit.get_referrer_host() or "ورود مستقیم"
+        source_counts[source] = source_counts.get(source, 0) + 1
+    top_sources = sorted(source_counts.items(), key=lambda item: (-item[1], item[0]))[:6]
+
+    request_host = request.get_host().split(":")[0].lower()
+    visitors = []
+    for visit in page_obj.object_list:
+        ref = visit.referer or ""
+        ref_host = visit.get_referrer_host()
+        if not ref:
+            source_label = "ورود مستقیم"
+            source_kind = "direct"
+        elif ref_host and ref_host == request_host:
+            source_label = "داخلی (سایت خودمان)"
+            source_kind = "internal"
+        else:
+            source_label = ref_host or "سایر"
+            source_kind = "external"
+
+        user_label = ""
+        if visit.user:
+            full_name = " ".join(part for part in (visit.user.name, visit.user.family) if part).strip()
+            user_label = full_name or visit.user.mobileNumber
+
+        visitors.append({
+            "visit": visit,
+            "user_label": user_label,
+            "device_type": visit.device_type or "other",
+            "browser": visit.get_browser_label(),
+            "source_label": source_label,
+            "source_kind": source_kind,
+            "referer": ref,
+            "first_jalali": _jalali_datetime(visit.first_visit),
+            "last_jalali": _jalali_datetime(visit.last_visit),
+            "is_online": visit.last_visit >= online_cutoff,
+            "last_path": visit.last_path or "/",
+            "first_path": visit.first_path or "/",
+        })
+
+    return {
+        "visitors_stats": stats,
+        "visitors_rows": visitors,
+        "visitors_page_obj": page_obj,
+        "visitors_device_choices": UniqueVisit.DEVICE_CHOICES,
+        "visitors_search": search,
+        "visitors_selected_device": device,
+        "visitors_date_from": visitors_date_from,
+        "visitors_date_to": visitors_date_to,
+        "visitors_include_staff": include_staff,
+        "visitors_top_sources": top_sources,
+    }
 
 
 class OrderListView(LoginRequiredMixin, AdminRequiredMixin, View):

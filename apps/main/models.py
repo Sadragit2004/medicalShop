@@ -266,6 +266,25 @@ class UniqueVisit(models.Model):
         null=True
     )
 
+    DEVICE_CHOICES = (
+        ("mobile", "موبایل"),
+        ("tablet", "تبلت"),
+        ("desktop", "کامپیوتر"),
+        ("other", "سایر"),
+    )
+
+    device_type = models.CharField(
+        max_length=10,
+        choices=DEVICE_CHOICES,
+        default="other",
+        verbose_name="نوع دستگاه"
+    )
+    is_bot = models.BooleanField(
+        default=False,
+        db_index=True,
+        verbose_name="ربات / خزنده"
+    )
+
     country = models.CharField(
         max_length=100,
         verbose_name="کشور",
@@ -292,6 +311,36 @@ class UniqueVisit(models.Model):
                 user_display = f"{self.user.name or ''} {self.user.family or ''}".strip()
             return f"{user_display} - {self.first_visit.strftime('%Y/%m/%d %H:%M')}"
         return f"کاربر ناشناس - {self.first_visit.strftime('%Y/%m/%d %H:%M')}"
+
+    def get_browser_label(self):
+        ua = (self.user_agent or "").lower()
+        if not ua:
+            return "—"
+        if "edg/" in ua or "edga/" in ua or "edgios/" in ua:
+            return "Edge"
+        if "opr/" in ua or "opera" in ua:
+            return "Opera"
+        if "samsungbrowser" in ua:
+            return "Samsung Internet"
+        if "firefox/" in ua or "fxios/" in ua:
+            return "Firefox"
+        if "chrome/" in ua or "crios/" in ua:
+            return "Chrome"
+        if "safari/" in ua:
+            return "Safari"
+        if "msie" in ua or "trident/" in ua:
+            return "Internet Explorer"
+        return "سایر"
+
+    def get_referrer_host(self):
+        if not self.referer:
+            return ""
+        from urllib.parse import urlparse
+
+        host = (urlparse(self.referer).netloc or "").lower()
+        if host.startswith("www."):
+            host = host[4:]
+        return host
 
 
 class DailyStat(models.Model):

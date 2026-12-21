@@ -9,8 +9,108 @@ from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import csrf_exempt
 from django.core.paginator import Paginator
 import json
+import re
 
 from .models import UniqueVisit, DailyStat, PageVisit
+
+
+BOT_USER_AGENT_PATTERN = re.compile(
+    r"("
+    r"googlebot|google-inspectiontool|googleother|adsbot-google|mediapartners-google|"
+    r"bingbot|bingpreview|adidxbot|msnbot|"
+    r"yandex|baiduspider|duckduckbot|slurp|yahoo! slurp|"
+    r"ahrefsbot|semrushbot|mj12bot|dotbot|petalbot|bytespider|"
+    r"applebot|facebookexternalhit|facebookbot|twitterbot|linkedinbot|"
+    r"telegrambot|whatsapp|discordbot|slackbot|pinterestbot|"
+    r"gptbot|chatgpt-user|claudebot|claude-web|perplexitybot|ccbot|"
+    r"bot\b|crawler|spider|crawl|scrapy|headlesschrome|phantomjs|"
+    r"python-requests|python-urllib|aiohttp|httpx|curl/|wget/|"
+    r"go-http-client|java/|okhttp|axios/|postmanruntime|insomnia|"
+    r"uptimerobot|pingdom|statuscake|newrelic|datadog|"
+    r"lighthouse|pagespeed|gtmetrix"
+    r")",
+    re.IGNORECASE,
+)
+
+
+def is_bot_user_agent(user_agent):
+    """تشخیص ربات/خزنده از روی User-Agent (گوگل‌بات، ابزارهای سئو، اسکریپت‌ها و ...)"""
+    return bool(user_agent and BOT_USER_AGENT_PATTERN.search(user_agent))
+
+
+def detect_device_type(user_agent):
+    """تشخیص دستگاه واقعی کاربر: mobile / tablet / desktop / other"""
+    ua = (user_agent or "").lower()
+    if not ua:
+        return "other"
+
+    if (
+        "ipad" in ua
+        or "tablet" in ua
+        or "playbook" in ua
+        or "silk" in ua
+        or "nexus 7" in ua
+        or "nexus 9" in ua
+        or "sm-t" in ua
+        or ("android" in ua and "mobile" not in ua)
+    ):
+        return "tablet"
+
+    if any(
+        keyword in ua
+        for keyword in (
+            "mobile",
+            "iphone",
+            "ipod",
+            "android",
+            "windows phone",
+            "blackberry",
+            "opera mini",
+            "opera mobi",
+            "iemobile",
+            "webos",
+            "fennec",
+        )
+    ):
+        return "mobile"
+
+    if any(
+        keyword in ua
+        for keyword in ("windows nt", "macintosh", "mac os x", "x11", "linux", "cros")
+    ):
+        return "desktop"
+
+    return "other"
+
+
+def should_track_request(request):
+    """فقط صفحات واقعی سایت؛ فایل‌ها، APIها و پنل‌های مدیریت ردیابی نمی‌شوند."""
+    path = request.path or ""
+    lower_path = path.lower()
+
+    skip_prefixes = (
+        "/admin/",
+        "/api/",
+        "/static/",
+        "/media/",
+        "/paneladmin/",
+        "/order/orderpanel",
+        "/favicon",
+        "/__debug__",
+    )
+    if lower_path.startswith(skip_prefixes):
+        return False
+
+    skip_extensions = (
+        ".css", ".js", ".map", ".json", ".xml", ".txt", ".ico",
+        ".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg", ".avif",
+        ".woff", ".woff2", ".ttf", ".eot", ".otf", ".mp4", ".webm",
+        ".mp3", ".pdf", ".zip", ".rar",
+    )
+    if lower_path.endswith(skip_extensions):
+        return False
+
+    return True
 
 
 class UniqueVisitMiddleware:
@@ -24,14 +124,20 @@ class UniqueVisitMiddleware:
         response = self.get_response(request)
 
         # فقط برای صفحات GET و غیر از پنل ادمین و API
-        if request.method == 'GET' and not request.path.startswith('/admin/') and not request.path.startswith('/api/'):
+        if request.method == 'GET' and should_track_request(request):
             self.record_visit(request)
 
         return response
 
     def record_visit(self, request):
-        """ثبت بازدید یکتا"""
+        """ثبت بازدید یکتا (ربات‌ها ثبت و شمارش نمی‌شوند)"""
         try:
+            user_agent = request.META.get('HTTP_USER_AGENT', '')[:500]
+
+            # بازدید ربات‌ها/خزنده‌ها نه ذخیره می‌شود و نه در آمار شمرده می‌شود
+            if is_bot_user_agent(user_agent):
+                return
+
             session_key = request.session.session_key
             if not session_key:
                 request.session.create()
@@ -43,7 +149,6 @@ class UniqueVisitMiddleware:
             else:
                 ip_address = request.META.get('REMOTE_ADDR')
 
-            user_agent = request.META.get('HTTP_USER_AGENT', '')[:500]
             referer = request.META.get('HTTP_REFERER', '')
 
             user = None
@@ -57,6 +162,8 @@ class UniqueVisitMiddleware:
                     'user': user,
                     'user_agent': user_agent,
                     'referer': referer,
+                    'device_type': detect_device_type(user_agent),
+                    'is_bot': False,
                 }
             )
 
@@ -65,6 +172,8 @@ class UniqueVisitMiddleware:
                 visit.visit_count += 1
                 if user and not visit.user:
                     visit.user = user
+                if not visit.device_type or visit.device_type == 'other':
+                    visit.device_type = detect_device_type(user_agent)
                 visit.save()
 
             PageVisit.objects.create(
