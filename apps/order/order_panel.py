@@ -287,6 +287,50 @@ def _is_junk_path(path):
     return bool(not path or re.search(_JUNK_PATH_REGEX, path, flags=re.IGNORECASE))
 
 
+_JUNK_PATH_PREFIXES = (
+    "/admin",
+    "/panelAdmin",
+    "/static",
+    "/media",
+    "/api",
+    "/health",
+    "/favicon",
+    "/__debug__",
+    "/order/orderPanel",
+    "/order/cart/summary",
+)
+_JUNK_PATH_EXTENSIONS = (
+    ".css", ".js", ".map", ".json", ".xml", ".txt", ".ico",
+    ".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg", ".avif",
+    ".woff", ".woff2", ".ttf", ".eot", ".otf", ".mp4", ".webm",
+    ".mp3", ".pdf", ".zip", ".rar",
+)
+_NON_BROWSER_UA_KEYWORDS = (
+    "opencode", "python", "curl/", "wget/", "postman", "insomnia",
+    "okhttp", "axios/", "go-http-client", "java/", "libwww", "scrapy",
+    "headless", "node-fetch", "undici", "guzzle", "uptimerobot",
+    "pingdom", "statuscake",
+)
+
+
+def _junk_path_q():
+    """شرط Q برای مسیرهای غیرواقعی؛ سازگار با MySQL (بدون REGEXP)."""
+    q = Q(path__isnull=True) | Q(path="")
+    for prefix in _JUNK_PATH_PREFIXES:
+        q |= Q(path__istartswith=prefix)
+    q |= Q(path__icontains="/api/")
+    for ext in _JUNK_PATH_EXTENSIONS:
+        q |= Q(path__iendswith=ext)
+    return q
+
+
+def _non_browser_ua_q():
+    q = Q(user_agent__isnull=True) | Q(user_agent="")
+    for keyword in _NON_BROWSER_UA_KEYWORDS:
+        q |= Q(user_agent__icontains=keyword)
+    return q
+
+
 def _friendly_page_path(path):
     path = unquote(path or "/")
     path_only = urlparse(path).path or "/"
@@ -461,18 +505,18 @@ def _visitors_tab_context(request):
 
     base_qs = apply_staff_filter(UniqueVisit.objects.filter(is_bot=False))
     # درخواست‌های غیرمرورگری (اسکریپت‌ها، health check، ابزارهای تست و ...) حذف می‌شوند
-    base_qs = base_qs.exclude(user_agent__iregex=_NON_BROWSER_UA_REGEX)
+    base_qs = base_qs.exclude(_non_browser_ua_q())
     # فقط بازدیدکنندگانی که حداقل یک صفحه واقعی سایت را دیده‌اند
     real_page_visit = PageVisit.objects.filter(visit=OuterRef("pk")).exclude(
-        path__regex=_JUNK_PATH_REGEX
+        _junk_path_q()
     )
     base_qs = base_qs.filter(Exists(real_page_visit))
 
     first_pv = PageVisit.objects.filter(visit=OuterRef("pk")).exclude(
-        path__regex=_JUNK_PATH_REGEX
+        _junk_path_q()
     ).order_by("created_at", "id")
     last_pv = PageVisit.objects.filter(visit=OuterRef("pk")).exclude(
-        path__regex=_JUNK_PATH_REGEX
+        _junk_path_q()
     ).order_by("-created_at", "-id")
 
     base_qs = base_qs.annotate(
@@ -486,7 +530,7 @@ def _visitors_tab_context(request):
         "page_views_today": PageVisit.objects.filter(
             created_at__date=today,
             visit__in=base_qs.values("id"),
-        ).exclude(path__regex=_JUNK_PATH_REGEX).count(),
+        ).exclude(_junk_path_q()).count(),
     }
 
     qs = base_qs.select_related("user")
