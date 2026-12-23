@@ -430,6 +430,17 @@ def orders_page(request):
     paginator = Paginator(qs, 10)
 
     page_number = request.GET.get("page", 1)
+    open_order_id = None
+    open_order_raw = (request.GET.get("open_order") or "").strip()
+    if open_order_raw.isdigit():
+        open_order_id = int(open_order_raw)
+
+    # اگر از اعلان روی سفارش خاصی کلیک شده، صفحه‌ای که آن سفارش در آن است باز شود
+    if open_order_id and not request.GET.get("page"):
+        ordered_ids = list(base_qs.values_list("id", flat=True))
+        if open_order_id in ordered_ids:
+            page_number = ordered_ids.index(open_order_id) // 10 + 1
+
     orders_page = paginator.get_page(page_number)
 
     # --------------------------------------------------
@@ -540,6 +551,7 @@ def orders_page(request):
         # Orders
         "orders": orders_page,
         "orders_page": orders_page,
+        "open_order_id": open_order_id,
 
         # Status
         "order_statuses": order_statuses,

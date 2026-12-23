@@ -544,6 +544,139 @@ textarea.manual-control { min-height: 76px; resize: vertical; line-height: 1.8; 
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
+
+/* ================= ORDER PANEL TABS ================= */
+.panel-tabs {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    width: fit-content;
+    max-width: 100%;
+    margin: 0 0 18px;
+    padding: 5px;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    background: var(--card);
+    box-shadow: var(--shadow);
+}
+.panel-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 9px 15px;
+    border-radius: 11px;
+    color: var(--muted);
+    font-size: 12.5px;
+    font-weight: 700;
+    text-decoration: none;
+    transition: background .16s ease, color .16s ease;
+}
+.panel-tab:hover { color: var(--text); background: var(--card-soft); }
+.panel-tab.active { color: #fff; background: var(--primary); box-shadow: 0 6px 16px rgba(37, 99, 235, .22); }
+.data-note {
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    margin-bottom: 14px;
+    padding: 12px 14px;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    background: var(--card-soft);
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.9;
+}
+.data-note i { color: var(--primary); margin-top: 3px; }
+.data-form {
+    display: grid;
+    grid-template-columns: minmax(160px, 1.5fr) repeat(3, minmax(118px, 1fr)) auto;
+    gap: 9px;
+    align-items: end;
+}
+.data-form label { display: block; margin-bottom: 5px; color: var(--muted); font-size: 11px; }
+.data-form input, .data-form select {
+    width: 100%;
+    min-width: 0;
+    height: 40px;
+    padding: 0 11px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--input);
+    color: var(--text);
+    font-size: 12px;
+}
+.data-form .form-actions { display: flex; gap: 6px; }
+.btn-primary, .btn-ghost {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    height: 40px;
+    padding: 0 14px;
+    border-radius: 10px;
+    border: 1px solid transparent;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    text-decoration: none;
+    white-space: nowrap;
+}
+.btn-primary { background: var(--primary); color: #fff; }
+.btn-ghost { background: var(--card); color: var(--muted); border-color: var(--border); }
+.btn-ghost:hover { color: var(--text); }
+.data-table-wrap { overflow-x: auto; }
+.data-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.data-table th {
+    padding: 10px 9px;
+    text-align: right;
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+    border-bottom: 1px solid var(--border);
+}
+.data-table td { padding: 11px 9px; vertical-align: top; border-bottom: 1px solid var(--border); }
+.data-table tbody tr:last-child td { border-bottom: 0; }
+.data-table tbody tr:hover td { background: var(--card-soft); }
+.data-main { font-weight: 700; color: var(--text); }
+.data-sub { margin-top: 3px; color: var(--muted); font-size: 11px; }
+.data-clip { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.data-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--primary-soft);
+    color: var(--primary);
+    font-size: 10.5px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+.data-badge.is-green { background: var(--success-soft); color: var(--success); }
+.data-badge.is-muted { background: var(--card-soft); color: var(--muted); border: 1px solid var(--border); }
+.data-chip-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.data-pager { display: flex; align-items: center; justify-content: center; gap: 8px; padding-top: 14px; flex-wrap: wrap; }
+.data-pager a, .data-pager span {
+    padding: 6px 12px;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    background: var(--card);
+    color: var(--muted);
+    font-size: 11.5px;
+    text-decoration: none;
+}
+.data-pager a:hover { color: var(--primary); border-color: var(--primary); }
+.data-empty { padding: 40px 16px; text-align: center; color: var(--muted); font-size: 13px; }
+@media (max-width: 900px) {
+    .data-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .data-form .form-actions { grid-column: 1 / -1; }
+}
+@media (max-width: 600px) {
+    .data-form { grid-template-columns: 1fr; }
+    .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 </style>
 
 </head>
@@ -575,7 +708,22 @@ textarea.manual-control { min-height: 76px; resize: vertical; line-height: 1.8; 
 
     </div>
 
+    <nav class="panel-tabs" aria-label="بخش‌های پنل سفارشات">
+        <a href="{% url 'order:order_list2' %}?tab=orders"
+           class="panel-tab {% if active_tab == 'orders' %}active{% endif %}">
+            <i class="fa-solid fa-box"></i> سفارشات
+        </a>
+        <a href="{% url 'order:order_list2' %}?tab=cart"
+           class="panel-tab {% if active_tab == 'cart' %}active{% endif %}">
+            <i class="fa-solid fa-cart-plus"></i> سبد خرید کاربران
+        </a>
+        <a href="{% url 'order:order_list2' %}?tab=visitors"
+           class="panel-tab {% if active_tab == 'visitors' %}active{% endif %}">
+            <i class="fa-solid fa-user-check"></i> بازدیدکنندگان واقعی
+        </a>
+    </nav>
 
+    <div class="tab-panel" {% if active_tab != 'orders' %}hidden{% endif %}>
 
     <div class="stats">
 
@@ -635,6 +783,275 @@ textarea.manual-control { min-height: 76px; resize: vertical; line-height: 1.8; 
         </div>
 
     </div>
+
+    </div><!-- /tab orders -->
+
+    <!-- ================= TAB: CART ACTIVITY ================= -->
+    <div class="tab-panel" {% if active_tab != 'cart' %}hidden{% endif %}>
+        <div class="data-note">
+            <i class="fa-solid fa-circle-info"></i>
+            <span>
+                سبد خرید همچنان فقط در نشست کاربر (Session) ذخیره می‌شود. این بخش صرفاً برای اطلاع مدیر است که چه کاربری (یا مهمان) با چه دستگاهی چه محصولی را به سبد اضافه کرده است.
+                <strong>این رویدادها سفارش نیستند و در حسابداری، پرداخت یا موجودی هیچ اثری ندارند.</strong>
+            </span>
+        </div>
+
+        <div class="stats">
+            <div class="stat-card"><div class="stat-top"><div><span>کل رویدادها</span><h2>{{ cart_stats.total|default:0 }}</h2></div><div class="stat-icon"><i class="fa-solid fa-cart-plus"></i></div></div></div>
+            <div class="stat-card"><div class="stat-top"><div><span>امروز</span><h2>{{ cart_stats.today|default:0 }}</h2></div><div class="stat-icon"><i class="fa-solid fa-calendar-day"></i></div></div></div>
+            <div class="stat-card"><div class="stat-top"><div><span>با موبایل</span><h2>{{ cart_stats.mobile|default:0 }}</h2></div><div class="stat-icon"><i class="fa-solid fa-mobile-screen-button"></i></div></div></div>
+            <div class="stat-card"><div class="stat-top"><div><span>با کامپیوتر</span><h2>{{ cart_stats.desktop|default:0 }}</h2></div><div class="stat-icon"><i class="fa-solid fa-desktop"></i></div></div></div>
+        </div>
+
+        <div class="panel" style="margin-bottom: 14px;">
+            <div class="panel-title"><h3><i class="fa-solid fa-filter"></i> فیلتر رویدادهای سبد خرید</h3></div>
+            <form method="get" class="data-form">
+                <input type="hidden" name="tab" value="cart">
+                <div>
+                    <label for="cartSearch">جستجو</label>
+                    <input id="cartSearch" type="text" name="cart_search" placeholder="نام محصول، موبایل، نام یا نشست..." value="{{ cart_search }}">
+                </div>
+                <div>
+                    <label for="cartDevice">دستگاه</label>
+                    <select id="cartDevice" name="cart_device">
+                        <option value="">همه دستگاه‌ها</option>
+                        {% for code, label in cart_device_choices %}
+                        <option value="{{ code }}" {% if cart_selected_device == code %}selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <label for="cartFrom">از تاریخ</label>
+                    <input id="cartFrom" type="date" name="cart_date_from" value="{{ cart_date_from }}">
+                </div>
+                <div>
+                    <label for="cartTo">تا تاریخ</label>
+                    <input id="cartTo" type="date" name="cart_date_to" value="{{ cart_date_to }}">
+                </div>
+                <div class="form-actions">
+                    <button type="submit" class="btn-primary"><i class="fa-solid fa-filter"></i> فیلتر</button>
+                    <a href="{% url 'order:order_list2' %}?tab=cart" class="btn-ghost" title="حذف فیلترها"><i class="fa-solid fa-rotate-right"></i></a>
+                </div>
+            </form>
+        </div>
+
+        <div class="panel">
+            <div class="panel-title">
+                <h3><i class="fa-solid fa-clock-rotate-left"></i> آخرین رویدادهای افزودن به سبد</h3>
+                <span class="data-badge">{{ cart_page_obj.paginator.count }} رویداد</span>
+            </div>
+            {% if cart_activities %}
+            <div class="data-table-wrap">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>زمان</th>
+                            <th>کاربر</th>
+                            <th>محصول</th>
+                            <th>تعداد</th>
+                            <th>نوع فروش</th>
+                            <th>دستگاه</th>
+                            <th>مرورگر / آی‌پی</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for activity in cart_activities %}
+                        <tr>
+                            <td class="data-sub" style="white-space: nowrap;">{{ activity.get_jalali_datetime }}</td>
+                            <td>
+                                {% if activity.user %}
+                                    <div class="data-main">{{ activity.user.name|default:'' }} {{ activity.user.family|default:'' }}</div>
+                                    <div class="data-sub" dir="ltr">{{ activity.user.mobileNumber }}</div>
+                                {% else %}
+                                    <span class="data-badge is-muted">مهمان</span>
+                                    {% if activity.session_key %}
+                                    <div class="data-sub" dir="ltr" title="{{ activity.session_key }}">نشست: {{ activity.session_key|slice:":8" }}…</div>
+                                    {% endif %}
+                                {% endif %}
+                            </td>
+                            <td>
+                                <span class="data-main">{{ activity.product_title }}</span>
+                                {% if not activity.product %}<div><span class="data-badge is-muted">حذف‌شده</span></div>{% endif %}
+                            </td>
+                            <td><span class="data-badge">{{ activity.quantity }}</span></td>
+                            <td class="data-sub" style="white-space: nowrap;">{{ activity.get_sale_type_label }}</td>
+                            <td>
+                                {% if activity.device_type == 'mobile' %}
+                                    <span class="data-badge"><i class="fa-solid fa-mobile-screen-button"></i> موبایل</span>
+                                {% elif activity.device_type == 'desktop' %}
+                                    <span class="data-badge is-green"><i class="fa-solid fa-desktop"></i> کامپیوتر</span>
+                                {% elif activity.device_type == 'tablet' %}
+                                    <span class="data-badge"><i class="fa-solid fa-tablet-screen-button"></i> تبلت</span>
+                                {% else %}
+                                    <span class="data-badge is-muted">{{ activity.get_device_type_display }}</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <div class="data-sub data-clip" title="{{ activity.user_agent }}">{{ activity.user_agent|default:"—" }}</div>
+                                {% if activity.ip_address %}<div class="data-sub" dir="ltr">{{ activity.ip_address }}</div>{% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% if cart_page_obj.paginator.num_pages > 1 %}
+            <div class="data-pager">
+                {% if cart_page_obj.has_previous %}
+                <a href="?tab=cart&cart_page={{ cart_page_obj.previous_page_number }}&cart_search={{ cart_search|urlencode }}&cart_device={{ cart_selected_device }}&cart_date_from={{ cart_date_from }}&cart_date_to={{ cart_date_to }}">قبلی</a>
+                {% endif %}
+                <span>صفحه {{ cart_page_obj.number }} از {{ cart_page_obj.paginator.num_pages }}</span>
+                {% if cart_page_obj.has_next %}
+                <a href="?tab=cart&cart_page={{ cart_page_obj.next_page_number }}&cart_search={{ cart_search|urlencode }}&cart_device={{ cart_selected_device }}&cart_date_from={{ cart_date_from }}&cart_date_to={{ cart_date_to }}">بعدی</a>
+                {% endif %}
+            </div>
+            {% endif %}
+            {% else %}
+            <div class="data-empty">
+                <i class="fa-solid fa-cart-plus fa-2x" style="opacity:.35; margin-bottom:10px;"></i>
+                <p style="margin:0;">هنوز رویدادی ثبت نشده است.</p>
+            </div>
+            {% endif %}
+        </div>
+    </div><!-- /tab cart -->
+
+    <!-- ================= TAB: REAL VISITORS ================= -->
+    <div class="tab-panel" {% if active_tab != 'visitors' %}hidden{% endif %}>
+        <div class="data-note">
+            <i class="fa-solid fa-shield-halved"></i>
+            <span>
+                فقط بازدیدکنندگان واقعی نمایش داده می‌شوند؛ ربات‌ها و خزنده‌های گوگل و ابزارهای مشابه از آمار حذف شده‌اند. به‌صورت پیش‌فرض بازدید حساب‌های مدیر در آمار نیامده است.
+            </span>
+        </div>
+
+        <div class="stats">
+            <div class="stat-card"><div class="stat-top"><div><span>بازدیدکنندگان واقعی</span><h2>{{ visitors_stats.total|default:0 }}</h2></div><div class="stat-icon"><i class="fa-solid fa-users"></i></div></div></div>
+            <div class="stat-card"><div class="stat-top"><div><span>بازدید امروز</span><h2>{{ visitors_stats.today|default:0 }}</h2></div><div class="stat-icon"><i class="fa-solid fa-calendar-day"></i></div></div></div>
+            <div class="stat-card"><div class="stat-top"><div><span>آنلاین (۵ دقیقه اخیر)</span><h2>{{ visitors_stats.online|default:0 }}</h2></div><div class="stat-icon"><i class="fa-solid fa-signal"></i></div></div></div>
+            <div class="stat-card"><div class="stat-top"><div><span>بازدید صفحات امروز</span><h2>{{ visitors_stats.page_views_today|default:0 }}</h2></div><div class="stat-icon"><i class="fa-solid fa-eye"></i></div></div></div>
+        </div>
+
+        {% if visitors_top_sources %}
+        <div class="data-chip-row">
+            {% for source, count in visitors_top_sources %}
+            <span class="data-badge is-muted">{{ source }}: {{ count }}</span>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        <div class="panel" style="margin-bottom: 14px;">
+            <div class="panel-title"><h3><i class="fa-solid fa-filter"></i> فیلتر بازدیدکنندگان</h3></div>
+            <form method="get" class="data-form">
+                <input type="hidden" name="tab" value="visitors">
+                <div>
+                    <label for="visitorsSearch">جستجو</label>
+                    <input id="visitorsSearch" type="text" name="visitors_search" placeholder="موبایل، نام، IP، مرورگر یا آدرس مبدا..." value="{{ visitors_search }}">
+                </div>
+                <div>
+                    <label for="visitorsDevice">دستگاه</label>
+                    <select id="visitorsDevice" name="visitors_device">
+                        <option value="">همه دستگاه‌ها</option>
+                        {% for code, label in visitors_device_choices %}
+                        <option value="{{ code }}" {% if visitors_selected_device == code %}selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <label for="visitorsFrom">از تاریخ</label>
+                    <input id="visitorsFrom" type="date" name="visitors_date_from" value="{{ visitors_date_from }}">
+                </div>
+                <div>
+                    <label for="visitorsTo">تا تاریخ</label>
+                    <input id="visitorsTo" type="date" name="visitors_date_to" value="{{ visitors_date_to }}">
+                </div>
+                <div class="form-actions">
+                    <button type="submit" class="btn-primary"><i class="fa-solid fa-filter"></i> فیلتر</button>
+                    <a href="{% url 'order:order_list2' %}?tab=visitors" class="btn-ghost" title="حذف فیلترها"><i class="fa-solid fa-rotate-right"></i></a>
+                </div>
+                <label style="display:flex; align-items:center; gap:6px; margin:0; grid-column:1/-1; cursor:pointer;">
+                    <input type="checkbox" name="include_staff" value="1" {% if visitors_include_staff %}checked{% endif %} style="height:auto; width:auto;">
+                    نمایش بازدید مدیران هم
+                </label>
+            </form>
+        </div>
+
+        <div class="panel">
+            <div class="panel-title">
+                <h3><i class="fa-solid fa-user-check"></i> بازدیدکنندگان واقعی سایت</h3>
+                <span class="data-badge">{{ visitors_page_obj.paginator.count }} بازدیدکننده</span>
+            </div>
+            {% if visitors_rows %}
+            <div class="data-table-wrap">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>آخرین بازدید</th>
+                            <th>بازدیدکننده</th>
+                            <th>دستگاه / مرورگر</th>
+                            <th>از کجا آمده</th>
+                            <th>مسیرهای مشاهده‌شده</th>
+                            <th>بازدید</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in visitors_rows %}
+                        <tr>
+                            <td style="white-space: nowrap;">
+                                <div class="data-main">{{ row.last_jalali }}</div>
+                                {% if row.is_online %}<span class="data-badge is-green">آنلاین</span>{% endif %}
+                                <div class="data-sub">اولین بازدید: {{ row.first_jalali }}</div>
+                            </td>
+                            <td>
+                                {% if row.user_label %}
+                                    <div class="data-main">{{ row.user_label }}</div>
+                                {% else %}
+                                    <span class="data-badge is-muted">مهمان</span>
+                                {% endif %}
+                                {% if row.visit.ip_address %}<div class="data-sub" dir="ltr">{{ row.visit.ip_address }}</div>{% endif %}
+                                <div class="data-sub" dir="ltr" title="{{ row.visit.session_key }}">نشست: {{ row.visit.session_key|slice:":8" }}…</div>
+                            </td>
+                            <td>
+                                <span class="data-badge is-muted">{{ row.visit.get_device_type_display }}</span>
+                                <div class="data-sub">{{ row.browser }}</div>
+                            </td>
+                            <td>
+                                {% if row.source_kind == 'external' and row.referer %}
+                                    <a href="{{ row.referer }}" target="_blank" rel="noopener" class="data-main" style="color:var(--primary); text-decoration:none; direction:ltr; display:inline-block;" dir="ltr">{{ row.source_label }}</a>
+                                    <div class="data-sub data-clip" dir="ltr" title="{{ row.referer }}">{{ row.referer }}</div>
+                                {% else %}
+                                    <span class="data-badge {% if row.source_kind == 'direct' %}is-green{% else %}is-muted{% endif %}">{{ row.source_label }}</span>
+                                    {% if row.referer %}<div class="data-sub data-clip" dir="ltr" title="{{ row.referer }}">{{ row.referer }}</div>{% endif %}
+                                {% endif %}
+                            </td>
+                            <td>
+                                <div class="data-sub">اولین صفحه: <span dir="ltr">{{ row.first_path }}</span></div>
+                                <div class="data-sub">آخرین صفحه: <span dir="ltr">{{ row.last_path }}</span></div>
+                            </td>
+                            <td><span class="data-badge">{{ row.visit.visit_count }}</span></td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% if visitors_page_obj.paginator.num_pages > 1 %}
+            <div class="data-pager">
+                {% if visitors_page_obj.has_previous %}
+                <a href="?tab=visitors&visitors_page={{ visitors_page_obj.previous_page_number }}&visitors_search={{ visitors_search|urlencode }}&visitors_device={{ visitors_selected_device }}&visitors_date_from={{ visitors_date_from }}&visitors_date_to={{ visitors_date_to }}{% if visitors_include_staff %}&include_staff=1{% endif %}">قبلی</a>
+                {% endif %}
+                <span>صفحه {{ visitors_page_obj.number }} از {{ visitors_page_obj.paginator.num_pages }}</span>
+                {% if visitors_page_obj.has_next %}
+                <a href="?tab=visitors&visitors_page={{ visitors_page_obj.next_page_number }}&visitors_search={{ visitors_search|urlencode }}&visitors_device={{ visitors_selected_device }}&visitors_date_from={{ visitors_date_from }}&visitors_date_to={{ visitors_date_to }}{% if visitors_include_staff %}&include_staff=1{% endif %}">بعدی</a>
+                {% endif %}
+            </div>
+            {% endif %}
+            {% else %}
+            <div class="data-empty">
+                <i class="fa-solid fa-user-check fa-2x" style="opacity:.35; margin-bottom:10px;"></i>
+                <p style="margin:0;">هنوز بازدیدکننده واقعی‌ای ثبت نشده است.</p>
+            </div>
+            {% endif %}
+        </div>
+    </div><!-- /tab visitors -->
 
 </div>
 

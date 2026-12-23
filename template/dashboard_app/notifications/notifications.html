@@ -3,73 +3,385 @@
 {% load static %}
 
 {% block dashboard_content %}
-<div class="flex flex-col shadow rounded-lg p-4 dark:bg-gray-800 bg-white mt-5 lg:mt-0">
-    <div class="flex items-center justify-between">
-        <h2 class="font-DanaMedium text-lg">پیام های من:</h2>
+<style>
+    .notif-page {
+        width: 100%;
+        max-width: 820px;
+        margin: 0 auto;
+    }
+
+    .notif-topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 14px;
+    }
+
+    .notif-back {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 7px 12px;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        background: #ffffff;
+        color: #475569;
+        font-size: 12px;
+        line-height: 1;
+        text-decoration: none;
+        transition: border-color .18s ease, color .18s ease, background .18s ease;
+    }
+
+    .notif-back:hover {
+        border-color: #99f6e4;
+        background: #f0fdfa;
+        color: #0f766e;
+    }
+
+    .dark .notif-back {
+        border-color: #334155;
+        background: #1e293b;
+        color: #cbd5e1;
+    }
+
+    .dark .notif-back:hover {
+        border-color: #0f766e;
+        background: rgba(20, 184, 166, .12);
+        color: #5eead4;
+    }
+
+    .notif-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 12px;
+    }
+
+    .notif-head h1 {
+        margin: 0;
+        font-size: 19px;
+        font-weight: 800;
+        color: #0f172a;
+    }
+
+    .dark .notif-head h1 {
+        color: #f1f5f9;
+    }
+
+    .notif-mark-all {
+        border: 0;
+        background: transparent;
+        padding: 4px 0;
+        color: #0f766e;
+        font-size: 11.5px;
+        cursor: pointer;
+    }
+
+    .notif-mark-all:hover {
+        color: #115e59;
+    }
+
+    .dark .notif-mark-all {
+        color: #5eead4;
+    }
+
+    .notif-list {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    .notif-card {
+        position: relative;
+        display: flex;
+        align-items: flex-start;
+        gap: 11px;
+        padding: 13px 15px;
+        border: 1px solid #eef2f7;
+        border-radius: 15px;
+        background: #ffffff;
+        box-shadow: 0 1px 2px rgba(15, 23, 42, .03);
+        transition: border-color .18s ease, transform .18s ease, box-shadow .18s ease;
+    }
+
+    .dark .notif-card {
+        border-color: #2b3a4f;
+        background: #1e293b;
+        box-shadow: none;
+    }
+
+    .notif-card.is-unread {
+        border-color: #bfdbfe;
+    }
+
+    .dark .notif-card.is-unread {
+        border-color: #1d4ed8;
+    }
+
+    .notif-card[data-href] {
+        cursor: pointer;
+    }
+
+    .notif-card[data-href]:hover {
+        border-color: #99f6e4;
+        transform: translateY(-1px);
+        box-shadow: 0 6px 18px rgba(15, 23, 42, .05);
+    }
+
+    .dark .notif-card[data-href]:hover {
+        border-color: #0f766e;
+        box-shadow: none;
+    }
+
+    .notif-card[data-href]:focus-visible {
+        outline: 2px solid #2dd4bf;
+        outline-offset: 2px;
+    }
+
+    .notif-dot {
+        flex: 0 0 auto;
+        width: 7px;
+        height: 7px;
+        margin-top: 7px;
+        border-radius: 50%;
+        background: #3b82f6;
+    }
+
+    .notif-content {
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+
+    .notif-title {
+        margin: 0;
+        font-size: 13.5px;
+        font-weight: 700;
+        line-height: 1.7;
+        color: #1e293b;
+    }
+
+    .dark .notif-title {
+        color: #f1f5f9;
+    }
+
+    .notif-card.is-unread .notif-title {
+        color: #2563eb;
+    }
+
+    .dark .notif-card.is-unread .notif-title {
+        color: #93c5fd;
+    }
+
+    .notif-message {
+        margin: 3px 0 0;
+        font-size: 12px;
+        line-height: 1.9;
+        color: #64748b;
+        overflow-wrap: anywhere;
+    }
+
+    .dark .notif-message {
+        color: #94a3b8;
+    }
+
+    .notif-meta {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 7px;
+        font-size: 10.5px;
+        color: #94a3b8;
+    }
+
+    .notif-order {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        padding: 2px 8px;
+        border-radius: 999px;
+        background: #f0fdfa;
+        color: #0f766e;
+        font-size: 10.5px;
+    }
+
+    .dark .notif-order {
+        background: rgba(20, 184, 166, .12);
+        color: #5eead4;
+    }
+
+    .notif-arrow {
+        flex: 0 0 auto;
+        align-self: center;
+        color: #cbd5e1;
+        font-size: 12px;
+    }
+
+    .dark .notif-arrow {
+        color: #475569;
+    }
+
+    .notif-card[data-href]:hover .notif-arrow {
+        color: #14b8a6;
+    }
+
+    .notif-actions {
+        display: flex;
+        align-items: center;
+        gap: 2px;
+        flex: 0 0 auto;
+    }
+
+    .notif-icon-btn {
+        display: grid;
+        place-items: center;
+        width: 28px;
+        height: 28px;
+        padding: 0;
+        border: 0;
+        border-radius: 9px;
+        background: transparent;
+        color: #94a3b8;
+        cursor: pointer;
+        transition: background .16s ease, color .16s ease;
+    }
+
+    .notif-icon-btn:hover {
+        background: #f1f5f9;
+        color: #475569;
+    }
+
+    .dark .notif-icon-btn:hover {
+        background: #334155;
+        color: #e2e8f0;
+    }
+
+    .notif-icon-btn.is-read:hover {
+        color: #16a34a;
+    }
+
+    .notif-icon-btn.is-delete:hover {
+        color: #dc2626;
+    }
+
+    .notif-icon-btn:disabled {
+        opacity: .4;
+        cursor: default;
+    }
+
+    .notif-icon-btn svg {
+        width: 16px;
+        height: 16px;
+    }
+
+    .notif-empty {
+        padding: 46px 16px;
+        text-align: center;
+        color: #94a3b8;
+        border: 1px dashed #e2e8f0;
+        border-radius: 16px;
+        background: #ffffff;
+    }
+
+    .dark .notif-empty {
+        border-color: #334155;
+        background: #1e293b;
+    }
+
+    .notif-empty svg {
+        width: 44px;
+        height: 44px;
+        margin: 0 auto 10px;
+        color: #cbd5e1;
+    }
+
+    .notif-empty p {
+        margin: 0;
+        font-size: 12.5px;
+    }
+</style>
+
+<div class="notif-page">
+
+    <div class="notif-topbar">
+        <a href="{% url 'dashboard:home' %}" class="notif-back">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M5 12h14"></path>
+                <path d="m13 6 6 6-6 6"></path>
+            </svg>
+            بازگشت
+        </a>
+    </div>
+
+    <div class="notif-head">
+        <h1>پیام‌های من</h1>
         {% if unread_count > 0 %}
-        <button onclick="markAllAsRead()" class="text-sm text-blue-500 hover:text-blue-700">
+        <button type="button" onclick="markAllAsRead()" class="notif-mark-all">
             علامت‌گذاری همه به عنوان خوانده شده
         </button>
         {% endif %}
     </div>
 
-    <div class="mt-5 space-y-3" id="notifications-container">
+    <div class="notif-list" id="notifications-container">
         {% for notification in notifications %}
-        <div class="relative w-full border {% if not notification.is_read %}border-blue-300 dark:border-blue-400{% else %}border-gray-200 dark:border-gray-700{% endif %} p-4 rounded-lg notification-item"
-             data-notification-id="{{ notification.id }}">
-            <div class="flex items-start justify-between">
-                <h2 class="font-DanaMedium text-lg {% if not notification.is_read %}text-blue-500{% else %}text-gray-600 dark:text-gray-400{% endif %}">
-                    {{ notification.title }}
-                </h2>
-                <div class="flex items-center gap-2">
-                    <span class="text-sm text-gray-500">
-                        {{ notification.get_time_ago }}
-                    </span>
-                    {% if not notification.is_read %}
-                    <span class="w-3 h-3 bg-red-500 rounded-full animate-pulse"></span>
+        <div class="notif-card notification-item {% if not notification.is_read %}is-unread{% endif %}"
+             data-notification-id="{{ notification.id }}"
+             {% if notification.order %}data-href="{% url 'dashboard:orders' %}?open_order={{ notification.order.id }}" role="link" tabindex="0" aria-label="مشاهده سفارش شماره {{ notification.order.id }}"{% endif %}>
+
+            {% if not notification.is_read %}
+            <span class="notif-dot" aria-hidden="true"></span>
+            {% endif %}
+
+            <div class="notif-content">
+                <h2 class="notif-title">{{ notification.title }}</h2>
+                <p class="notif-message">{{ notification.message }}</p>
+
+                <div class="notif-meta">
+                    <span>{{ notification.get_time_ago }}</span>
+                    {% if notification.order %}
+                    <span class="notif-order">سفارش #{{ notification.order.id }}</span>
                     {% endif %}
                 </div>
             </div>
 
-            <div class="space-y-1.5 text-gray-600 dark:text-gray-300 mt-3 mr-2">
-                <p>{{ notification.message }}</p>
+            {% if notification.order %}
+            <span class="notif-arrow" aria-hidden="true">‹</span>
+            {% endif %}
 
-                {% if notification.order %}
-                <div class="pt-3 flex justify-between items-center">
-                    <span class="text-sm text-gray-500">
-                        سفارش #{{ notification.order.id }}
-                    </span>
-                    <a href="{% url 'dashboard:orders' %}" class="p-2 rounded-lg bg-blue-500/10 text-blue-500 hover:bg-blue-500 hover:text-white transition-colors text-sm flex items-center gap-x-1">
-                        پیگیری سفارش
-                        <svg class="size-4">
-                            <use href="#arrow-left"></use>
-                        </svg>
-                    </a>
-                </div>
-                {% endif %}
-            </div>
-
-            <div class="absolute left-4 bottom-3 flex items-center gap-x-4">
-                <button onclick="markAsRead({{ notification.id }})"
-                        class="text-green-500 hover:text-green-700 {% if notification.is_read %}opacity-50 cursor-default{% endif %}"
+            <div class="notif-actions">
+                <button type="button"
+                        class="notif-icon-btn is-read"
+                        onclick="event.stopPropagation(); markAsRead({{ notification.id }})"
+                        title="خوانده شد"
+                        aria-label="خوانده شد"
                         {% if notification.is_read %}disabled{% endif %}>
-                    <svg class="size-5">
-                        <use href="#check"></use>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M20 6 9 17l-5-5"></path>
                     </svg>
                 </button>
-                <button onclick="deleteNotification({{ notification.id }})" class="text-red-500 hover:text-red-700">
-                    <svg class="size-5">
-                        <use href="#trash"></use>
+                <button type="button"
+                        class="notif-icon-btn is-delete"
+                        onclick="event.stopPropagation(); deleteNotification({{ notification.id }})"
+                        title="حذف پیام"
+                        aria-label="حذف پیام">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M3 6h18"></path>
+                        <path d="M8 6V4h8v2"></path>
+                        <path d="M19 6l-1 14H6L5 6"></path>
+                        <path d="M10 11v6M14 11v6"></path>
                     </svg>
                 </button>
             </div>
         </div>
         {% empty %}
-        <div class="text-center py-8">
-            <svg class="w-16 h-16 mx-auto text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <use href="#bell"></use>
+        <div class="notif-empty">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"></path>
+                <path d="M13.7 21a2 2 0 0 1-3.4 0"></path>
             </svg>
-            <p class="mt-4 text-gray-500 dark:text-gray-400">هیچ پیامی ندارید</p>
+            <p>هنوز پیامی ندارید</p>
         </div>
         {% endfor %}
     </div>
@@ -81,7 +393,6 @@ function loadUnreadCount() {
     fetch('/dashboard/api/notifications/unread-count/')
         .then(response => response.json())
         .then(data => {
-            // به روز رسانی دکمه در هدر
             const notificationBadge = document.getElementById('notification-badge');
             if (notificationBadge) {
                 if (data.unread_count > 0) {
@@ -109,19 +420,11 @@ function markAsRead(notificationId) {
         if (data.success) {
             const notificationItem = document.querySelector(`.notification-item[data-notification-id="${notificationId}"]`);
             if (notificationItem) {
-                notificationItem.querySelector('h2').classList.remove('text-blue-500');
-                notificationItem.querySelector('h2').classList.add('text-gray-600', 'dark:text-gray-400');
-                notificationItem.classList.remove('border-blue-300', 'dark:border-blue-400');
-                notificationItem.classList.add('border-gray-200', 'dark:border-gray-700');
-
-                const readButton = notificationItem.querySelector('button[onclick^="markAsRead"]');
-                readButton.classList.add('opacity-50', 'cursor-default');
-                readButton.disabled = true;
-
-                const pulseDot = notificationItem.querySelector('.animate-pulse');
-                if (pulseDot) {
-                    pulseDot.remove();
-                }
+                notificationItem.classList.remove('is-unread');
+                const dot = notificationItem.querySelector('.notif-dot');
+                if (dot) dot.remove();
+                const readButton = notificationItem.querySelector('.notif-icon-btn.is-read');
+                if (readButton) readButton.disabled = true;
             }
             loadUnreadCount();
         }
@@ -134,7 +437,7 @@ function markAllAsRead() {
         method: 'POST',
         headers: {
             'Content-Type': 'application/json',
-            'X-CSRFToken': getCookie('csrftoken'
+            'X-CSRFToken': getCookie('csrftoken')
         },
         body: JSON.stringify({})
     })
@@ -186,12 +489,30 @@ function getCookie(name) {
     return cookieValue;
 }
 
-// بارگذاری اولیه
 document.addEventListener('DOMContentLoaded', function() {
     loadUnreadCount();
 
     // بارگذاری خودکار هر 30 ثانیه
     setInterval(loadUnreadCount, 30000);
+
+    // کلیک روی کل کارت پیام -> رفتن به سفارش مربوطه
+    document.getElementById('notifications-container')?.addEventListener('click', function(event) {
+        if (event.target.closest('.notif-actions')) return;
+        const card = event.target.closest('.notif-card[data-href]');
+        if (card) {
+            window.location.href = card.dataset.href;
+        }
+    });
+
+    document.getElementById('notifications-container')?.addEventListener('keydown', function(event) {
+        if (event.key !== 'Enter' && event.key !== ' ') return;
+        if (event.target.closest('.notif-actions')) return;
+        const card = event.target.closest('.notif-card[data-href]');
+        if (card) {
+            event.preventDefault();
+            card.click();
+        }
+    });
 });
 </script>
 {% endblock %}

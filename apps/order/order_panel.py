@@ -538,6 +538,10 @@ class OrderListView(LoginRequiredMixin, AdminRequiredMixin, View):
         if request.headers.get("X-Requested-With") == "XMLHttpRequest":
             return JsonResponse(response_data)
 
+        tab = (request.GET.get("tab") or "orders").strip()
+        if tab not in {"orders", "cart", "visitors"}:
+            tab = "orders"
+
         context = {
             **stats,
             "orders": orders_data,
@@ -554,7 +558,10 @@ class OrderListView(LoginRequiredMixin, AdminRequiredMixin, View):
                 "order:get_cities_by_state",
                 args=[0],
             ),
+            "active_tab": tab,
         }
+        context.update(_cart_activity_tab_context(request))
+        context.update(_visitors_tab_context(request))
 
         return render(request, self.template_name, context)
 
