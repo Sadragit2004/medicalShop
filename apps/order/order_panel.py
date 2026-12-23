@@ -2,7 +2,7 @@ import json
 import re
 import logging
 from datetime import datetime, timedelta
-from urllib.parse import urlparse
+from urllib.parse import urlparse, parse_qs, unquote
 
 import jdatetime
 
@@ -12,7 +12,7 @@ from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
 from django.core.validators import validate_email
 from django.db import IntegrityError, transaction
-from django.db.models import Count, Q, CharField, Sum, OuterRef, Subquery
+from django.db.models import Count, Q, CharField, Sum, OuterRef, Subquery, Exists
 from django.db.models.functions import Cast
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -250,6 +250,125 @@ def _get_dashboard_stats():
     return counts
 
 
+# مسیرهای غیرواقعی/فنی که نباید به عنوان بازدید صفحه شمرده شوند
+_JUNK_PATH_REGEX = (
+    r"^/(?:admin|paneladmin|static|media|api|health|favicon|__debug__|order/orderpanel|order/cart/summary)(?:/|$)"
+    r"|/api/"
+    r"|\.(?:css|js|map|json|xml|txt|ico|png|jpe?g|gif|webp|svg|avif|woff2?|ttf|eot|otf|mp4|webm|mp3|pdf|zip|rar)$"
+)
+_NON_BROWSER_UA_REGEX = (
+    r"^\s*$|opencode|python|curl/|wget/|postman|insomnia|okhttp|axios/|"
+    r"go-http-client|java/|libwww|scrapy|headless|node-fetch|undici|guzzle|"
+    r"uptimerobot|pingdom|statuscake"
+)
+_SOURCE_NAMES = (
+    ("گوگل", ("google",)),
+    ("اینستاگرام", ("instagram", "ig.me")),
+    ("تلگرام", ("telegram", "t.me")),
+    ("واتساپ", ("whatsapp", "wa.me")),
+    ("روبیکا", ("rubika",)),
+    ("ایتا", ("eitaa",)),
+    ("سروش", ("soroush",)),
+    ("بله", ("bale.ai",)),
+    ("آپارات", ("aparat",)),
+    ("یوتیوب", ("youtube", "youtu.be")),
+    ("بینگ", ("bing",)),
+    ("یاهو", ("yahoo",)),
+    ("داک‌داک‌گو", ("duckduckgo",)),
+    ("توییتر (X)", ("twitter", "x.com", "t.co")),
+    ("فیسبوک", ("facebook", "fb.com", "fb.me")),
+    ("لینکدین", ("linkedin", "lnkd.in")),
+    ("پینترست", ("pinterest",)),
+    ("دیجی‌کالا", ("digikala",)),
+)
+
+
+def _is_junk_path(path):
+    return bool(not path or re.search(_JUNK_PATH_REGEX, path, flags=re.IGNORECASE))
+
+
+def _friendly_page_path(path):
+    path = unquote(path or "/")
+    path_only = urlparse(path).path or "/"
+    if path_only == "/":
+        return "صفحه اصلی"
+    return path_only
+
+
+def _match_source_name(token):
+    token = (token or "").strip().lower()
+    if not token:
+        return ""
+    for name, keywords in _SOURCE_NAMES:
+        for keyword in keywords:
+            if keyword == "x.com":
+                if token == "x.com" or token.endswith(".x.com"):
+                    return name
+            elif keyword in token:
+                return name
+    return ""
+
+
+def _source_from_first_url(first_url):
+    if not first_url:
+        return "", ""
+    try:
+        parsed = urlparse(first_url)
+        params = parse_qs(parsed.query or "")
+    except Exception:
+        return "", ""
+
+    for key in ("utm_source", "utm_medium", "source", "ref", "from"):
+        for value in params.get(key, []):
+            name = _match_source_name(value)
+            if name:
+                return name, "external"
+
+    if params.get("gclid"):
+        return "گوگل", "external"
+    if params.get("fbclid"):
+        return "اینستاگرام", "external"
+
+    return "", ""
+
+
+def _classify_visit_source(visit, first_url, request_host):
+    """منبع ورود را به زبان ساده برای مدیر برمی‌گرداند: «از گوگل آمده» و ..."""
+    referer = (visit.referer or "").strip()
+    if referer:
+        try:
+            host = (urlparse(referer).netloc or "").lower().split(":")[0]
+        except Exception:
+            host = ""
+        if host.startswith("www."):
+            host = host[4:]
+
+        if host and (
+            host == request_host
+            or host.endswith("." + request_host)
+            or host in {"localhost", "127.0.0.1", "0.0.0.0", "::1"}
+        ):
+            return "داخلی", "از صفحه‌های خود سایت", "internal"
+
+        known = _match_source_name(host)
+        if known:
+            return known, f"از {known} آمده", "external"
+
+        if host:
+            return host, f"از {host} آمده", "external"
+
+    # اگر مرورگر مرجع نفرستاده (مثلاً مرورگر داخلی اینستاگرام)، از روی UA/UTM حدس بزن
+    known = _match_source_name(visit.user_agent or "")
+    if known:
+        return known, f"از {known} آمده", "external"
+
+    hint_name, hint_kind = _source_from_first_url(first_url)
+    if hint_name:
+        return hint_name, f"از {hint_name} آمده", hint_kind
+
+    return "مستقیم", "مستقیم وارد شده", "direct"
+
+
 def _parse_filter_date(value):
     value = (value or "").strip()
     if not value:
@@ -319,10 +438,10 @@ def _cart_activity_tab_context(request):
 
 
 def _visitors_tab_context(request):
-    """داده‌های تب «بازدیدکنندگان واقعی» (بدون ربات‌های گوگل/خزنده‌ها).
+    """داده‌های تب «بازدیدکنندگان واقعی» (بدون ربات‌ها/درخواست‌های فنی).
 
-    ربات‌ها در میدلور ثبت نمی‌شوند و رکوردهای قدیمی‌شان با is_bot=True کنار گذاشته شده‌اند.
-    بازدید مدیران به‌صورت پیش‌فرض مخفی است تا آمار واقعی مشتریان دیده شود.
+    فقط بازدیدهای واقعی صفحات سایت نمایش داده می‌شوند و منبع ورود به زبان ساده
+    («از گوگل آمده»، «از اینستاگرام آمده» و ...) مشخص می‌شود.
     """
     now = timezone.now()
     today = timezone.localdate()
@@ -341,6 +460,24 @@ def _visitors_tab_context(request):
         )
 
     base_qs = apply_staff_filter(UniqueVisit.objects.filter(is_bot=False))
+    # درخواست‌های غیرمرورگری (اسکریپت‌ها، health check، ابزارهای تست و ...) حذف می‌شوند
+    base_qs = base_qs.exclude(user_agent__iregex=_NON_BROWSER_UA_REGEX)
+    # فقط بازدیدکنندگانی که حداقل یک صفحه واقعی سایت را دیده‌اند
+    real_page_visit = PageVisit.objects.filter(visit=OuterRef("pk")).exclude(
+        path__regex=_JUNK_PATH_REGEX
+    )
+    base_qs = base_qs.filter(Exists(real_page_visit))
+
+    first_pv = PageVisit.objects.filter(visit=OuterRef("pk")).exclude(
+        path__regex=_JUNK_PATH_REGEX
+    ).order_by("created_at", "id")
+    last_pv = PageVisit.objects.filter(visit=OuterRef("pk")).exclude(
+        path__regex=_JUNK_PATH_REGEX
+    ).order_by("-created_at", "-id")
+
+    base_qs = base_qs.annotate(
+        first_url=Subquery(first_pv.values("url")[:1]),
+    )
 
     stats = {
         "total": base_qs.count(),
@@ -348,9 +485,8 @@ def _visitors_tab_context(request):
         "online": base_qs.filter(last_visit__gte=online_cutoff).count(),
         "page_views_today": PageVisit.objects.filter(
             created_at__date=today,
-            visit__is_bot=False,
             visit__in=base_qs.values("id"),
-        ).count(),
+        ).exclude(path__regex=_JUNK_PATH_REGEX).count(),
     }
 
     qs = base_qs.select_related("user")
@@ -382,9 +518,6 @@ def _visitors_tab_context(request):
     if date_to_obj:
         qs = qs.filter(last_visit__date__lte=date_to_obj)
 
-    first_pv = PageVisit.objects.filter(visit=OuterRef("pk")).order_by("created_at", "id")
-    last_pv = PageVisit.objects.filter(visit=OuterRef("pk")).order_by("-created_at", "-id")
-
     qs = qs.annotate(
         first_path=Subquery(first_pv.values("path")[:1]),
         last_path=Subquery(last_pv.values("path")[:1]),
@@ -393,27 +526,27 @@ def _visitors_tab_context(request):
     paginator = Paginator(qs, 25)
     page_obj = paginator.get_page(request.GET.get("visitors_page"))
 
-    # منابع ورود پرتکرار (بر اساس میزبان referrer)
-    source_counts = {}
-    for visit in base_qs.order_by("-last_visit").only("referer")[:500]:
-        source = visit.get_referrer_host() or "ورود مستقیم"
-        source_counts[source] = source_counts.get(source, 0) + 1
-    top_sources = sorted(source_counts.items(), key=lambda item: (-item[1], item[0]))[:6]
-
     request_host = request.get_host().split(":")[0].lower()
+    if request_host.startswith("www."):
+        request_host = request_host[4:]
+
+    # منابع ورود پرتکرار به زبان ساده (گوگل، اینستاگرام، تلگرام، مستقیم و ...)
+    source_counts = {}
+    top_visit_rows = base_qs.order_by("-last_visit").only(
+        "referer", "user_agent"
+    )[:1000]
+    for visit in top_visit_rows:
+        _, source_label, _ = _classify_visit_source(
+            visit, getattr(visit, "first_url", ""), request_host
+        )
+        source_counts[source_label] = source_counts.get(source_label, 0) + 1
+    top_sources = sorted(source_counts.items(), key=lambda item: (-item[1], item[0]))[:8]
+
     visitors = []
     for visit in page_obj.object_list:
-        ref = visit.referer or ""
-        ref_host = visit.get_referrer_host()
-        if not ref:
-            source_label = "ورود مستقیم"
-            source_kind = "direct"
-        elif ref_host and ref_host == request_host:
-            source_label = "داخلی (سایت خودمان)"
-            source_kind = "internal"
-        else:
-            source_label = ref_host or "سایر"
-            source_kind = "external"
+        source_name, source_label, source_kind = _classify_visit_source(
+            visit, getattr(visit, "first_url", ""), request_host
+        )
 
         user_label = ""
         if visit.user:
@@ -425,14 +558,14 @@ def _visitors_tab_context(request):
             "user_label": user_label,
             "device_type": visit.device_type or "other",
             "browser": visit.get_browser_label(),
+            "source_name": source_name,
             "source_label": source_label,
             "source_kind": source_kind,
-            "referer": ref,
             "first_jalali": _jalali_datetime(visit.first_visit),
             "last_jalali": _jalali_datetime(visit.last_visit),
             "is_online": visit.last_visit >= online_cutoff,
-            "last_path": visit.last_path or "/",
-            "first_path": visit.first_path or "/",
+            "last_path": _friendly_page_path(visit.last_path),
+            "first_path": _friendly_page_path(visit.first_path),
         })
 
     return {

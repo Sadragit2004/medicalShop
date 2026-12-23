@@ -934,7 +934,7 @@ textarea.manual-control { min-height: 76px; resize: vertical; line-height: 1.8; 
         {% if visitors_top_sources %}
         <div class="data-chip-row">
             {% for source, count in visitors_top_sources %}
-            <span class="data-badge is-muted">{{ source }}: {{ count }}</span>
+            <span class="data-badge {% if source == 'مستقیم وارد شده' %}is-green{% elif source == 'از صفحه‌های خود سایت' %}is-muted{% endif %}">{{ source }}: {{ count }} نفر</span>
             {% endfor %}
         </div>
         {% endif %}
@@ -945,7 +945,7 @@ textarea.manual-control { min-height: 76px; resize: vertical; line-height: 1.8; 
                 <input type="hidden" name="tab" value="visitors">
                 <div>
                     <label for="visitorsSearch">جستجو</label>
-                    <input id="visitorsSearch" type="text" name="visitors_search" placeholder="موبایل، نام، IP، مرورگر یا آدرس مبدا..." value="{{ visitors_search }}">
+                    <input id="visitorsSearch" type="text" name="visitors_search" placeholder="موبایل، نام، IP یا مرورگر..." value="{{ visitors_search }}">
                 </div>
                 <div>
                     <label for="visitorsDevice">دستگاه</label>
@@ -1015,17 +1015,13 @@ textarea.manual-control { min-height: 76px; resize: vertical; line-height: 1.8; 
                                 <div class="data-sub">{{ row.browser }}</div>
                             </td>
                             <td>
-                                {% if row.source_kind == 'external' and row.referer %}
-                                    <a href="{{ row.referer }}" target="_blank" rel="noopener" class="data-main" style="color:var(--primary); text-decoration:none; direction:ltr; display:inline-block;" dir="ltr">{{ row.source_label }}</a>
-                                    <div class="data-sub data-clip" dir="ltr" title="{{ row.referer }}">{{ row.referer }}</div>
-                                {% else %}
-                                    <span class="data-badge {% if row.source_kind == 'direct' %}is-green{% else %}is-muted{% endif %}">{{ row.source_label }}</span>
-                                    {% if row.referer %}<div class="data-sub data-clip" dir="ltr" title="{{ row.referer }}">{{ row.referer }}</div>{% endif %}
-                                {% endif %}
+                                <span class="data-badge {% if row.source_kind == 'direct' %}is-green{% elif row.source_kind == 'internal' %}is-muted{% endif %}">
+                                    {{ row.source_label }}
+                                </span>
                             </td>
                             <td>
-                                <div class="data-sub">اولین صفحه: <span dir="ltr">{{ row.first_path }}</span></div>
-                                <div class="data-sub">آخرین صفحه: <span dir="ltr">{{ row.last_path }}</span></div>
+                                <div class="data-sub">اولین صفحه: <span dir="auto">{{ row.first_path }}</span></div>
+                                <div class="data-sub">آخرین صفحه: <span dir="auto">{{ row.last_path }}</span></div>
                             </td>
                             <td><span class="data-badge">{{ row.visit.visit_count }}</span></td>
                         </tr>

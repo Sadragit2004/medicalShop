@@ -26,6 +26,7 @@ BOT_USER_AGENT_PATTERN = re.compile(
     r"bot\b|crawler|spider|crawl|scrapy|headlesschrome|phantomjs|"
     r"python-requests|python-urllib|aiohttp|httpx|curl/|wget/|"
     r"go-http-client|java/|okhttp|axios/|postmanruntime|insomnia|"
+    r"opencode|node-fetch|undici|guzzle|libwww|"
     r"uptimerobot|pingdom|statuscake|newrelic|datadog|"
     r"lighthouse|pagespeed|gtmetrix"
     r")",
@@ -95,10 +96,14 @@ def should_track_request(request):
         "/media/",
         "/paneladmin/",
         "/order/orderpanel",
+        "/order/cart/summary",
         "/favicon",
+        "/health",
         "/__debug__",
     )
     if lower_path.startswith(skip_prefixes):
+        return False
+    if "/api/" in lower_path:
         return False
 
     skip_extensions = (
@@ -123,9 +128,11 @@ class UniqueVisitMiddleware:
     def __call__(self, request):
         response = self.get_response(request)
 
-        # فقط برای صفحات GET و غیر از پنل ادمین و API
+        # فقط صفحات واقعی HTML و GET
         if request.method == 'GET' and should_track_request(request):
-            self.record_visit(request)
+            content_type = (response.get('Content-Type') or '').lower()
+            if response.status_code == 200 and content_type.startswith('text/html'):
+                self.record_visit(request)
 
         return response
 
