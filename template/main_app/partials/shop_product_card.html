@@ -43,10 +43,10 @@
         {% endif %}
 
         <div class="shop-product-price-area">
-            {% if product.shop_sale %}
+            {% if product.shop_effective_price is not None %}
                 {% if product.discount_percent %}
                     <div class="shop-product-original-price">
-                        <del>{{ product.shop_original_price|default:product.shop_sale.price|intcomma }}</del>
+                        <del>{{ product.shop_original_price|intcomma }}</del>
                     </div>
                 {% endif %}
 
@@ -54,10 +54,6 @@
                     <strong>{{ product.shop_effective_price|intcomma }}</strong>
                     <span class="shop-product-currency">تومان</span>
                 </div>
-
-                <span class="shop-product-sale-type">
-                    {{ product.shop_sale.title|default:product.shop_sale.get_typeSale_display }}
-                </span>
             {% else %}
                 <div class="shop-product-price">
                     <strong class="shop-product-inquiry">استعلام قیمت</strong>
