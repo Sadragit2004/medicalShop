@@ -1626,6 +1626,70 @@ input[type="number"]::-webkit-outer-spin-button {
         max-width: 88px;
     }
 
+    /* =====================================================
+       نمایش سایز محصول (فقط اطلاعاتی، بدون انتخاب)
+       ===================================================== */
+    .pd-size-box {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 10px 14px;
+        padding: 12px 14px;
+        border-radius: 14px;
+        background: var(--pd-glass-strong);
+        border: 1px solid var(--pd-teal-line);
+        box-shadow: 0 4px 14px rgba(30, 64, 90, 0.05);
+    }
+
+    .pd-size-title {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 13px;
+        font-weight: 700;
+        color: var(--pd-teal-dark);
+        white-space: nowrap;
+    }
+
+    .pd-size-title::before {
+        content: "";
+        width: 4px;
+        height: 16px;
+        border-radius: 999px;
+        background: var(--pd-teal);
+    }
+
+    .dark .pd-size-title {
+        color: #7dd3fc;
+    }
+
+    .pd-size-values {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    .pd-size-chip {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 32px;
+        padding: 4px 14px;
+        border-radius: 10px;
+        background: var(--pd-teal-soft);
+        border: 1px solid var(--pd-teal-line);
+        color: var(--pd-ink);
+        font-size: 13px;
+        font-weight: 600;
+        line-height: 1.6;
+        cursor: default;
+    }
+
+    .dark .pd-size-chip {
+        background: rgba(34, 173, 189, 0.14);
+        border-color: rgba(34, 173, 189, 0.32);
+    }
+
     .pd-crumb-back {
         padding: 0 6px;
     }
@@ -1844,67 +1908,20 @@ input[type="number"]::-webkit-outer-spin-button {
                         </div>
                     </div>
 
-                    <!-- انتخاب سایز (اگر محصول ویژگی «سایز» نداشته باشد، با جاوااسکریپت حذف می‌شود) -->
-                    <div class="w-full flex flex-col gap-y-4" id="size-section">
-                        <span class="font-DanaDemiBold text-base dark:text-gray-200">
-                            انتخاب سایز
-                        </span>
-                        <div class="mb-6">
-                            <div class="flex flex-wrap gap-2" id="size-selector">
-                                {% for pf in product_features %}
-                                    {% if "سایز" in pf.feature.title %}
-                                    <div class="size-option" data-size-id="{{ pf.id }}" data-size-value="{{ pf.value }}">
-                                        <div class="w-10 h-10 flex items-center justify-center rounded-full border-2
-                                                    border-gray-200 dark:border-gray-700
-                                                    bg-white dark:bg-gray-800
-                                                    text-xs font-DanaDemiBold
-                                                    text-slate-700 dark:text-slate-300
-                                                    transition-all duration-200
-                                                    hover:border-green-400 hover:scale-105">
-                                            {{ pf.value }}
-                                        </div>
-                                    </div>
-                                    {% endif %}
+                    <!-- سایز محصول (فقط نمایشی و اطلاعاتی، بدون انتخاب) -->
+                    {% regroup product_features by feature.title as size_groups %}
+                    {% for group in size_groups %}
+                        {% if "سایز" in group.grouper %}
+                        <div class="pd-size-box">
+                            <span class="pd-size-title">{{ group.grouper }}</span>
+                            <div class="pd-size-values">
+                                {% for pf in group.list %}
+                                <span class="pd-size-chip">{{ pf.value }}</span>
                                 {% endfor %}
                             </div>
-                            <input type="hidden" name="size-desktop" id="selected-size" value="">
                         </div>
-                    </div>
-
-                    <script>
-                    document.addEventListener('DOMContentLoaded', function() {
-                        const sizeSection = document.getElementById('size-section');
-                        const sizeOptions = document.querySelectorAll('.size-option');
-                        const selectedSizeInput = document.getElementById('selected-size');
-
-                        // محصول بدون سایز: کل بخش را حذف کن
-                        if (!sizeOptions.length) {
-                            if (sizeSection) sizeSection.remove();
-                            return;
-                        }
-
-                        const ON  = ['border-green-500', 'bg-green-50', 'text-green-600', 'dark:bg-green-900/20', 'dark:text-green-300', 'dark:border-green-400'];
-                        const OFF = ['border-gray-200', 'dark:border-gray-700', 'bg-white', 'dark:bg-gray-800', 'text-slate-700', 'dark:text-slate-300'];
-
-                        function select(option) {
-                            sizeOptions.forEach(opt => {
-                                const box = opt.querySelector('div');
-                                box.classList.remove(...ON);
-                                box.classList.add(...OFF);
-                            });
-                            const box = option.querySelector('div');
-                            box.classList.remove(...OFF);
-                            box.classList.add(...ON);
-                            selectedSizeInput.value = option.dataset.sizeId;
-                        }
-
-                        sizeOptions.forEach(option => {
-                            option.addEventListener('click', () => select(option));
-                        });
-
-                        select(sizeOptions[0]);
-                    });
-                    </script>
+                        {% endif %}
+                    {% endfor %}
                     {% endif %}
                 </div>
             </div>
@@ -2369,8 +2386,8 @@ window.pdPurchase = {
         return value;
     },
     getDetail: function () {
-        const size = document.getElementById('selected-size');
-        return size ? size.value : '';
+        // سایز محصول فقط نمایشی است؛ جزئیات سبد خالی است
+        return '';
     }
 };
 </script>
@@ -2681,7 +2698,7 @@ document.addEventListener('DOMContentLoaded', function() {
     if (initialBadgeEl) initialBadgeEl.textContent = pdFmt(pdCfg.discount) + '٪ تخفیف';
     // ========================
     // دکمه افزودن به سبد
-    // خودِ افزودن را script.html انجام می‌دهد؛ اینجا فقط تعداد و سایز را روی دکمه نگه می‌داریم
+    // خودِ افزودن را script.html انجام می‌دهد؛ اینجا فقط تعداد را روی دکمه نگه می‌داریم
     // ========================
     const addBtn = document.querySelector('.add-to-cart-desktop');
     if (addBtn) {
@@ -3047,13 +3064,12 @@ function syncAddButton() {
     const btn = document.querySelector('.add-to-cart-desktop');
     if (!btn) return;
     const q = document.getElementById('quantity');
-    const sz = document.getElementById('selected-size');
     const qty = q ? (parseInt(q.value, 10) || 1) : 1;
     const perCarton = q ? Math.max(1, parseInt(q.dataset.perCarton, 10) || 1) : 1;
     const units = pdCfg.typeSale === 2 ? qty * perCarton : qty;
     btn.setAttribute('data-quantity', units);
     btn.setAttribute('data-sale-type', pdCfg.typeSale);
-    btn.setAttribute('data-detail', sz ? sz.value : '');
+    btn.setAttribute('data-detail', '');
 
     // همگام‌سازی متن دکمه با تعداد انتخاب‌شده
     const label = btn.querySelector('.add-to-cart-text');
