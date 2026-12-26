@@ -2,20 +2,54 @@ from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib import messages
 from django.db import transaction
 from django.core.paginator import Paginator
+from django.core.exceptions import ValidationError
 from django.utils import timezone
 from django.http import JsonResponse
 from django.db.models import Q, Count
 from datetime import datetime, timedelta
 from apps.discount.models import Copon, DiscountBasket, DiscountDetail
 from apps.product.models import Product, Category, Brand
+from apps.user.models.user import CustomUser
 
 # ========================
 # COUPON CRUD
 # ========================
 
+def _coupon_users():
+    return CustomUser.objects.all().order_by('mobileNumber')
+
+
+def _resolve_coupon_user(raw_user_id):
+    raw_user_id = str(raw_user_id or '').strip()
+    if not raw_user_id:
+        return None
+
+    try:
+        user = CustomUser.objects.filter(id=raw_user_id).first()
+    except (ValidationError, ValueError):
+        user = None
+
+    if not user:
+        raise ValueError('کاربر انتخاب‌شده معتبر نیست')
+
+    return user
+
+
+def _parse_coupon_datetime(raw_value):
+    value = str(raw_value or '').strip()
+    if not value:
+        raise ValueError('تاریخ شروع و پایان الزامی است')
+
+    parsed = datetime.fromisoformat(value.replace('Z', '+00:00'))
+    if timezone.is_naive(parsed):
+        parsed = timezone.make_aware(parsed, timezone.get_current_timezone())
+
+    return parsed
+
+
 def coupon_list(request):
     """لیست کوپن‌های تخفیف"""
-    coupons = Copon.objects.all().order_by('-id')
+    coupons = Copon.objects.select_related('user').all().order_by('-id')
 
     # فیلترها
     search_query = request.GET.get('search', '')
@@ -23,7 +57,12 @@ def coupon_list(request):
     date_filter = request.GET.get('date_filter', '')
 
     if search_query:
-        coupons = coupons.filter(copon__icontains=search_query)
+        coupons = coupons.filter(
+            Q(copon__icontains=search_query)
+            | Q(user__mobileNumber__icontains=search_query)
+            | Q(user__name__icontains=search_query)
+            | Q(user__family__icontains=search_query)
+        )
 
     if status == 'active':
         coupons = coupons.filter(isActive=True)
@@ -68,9 +107,10 @@ def coupon_create(request):
             # دریافت داده‌ها
             code = request.POST.get('copon', '').strip().upper()
             discount = int(request.POST.get('discount', 0))
-            start_date = request.POST.get('startDate')
-            end_date = request.POST.get('endDate')
+            start_date = _parse_coupon_datetime(request.POST.get('startDate'))
+            end_date = _parse_coupon_datetime(request.POST.get('endDate'))
             is_active = request.POST.get('isActive') == 'on'
+            user = _resolve_coupon_user(request.POST.get('user'))
 
             # اعتبارسنجی
             if not code:
@@ -81,6 +121,10 @@ def coupon_create(request):
                 messages.error(request, 'درصد تخفیف باید بین ۱ تا ۱۰۰ باشد')
                 return redirect('panelAdmin:admin_coupon_create')
 
+            if end_date <= start_date:
+                messages.error(request, 'تاریخ پایان باید بعد از تاریخ شروع باشد')
+                return redirect('panelAdmin:admin_coupon_create')
+
             # بررسی تکراری نبودن کد
             if Copon.objects.filter(copon=code).exists():
                 messages.error(request, 'این کد کوپن قبلاً استفاده شده است')
@@ -89,9 +133,10 @@ def coupon_create(request):
             # ایجاد کوپن
             coupon = Copon.objects.create(
                 copon=code,
+                user=user,
                 discount=discount,
-                startDate=datetime.fromisoformat(start_date.replace('Z', '+00:00')),
-                endDate=datetime.fromisoformat(end_date.replace('Z', '+00:00')),
+                startDate=start_date,
+                endDate=end_date,
                 isActive=is_active
             )
 
@@ -110,6 +155,7 @@ def coupon_create(request):
     context = {
         'default_start': default_start.strftime('%Y-%m-%dT%H:%M'),
         'default_end': default_end.strftime('%Y-%m-%dT%H:%M'),
+        'users': _coupon_users(),
     }
 
     return render(request, 'panelAdmin/discounts/coupon/create.html', context)
@@ -143,9 +189,10 @@ def coupon_update(request, coupon_id):
             # دریافت داده‌ها
             code = request.POST.get('copon', '').strip().upper()
             discount = int(request.POST.get('discount', 0))
-            start_date = request.POST.get('startDate')
-            end_date = request.POST.get('endDate')
+            start_date = _parse_coupon_datetime(request.POST.get('startDate'))
+            end_date = _parse_coupon_datetime(request.POST.get('endDate'))
             is_active = request.POST.get('isActive') == 'on'
+            user = _resolve_coupon_user(request.POST.get('user'))
 
             # اعتبارسنجی
             if not code:
@@ -156,6 +203,10 @@ def coupon_update(request, coupon_id):
                 messages.error(request, 'درصد تخفیف باید بین ۱ تا ۱۰۰ باشد')
                 return redirect('panelAdmin:admin_coupon_update', coupon_id=coupon_id)
 
+            if end_date <= start_date:
+                messages.error(request, 'تاریخ پایان باید بعد از تاریخ شروع باشد')
+                return redirect('panelAdmin:admin_coupon_update', coupon_id=coupon_id)
+
             # بررسی تکراری نبودن کد (به جز خودش)
             if Copon.objects.filter(copon=code).exclude(id=coupon_id).exists():
                 messages.error(request, 'این کد کوپن قبلاً استفاده شده است')
@@ -163,9 +214,10 @@ def coupon_update(request, coupon_id):
 
             # آپدیت
             coupon.copon = code
+            coupon.user = user
             coupon.discount = discount
-            coupon.startDate = datetime.fromisoformat(start_date.replace('Z', '+00:00'))
-            coupon.endDate = datetime.fromisoformat(end_date.replace('Z', '+00:00'))
+            coupon.startDate = start_date
+            coupon.endDate = end_date
             coupon.isActive = is_active
             coupon.save()
 
@@ -184,6 +236,7 @@ def coupon_update(request, coupon_id):
         'coupon': coupon,
         'start_date_formatted': start_date_formatted,
         'end_date_formatted': end_date_formatted,
+        'users': _coupon_users(),
     }
 
     return render(request, 'panelAdmin/discounts/coupon/update.html', context)

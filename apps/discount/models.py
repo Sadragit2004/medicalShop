@@ -2,11 +2,20 @@ from django.db import models
 from apps.product.models import *
 from django.core.validators import MaxValueValidator, MinValueValidator
 from datetime import datetime
+from apps.user.models.user import CustomUser
 
 # Create your models here.
 
 class Copon(models.Model):
     copon = models.CharField(max_length=10, verbose_name='کد تخفیف', unique=True)
+    user = models.ForeignKey(
+        CustomUser,
+        on_delete=models.CASCADE,
+        related_name='coupons',
+        null=True,
+        blank=True,
+        verbose_name='مشتری',
+    )
     startDate = models.DateTimeField(verbose_name='تاریخ شروع', default=timezone.now())
     endDate = models.DateTimeField(verbose_name='تاریخ پایان', default=timezone.now())
     discount = models.IntegerField(verbose_name='درصد تخفیف')

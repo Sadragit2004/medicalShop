@@ -205,6 +205,9 @@
                                         <div>
                                             <strong class="d-block">{{ coupon.copon }}</strong>
                                             <small class="text-muted">کد تخفیف</small>
+                                            <small class="d-block text-muted">
+                                                {% if coupon.user %}مشتری: {{ coupon.user.mobileNumber }}{% else %}عمومی{% endif %}
+                                            </small>
                                         </div>
                                     </div>
                                 </td>
@@ -302,8 +305,10 @@
                                                 <div class="modal-footer">
                                                     <button type="button" class="btn btn-secondary btn-sm"
                                                             data-bs-dismiss="modal">انصراف</button>
-                                                    <a href="{% url 'panelAdmin:admin_coupon_delete' coupon.id %}"
-                                                       class="btn btn-danger btn-sm">حذف</a>
+                                                    <form method="post" action="{% url 'panelAdmin:admin_coupon_delete' coupon.id %}" class="d-inline">
+                                                        {% csrf_token %}
+                                                        <button type="submit" class="btn btn-danger btn-sm">حذف</button>
+                                                    </form>
                                                 </div>
                                             </div>
                                         </div>

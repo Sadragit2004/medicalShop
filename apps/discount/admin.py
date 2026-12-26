@@ -6,7 +6,10 @@ from .models import Product, DiscountBasket, DiscountDetail, Copon
 
 @admin.register(Copon)
 class CoponAdmin(admin.ModelAdmin):
-    list_display = ('copon', 'startDate', 'endDate', 'discount', 'isActive',)
+    list_display = ('copon', 'user', 'discount', 'startDate', 'endDate', 'isActive',)
+    list_filter = ('isActive', 'user')
+    search_fields = ('copon', 'user__mobileNumber', 'user__name', 'user__family')
+    autocomplete_fields = ('user',)
     ordering = ('isActive',)
 
 

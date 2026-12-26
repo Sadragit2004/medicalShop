@@ -1,0 +1,90 @@
+{% extends '../../base/base.html' %}
+{% load static %}
+
+{% block title %}جزئیات کوپن تخفیف{% endblock %}
+
+{% block breadcrumb_items %}
+<li class="breadcrumb-item"><a href="{% url 'panelAdmin:admin_dashboard' %}">داشبورد</a></li>
+<li class="breadcrumb-item"><a href="{% url 'panelAdmin:admin_coupon_list' %}">کوپن‌های تخفیف</a></li>
+<li class="breadcrumb-item active">جزئیات کوپن</li>
+{% endblock %}
+
+{% block page_title %}
+<div class="d-flex justify-content-between align-items-center">
+    <h4 class="mb-0">
+        <i class="fas fa-ticket-alt text-primary me-2"></i>جزئیات کوپن تخفیف
+    </h4>
+    <a href="{% url 'panelAdmin:admin_coupon_list' %}" class="btn btn-outline-secondary btn-sm">
+        <i class="fas fa-arrow-right me-1"></i>بازگشت به فهرست
+    </a>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-8 mx-auto">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-light border-0 py-3 d-flex justify-content-between align-items-center">
+                <h6 class="mb-0">
+                    <i class="fas fa-ticket-alt text-primary me-2"></i>
+                    کوپن <span class="fw-bold">{{ coupon.copon }}</span>
+                </h6>
+                <div class="d-flex gap-2">
+                    <a href="{% url 'panelAdmin:admin_coupon_update' coupon.id %}" class="btn btn-outline-warning btn-sm">
+                        <i class="fas fa-edit me-1"></i>ویرایش
+                    </a>
+                    <form method="post" action="{% url 'panelAdmin:admin_coupon_toggle' coupon.id %}" class="d-inline">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-outline-{% if coupon.isActive %}danger{% else %}success{% endif %} btn-sm">
+                            <i class="fas fa-power-off me-1"></i>{% if coupon.isActive %}غیرفعال کردن{% else %}فعال کردن{% endif %}
+                        </button>
+                    </form>
+                </div>
+            </div>
+            <div class="card-body p-4">
+                <div class="row g-4">
+                    <div class="col-md-6">
+                        <small class="text-muted d-block mb-1">کد تخفیف</small>
+                        <strong class="fs-5">{{ coupon.copon }}</strong>
+                    </div>
+                    <div class="col-md-6">
+                        <small class="text-muted d-block mb-1">درصد تخفیف</small>
+                        <span class="badge bg-danger rounded-pill fs-6 px-3 py-2">{{ coupon.discount }}%</span>
+                    </div>
+                    <div class="col-md-6">
+                        <small class="text-muted d-block mb-1">مشتری</small>
+                        {% if coupon.user %}
+                        <strong>{{ coupon.user.mobileNumber }}</strong>
+                        {% if coupon.user.name or coupon.user.family %}
+                        <span class="text-muted d-block">{{ coupon.user.name|default:'' }} {{ coupon.user.family|default:'' }}</span>
+                        {% endif %}
+                        {% else %}
+                        <span class="text-muted">عمومی (همه کاربران)</span>
+                        {% endif %}
+                    </div>
+                    <div class="col-md-6">
+                        <small class="text-muted d-block mb-1">وضعیت</small>
+                        {% if not coupon.isActive %}
+                        <span class="badge bg-danger rounded-pill"><i class="fas fa-times-circle me-1"></i>غیرفعال</span>
+                        {% elif is_expired %}
+                        <span class="badge bg-secondary rounded-pill"><i class="fas fa-clock me-1"></i>منقضی شده</span>
+                        {% elif is_upcoming %}
+                        <span class="badge bg-info rounded-pill"><i class="fas fa-hourglass-start me-1"></i>هنوز فعال نشده</span>
+                        {% else %}
+                        <span class="badge bg-success rounded-pill"><i class="fas fa-check-circle me-1"></i>فعال</span>
+                        {% endif %}
+                    </div>
+                    <div class="col-md-6">
+                        <small class="text-muted d-block mb-1">تاریخ شروع</small>
+                        <span>{{ coupon.startDate|date:"Y/m/d H:i" }}</span>
+                    </div>
+                    <div class="col-md-6">
+                        <small class="text-muted d-block mb-1">تاریخ پایان</small>
+                        <span>{{ coupon.endDate|date:"Y/m/d H:i" }}</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -13,6 +13,8 @@ urlpatterns = [
     path("cart/clear/", views.clear_cart, name="clear_cart"),
     path("cart/count/", views.get_cart_count, name="get_cart_count"),
     path("cart/shipping-preview/", views.cart_shipping_preview, name="cart_shipping_preview"),
+    path("cart/apply-coupon/", views.apply_coupon, name="apply_coupon"),
+    path("cart/remove-coupon/", views.remove_coupon, name="remove_coupon"),
     path("checkout/continue/", views.continue_checkout, name="continue_checkout"),
 
     # Backward-compatible routes. The separate checkout step is not used by the cart flow.

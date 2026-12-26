@@ -343,6 +343,9 @@
                     {% if notification.order %}
                     <span class="notif-order">سفارش #{{ notification.order.id }}</span>
                     {% endif %}
+                    {% if notification.copon %}
+                    <span class="notif-order">کد تخفیف: {{ notification.copon.copon }}</span>
+                    {% endif %}
                 </div>
             </div>
 

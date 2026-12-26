@@ -2018,6 +2018,30 @@
     .pd-order-card-latest { box-shadow: 0 2px 10px rgba(37,99,235,.045); }
     .pd-address-card:hover { border-color: #cbd5e1; }
     .pd-address-text { overflow-wrap: anywhere; }
+    /* ================= COUPONS ================= */
+    .pd-coupon-list { display: flex; flex-direction: column; gap: 8px; }
+    .pd-coupon-card { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; padding: 11px 12px; border: 1px solid var(--pd-border); border-radius: 12px; background: var(--pd-soft); }
+    .pd-coupon-card.is-inactive { opacity: .68; }
+    .pd-coupon-code { flex: 1 1 150px; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; }
+    .pd-coupon-code span { color: var(--pd-muted); font-size: 10px; }
+    .pd-coupon-code strong { direction: ltr; letter-spacing: .08em; font-size: 14px; font-weight: 800; color: var(--pd-primary); background: var(--pd-primary-soft); border: 1px dashed rgba(37, 99, 235, .35); border-radius: 8px; padding: 3px 10px; }
+    .dark .pd-coupon-code strong { color: #93c5fd; border-color: rgba(147, 197, 253, .35); }
+    .pd-coupon-value { flex: 0 0 auto; display: flex; align-items: baseline; gap: 3px; padding: 5px 10px; border-radius: 10px; background: #ecfdf5; color: #047857; font-weight: 800; }
+    .dark .pd-coupon-value { background: rgba(16, 185, 129, .15); color: #6ee7b7; }
+    .pd-coupon-value strong { font-size: 15px; }
+    .pd-coupon-value span { font-size: 10px; font-weight: 600; }
+    .pd-coupon-meta { flex: 1 1 180px; min-width: 0; display: flex; align-items: center; flex-wrap: wrap; gap: 8px; color: var(--pd-muted); font-size: 10.5px; line-height: 1.8; }
+    .pd-coupon-status { display: inline-flex; align-items: center; padding: 3px 9px; border-radius: 999px; font-size: 10px; font-weight: 700; white-space: nowrap; }
+    .pd-coupon-status--active { background: #dcfce7; color: #166534; }
+    .pd-coupon-status--inactive { background: #fee2e2; color: #991b1b; }
+    .pd-coupon-status--soon { background: #fef3c7; color: #92400e; }
+    .dark .pd-coupon-status--active { background: rgba(34, 197, 94, .16); color: #86efac; }
+    .dark .pd-coupon-status--inactive { background: rgba(239, 68, 68, .16); color: #fca5a5; }
+    .dark .pd-coupon-status--soon { background: rgba(245, 158, 11, .16); color: #fcd34d; }
+    @media (max-width: 480px) {
+        .pd-coupon-card { gap: 8px; }
+        .pd-coupon-meta { flex-basis: 100%; }
+    }
     @media (max-width: 640px) {
         .pd-address-grid { grid-template-columns: minmax(0, 1fr); }
         .pd-section { padding: 10px; }
@@ -2115,6 +2139,67 @@
             {% endfor %}
 
         </div>
+
+    </section>
+
+    <!-- ================= USER COUPONS ================= -->
+
+    <section class="pd-section" id="coupons">
+
+        <div class="pd-section-header">
+
+            <h2 class="pd-section-title">
+
+                <span class="pd-section-icon">
+                    <svg><use href="#tag"/></svg>
+                </span>
+
+                کوپن تخفیف‌ها
+
+            </h2>
+
+            <span class="pd-section-count">
+                {{ coupons|length }} کوپن
+            </span>
+
+        </div>
+
+        {% if coupons %}
+        <div class="pd-coupon-list">
+            {% for coupon in coupons %}
+            <article class="pd-coupon-card{% if not coupon.isActive or coupon.endDate < coupons_now or coupon.startDate > coupons_now %} is-inactive{% endif %}">
+                <div class="pd-coupon-code">
+                    <span>کد تخفیف</span>
+                    <strong>{{ coupon.copon }}</strong>
+                </div>
+
+                <div class="pd-coupon-value">
+                    <strong>{{ coupon.discount }}٪</strong>
+                    <span>تخفیف</span>
+                </div>
+
+                <div class="pd-coupon-meta">
+                    {% if not coupon.isActive %}
+                    <span class="pd-coupon-status pd-coupon-status--inactive">غیرفعال</span>
+                    {% elif coupon.endDate < coupons_now %}
+                    <span class="pd-coupon-status pd-coupon-status--inactive">منقضی شده</span>
+                    {% elif coupon.startDate > coupons_now %}
+                    <span class="pd-coupon-status pd-coupon-status--soon">هنوز فعال نشده</span>
+                    {% else %}
+                    <span class="pd-coupon-status pd-coupon-status--active">فعال</span>
+                    {% endif %}
+                    <span>اعتبار از {{ coupon.startDate|date:"Y/m/d" }} تا {{ coupon.endDate|date:"Y/m/d" }}</span>
+                </div>
+            </article>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="pd-empty" style="padding: 16px 10px;">
+            <svg><use href="#tag"/></svg>
+            <strong>هنوز کوپن تخفیفی برای شما تعریف نشده است</strong>
+            <p>کوپن‌های اختصاصی شما پس از تعریف توسط پشتیبانی در این بخش نمایش داده می‌شوند.</p>
+        </div>
+        {% endif %}
 
     </section>
 

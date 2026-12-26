@@ -17,6 +17,7 @@ from django.views.decorators.http import require_POST
 from apps.order.models import Order, UserAddress, State
 from apps.order.cart_activity import log_cart_activity
 from apps.order.shop_cart import ShopCart
+from apps.discount.models import Copon
 
 
 @login_required
@@ -268,6 +269,10 @@ def loadDashboard(request):
         "addresses": user_addresses,
         "address_count": address_count,
         "default_address": default_address,
+
+        # User Coupons
+        "coupons": Copon.objects.filter(user=user).order_by("-id"),
+        "coupons_now": timezone.now(),
 
         # States
         "states": State.objects.all().order_by("name"),

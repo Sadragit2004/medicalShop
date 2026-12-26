@@ -199,6 +199,14 @@ class Order(models.Model):
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="pending", verbose_name="وضعیت سفارش")
     description = models.TextField(null=True, blank=True, verbose_name="توضیحات")
     discount = models.PositiveIntegerField(default=0, verbose_name="تخفیف (%)")
+    coupon = models.ForeignKey(
+        "discount.Copon",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="orders",
+        verbose_name="کوپن تخفیف",
+    )
     smscode = models.CharField(max_length=100, null=True, blank=True, verbose_name="کد پیامک")
     isFinally = models.BooleanField(default=False, verbose_name="پرداخت نهایی شده")
 

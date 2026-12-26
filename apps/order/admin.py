@@ -181,6 +181,8 @@ class OrderAdmin(admin.ModelAdmin):
         "logistics",
         "get_shipping_type",
         "shipping_cost",
+        "coupon",
+        "discount",
         "isFinally",
         "get_jalali_register_datetime",
     )
@@ -234,6 +236,7 @@ class OrderAdmin(admin.ModelAdmin):
                 "isFinally",
                 "registerDate",
                 "updateDate",
+                "coupon",
                 "discount",
                 "description",
             )

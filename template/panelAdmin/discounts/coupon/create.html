@@ -48,6 +48,29 @@
                         </div>
                     </div>
 
+                    <!-- مشتری -->
+                    <div class="mb-4">
+                        <label class="form-label fw-medium mb-2" for="couponUser">
+                            <i class="fas fa-user text-primary me-2"></i>مشتری (اختصاصی)
+                        </label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-light">
+                                <i class="fas fa-user-tag"></i>
+                            </span>
+                            <select name="user" id="couponUser" class="form-select">
+                                <option value="">عمومی (همه کاربران)</option>
+                                {% for u in users %}
+                                <option value="{{ u.id }}">
+                                    {{ u.mobileNumber }}{% if u.name or u.family %} - {{ u.name|default:'' }} {{ u.family|default:'' }}{% endif %}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="form-text">
+                            اگر مشتری انتخاب شود، کوپن فقط برای همان کاربر معتبر است و هنگام تعریف، اعلان برای او ساخته می‌شود.
+                        </div>
+                    </div>
+
                     <!-- درصد تخفیف -->
                     <div class="mb-4">
                         <label class="form-label fw-medium mb-2">

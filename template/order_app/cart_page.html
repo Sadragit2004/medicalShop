@@ -271,6 +271,29 @@
                     </div>
                 </div>
             </section>
+
+            <!-- کد تخفیف (خارج از باکس پرداخت) -->
+            <section class="ct-card ct-coupon-card" id="coupon-card" aria-labelledby="coupon-title">
+                <div class="ct-coupon-head">
+                    <div class="ct-coupon-title-wrap">
+                        <span class="ct-coupon-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8Z"/><circle cx="7.5" cy="7.5" r="1.2"/></svg>
+                        </span>
+                        <div>
+                            <h2 id="coupon-title">کد تخفیف</h2>
+                            <p class="ct-coupon-sub">کد کوپن خود را وارد کنید تا تخفیف روی کل فاکتور اعمال شود.</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="ct-coupon-form">
+                    <div class="ct-coupon-input-wrap">
+                        <input type="text" id="coupon-code" name="coupon_code" value="{{ applied_coupon.copon|default:'' }}" maxlength="10" autocomplete="off" spellcheck="false" placeholder="مثلاً SPRING1403" aria-label="کد تخفیف">
+                        <button type="button" id="apply-coupon-btn" class="ct-coupon-apply">اعمال</button>
+                    </div>
+                    <button type="button" id="remove-coupon-btn" class="ct-coupon-remove" {% if not applied_coupon %}hidden{% endif %}>حذف کوپن</button>
+                </div>
+                <p id="coupon-message" class="ct-coupon-msg" role="status" aria-live="polite"></p>
+            </section>
         </div>
 
         <!-- خلاصه و پرداخت -->
@@ -278,7 +301,12 @@
             <div class="ct-card ct-sum">
                 <div class="ct-row">
                     <span>مبلغ کالاها</span>
-                    <strong><span id="products-total">{{ products_total_toman|intcomma }}</span> تومان</strong>
+                    <strong><span id="products-total">{{ cart_subtotal_toman|intcomma }}</span> تومان</strong>
+                </div>
+
+                <div class="ct-row ct-row--discount" id="coupon-discount-row" {% if not coupon_discount_toman %}hidden{% endif %}>
+                    <span>تخفیف کوپن</span>
+                    <strong>− <span id="coupon-discount-total">{{ coupon_discount_toman|intcomma }}</span> تومان</strong>
                 </div>
 
                 <div class="ct-row">
@@ -381,6 +409,8 @@
     const $ = id => document.getElementById(id);
     const isAuth = {{ is_authenticated|yesno:"true,false" }};
     const previewUrl = "{% url 'order:cart_shipping_preview' %}";
+    const applyCouponUrl = "{% url 'order:apply_coupon' %}";
+    const removeCouponUrl = "{% url 'order:remove_coupon' %}";
     const cityUrl = "{% url 'order:get_cities_by_state' 0 %}";
     const createAddressUrl = "{{ create_address_url }}";
     const csrf = form.querySelector('[name=csrfmiddlewaretoken]')?.value || '';
@@ -394,6 +424,9 @@
     const modal = $('address-modal'), mSt = $('m-state'), mCi = $('m-city'), mDet = $('m-detail'), mPost = $('m-postal'), mSave = $('address-modal-save');
     const shipTotal = $('shipping-total'), payable = $('payable-total'), shipMsg = $('shipping-message'), cod = $('cod-note');
     const pay = $('pay-button'), payLabel = $('pay-button-label');
+    const couponInput = $('coupon-code'), applyCouponBtn = $('apply-coupon-btn'), removeCouponBtn = $('remove-coupon-btn');
+    const couponMessage = $('coupon-message'), discountRow = $('coupon-discount-row'), discountTotal = $('coupon-discount-total');
+    let couponBusy = false, appliedCouponCode = "{{ applied_coupon.copon|default:''|escapejs }}";
     const fFirst = $('field-first-name'), fLast = $('field-last-name'), fPhone = $('field-phone');
     const bAddr = $('block-address'), bShip = $('block-shipping');
 
@@ -599,6 +632,107 @@
         return d;
     };
 
+    /* ---------- کد تخفیف ---------- */
+    const setCouponMessage = (msg, type = '') => {
+        if (!couponMessage) return;
+
+        couponMessage.textContent = msg || '';
+        couponMessage.dataset.t = type;
+        couponMessage.classList.toggle('is-ok', type === 'ok');
+        couponMessage.classList.toggle('is-err', type === 'err');
+    };
+
+    function syncCouponUI(d) {
+        const discount = Number(d?.discount_toman || 0);
+
+        if (discountRow && discountTotal) {
+            discountRow.hidden = !(discount > 0);
+            discountTotal.textContent = money(discount);
+        }
+
+        if (removeCouponBtn) removeCouponBtn.hidden = !d?.coupon_code;
+
+        if (!d?.coupon_code) {
+            if (appliedCouponCode) {
+                appliedCouponCode = '';
+                if (couponInput) couponInput.value = '';
+            }
+        } else {
+            appliedCouponCode = d.coupon_code;
+            if (couponInput && document.activeElement !== couponInput) {
+                couponInput.value = d.coupon_code;
+            }
+        }
+    }
+
+    async function applyCoupon() {
+        if (!couponInput || couponBusy) return;
+
+        const code = normDigits(couponInput.value).trim().toUpperCase();
+
+        if (!code) {
+            setCouponMessage('لطفاً کد تخفیف را وارد کنید.', 'err');
+            couponInput.focus();
+            return;
+        }
+
+        couponBusy = true;
+        if (applyCouponBtn) {
+            applyCouponBtn.disabled = true;
+            applyCouponBtn.textContent = 'در حال اعمال...';
+        }
+        setCouponMessage('در حال بررسی کد تخفیف...', '');
+
+        try {
+            const d = await post(applyCouponUrl, { code });
+
+            appliedCouponCode = d.coupon?.code || code;
+            couponInput.value = appliedCouponCode;
+            if (removeCouponBtn) removeCouponBtn.hidden = false;
+
+            setCouponMessage(d.message || 'کد تخفیف اعمال شد.', 'ok');
+            toast(d.message || 'کد تخفیف اعمال شد.');
+            await preview();
+        } catch (e) {
+            if (appliedCouponCode && couponInput) {
+                couponInput.value = appliedCouponCode;
+            }
+            setCouponMessage(e.message, 'err');
+            toast(e.message, 'err');
+        } finally {
+            couponBusy = false;
+            if (applyCouponBtn) {
+                applyCouponBtn.disabled = false;
+                applyCouponBtn.textContent = 'اعمال';
+            }
+        }
+    }
+
+    async function removeCoupon() {
+        if (!removeCouponBtn || couponBusy) return;
+
+        couponBusy = true;
+        removeCouponBtn.disabled = true;
+
+        try {
+            const d = await post(removeCouponUrl, {});
+
+            appliedCouponCode = '';
+            if (couponInput) couponInput.value = '';
+            removeCouponBtn.hidden = true;
+
+            setCouponMessage(d.message || 'کد تخفیف حذف شد.', 'ok');
+            toast(d.message || 'کد تخفیف حذف شد.');
+            await preview();
+        } catch (e) {
+            setCouponMessage(e.message, 'err');
+            toast(e.message, 'err');
+        } finally {
+            couponBusy = false;
+            removeCouponBtn.disabled = false;
+        }
+    }
+
     function updatePrices(options) {
         const map = new Map(options.map(o => [String(o.logistics_id), o]));
 
@@ -647,7 +781,8 @@
 
             if (n !== reqNo) return;
 
-            $('products-total').textContent = money(d.products_total_toman);
+            $('products-total').textContent = money(d.products_total_before_discount_toman ?? d.products_total_toman);
+            syncCouponUI(d);
 
             if (updatePrices(d.options || [])) {
                 preview();
@@ -1157,6 +1292,19 @@
     };
 
     /* ---------- رویدادهای فرم ---------- */
+    if (applyCouponBtn) applyCouponBtn.addEventListener('click', applyCoupon);
+    if (removeCouponBtn) removeCouponBtn.addEventListener('click', removeCoupon);
+    if (couponInput) {
+        couponInput.addEventListener('keydown', e => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                e.stopPropagation();
+                applyCoupon();
+            }
+        });
+        couponInput.addEventListener('input', () => setCouponMessage('', ''));
+    }
+
     form.addEventListener('change', e => {
         if (e.target.name === 'logistics_id') {
             setErr(bShip, '');
@@ -3166,6 +3314,196 @@
 
 .dark .ct-accordion-toggle:hover .ct-accordion-indicator {
     background: rgba(54, 185, 200, .2);
+}
+
+/* کوپن تخفیف */
+.ct-coupon-card {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.ct-coupon-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.ct-coupon-title-wrap {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+}
+
+.ct-coupon-icon {
+    flex: 0 0 38px;
+    width: 38px;
+    height: 38px;
+    display: grid;
+    place-items: center;
+    border-radius: 12px;
+    background: var(--tint);
+    color: var(--bd);
+}
+
+.ct-coupon-icon svg {
+    width: 20px;
+    height: 20px;
+}
+
+.ct-coupon-title-wrap h2 {
+    font-size: .98rem;
+    font-weight: 800;
+    line-height: 1.7;
+}
+
+.ct-coupon-sub {
+    margin-top: 2px !important;
+    color: var(--mute);
+    font-size: .78rem;
+    line-height: 1.8;
+}
+
+.ct-coupon-form {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.ct-coupon-input-wrap {
+    flex: 1 1 220px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    padding: 5px;
+    background: #fff;
+    border: 1px solid #cfe2e6;
+    border-radius: 14px;
+    transition: border-color .18s ease, box-shadow .18s ease;
+}
+
+.ct-coupon-input-wrap:focus-within {
+    border-color: var(--b);
+    box-shadow: 0 0 0 3px rgba(35, 159, 180, .14);
+}
+
+.ct-coupon-input-wrap input {
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 38px;
+    padding: 0 9px;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: var(--ink);
+    font-family: inherit;
+    font-size: .9rem;
+    font-weight: 700;
+    letter-spacing: .06em;
+    direction: ltr;
+    text-align: left;
+}
+
+.ct-coupon-input-wrap input::placeholder {
+    color: #96abb1;
+    font-weight: 500;
+    letter-spacing: 0;
+    direction: rtl;
+    text-align: right;
+}
+
+.ct-coupon-apply {
+    flex: 0 0 auto;
+    min-width: 84px;
+    height: 38px;
+    padding: 0 20px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #22a6bd, #0a7b90);
+    color: #fff;
+    font-family: inherit;
+    font-size: .86rem;
+    font-weight: 800;
+    box-shadow: 0 4px 10px rgba(10, 123, 144, .22);
+    transition: filter .18s ease, transform .18s ease, opacity .18s ease;
+}
+
+.ct-coupon-apply:hover {
+    filter: brightness(1.06);
+}
+
+.ct-coupon-apply:active {
+    transform: scale(.97);
+}
+
+.ct-coupon-apply:disabled {
+    opacity: .65;
+    cursor: default;
+    transform: none;
+}
+
+.ct-coupon-remove {
+    flex: 0 0 auto;
+    padding: 6px 4px;
+    color: var(--bad);
+    font-family: inherit;
+    font-size: .8rem;
+    font-weight: 700;
+}
+
+.ct-coupon-remove:hover {
+    text-decoration: underline;
+}
+
+.ct-coupon-msg {
+    min-height: 18px;
+    color: var(--mute);
+    font-size: .8rem;
+    line-height: 1.8;
+}
+
+.ct-coupon-msg.is-ok {
+    color: #23714a;
+}
+
+.ct-coupon-msg.is-err {
+    color: var(--bad);
+}
+
+.ct-row--discount,
+.ct-row--discount strong {
+    color: #1f7a4d;
+}
+
+.dark .ct-coupon-input-wrap {
+    background: #29363d;
+    border-color: #3a4c55;
+}
+
+.dark .ct-coupon-input-wrap:focus-within {
+    border-color: #55b8cf;
+    box-shadow: 0 0 0 3px rgba(54, 185, 200, .25);
+}
+
+.dark .ct-coupon-input-wrap input {
+    color: #e5edf0;
+}
+
+.dark .ct-coupon-input-wrap input::placeholder {
+    color: #7e959d;
+}
+
+.dark .ct-coupon-msg.is-ok,
+.dark .ct-row--discount,
+.dark .ct-row--discount strong {
+    color: #7ee0b0;
+}
+
+.dark .ct-coupon-msg.is-err {
+    color: #ff91a5;
 }
 </style>
 {% endblock %}

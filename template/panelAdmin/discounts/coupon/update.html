@@ -1,0 +1,173 @@
+{% extends '../../base/base.html' %}
+{% load static %}
+
+{% block title %}ویرایش کوپن تخفیف{% endblock %}
+
+{% block breadcrumb_items %}
+<li class="breadcrumb-item"><a href="{% url 'panelAdmin:admin_dashboard' %}">داشبورد</a></li>
+<li class="breadcrumb-item"><a href="{% url 'panelAdmin:admin_coupon_list' %}">کوپن‌های تخفیف</a></li>
+<li class="breadcrumb-item active">ویرایش کوپن</li>
+{% endblock %}
+
+{% block page_title %}
+<div class="d-flex justify-content-between align-items-center">
+    <h4 class="mb-0">
+        <i class="fas fa-edit text-primary me-2"></i>ویرایش کوپن تخفیف
+    </h4>
+    <a href="{% url 'panelAdmin:admin_coupon_list' %}" class="btn btn-outline-secondary btn-sm">
+        <i class="fas fa-arrow-right me-1"></i>بازگشت به فهرست
+    </a>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-8 mx-auto">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-light border-0 py-3">
+                <h6 class="mb-0">
+                    <i class="fas fa-ticket-alt text-primary me-2"></i>فرم ویرایش کوپن «{{ coupon.copon }}»
+                </h6>
+            </div>
+            <div class="card-body p-4">
+                <form method="post" id="couponForm">
+                    {% csrf_token %}
+
+                    <div class="mb-4">
+                        <label class="form-label fw-medium mb-2" for="couponCode">
+                            <i class="fas fa-ticket-alt text-primary me-2"></i>کد تخفیف
+                        </label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-light">
+                                <i class="fas fa-hashtag"></i>
+                            </span>
+                            <input type="text" name="copon" id="couponCode" class="form-control"
+                                   value="{{ coupon.copon }}" required maxlength="10" minlength="3">
+                        </div>
+                        <div class="form-text">
+                            کد تخفیف باید بین ۳ تا ۱۰ کاراکتر باشد. از حروف انگلیسی و اعداد استفاده کنید.
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label fw-medium mb-2" for="couponUser">
+                            <i class="fas fa-user text-primary me-2"></i>مشتری (اختصاصی)
+                        </label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-light">
+                                <i class="fas fa-user-tag"></i>
+                            </span>
+                            <select name="user" id="couponUser" class="form-select">
+                                <option value="" {% if not coupon.user_id %}selected{% endif %}>عمومی (همه کاربران)</option>
+                                {% for u in users %}
+                                <option value="{{ u.id }}" {% if coupon.user_id == u.id %}selected{% endif %}>
+                                    {{ u.mobileNumber }}{% if u.name or u.family %} - {{ u.name|default:'' }} {{ u.family|default:'' }}{% endif %}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="form-text">
+                            اگر مشتری انتخاب شود، کوپن فقط برای همان کاربر معتبر است. با تغییر مشتری، اعلان برای مشتری جدید ساخته می‌شود.
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label fw-medium mb-2" for="couponDiscount">
+                            <i class="fas fa-percentage text-primary me-2"></i>درصد تخفیف
+                        </label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-light">%</span>
+                            <input type="number" name="discount" id="couponDiscount" class="form-control"
+                                   min="1" max="100" step="1" value="{{ coupon.discount }}" required>
+                        </div>
+                        <div class="form-text">
+                            درصد تخفیف باید بین ۱ تا ۱۰۰ باشد.
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label fw-medium mb-2" for="couponStartDate">
+                            <i class="fas fa-calendar-alt text-primary me-2"></i>تاریخ شروع
+                        </label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-light">
+                                <i class="fas fa-clock"></i>
+                            </span>
+                            <input type="datetime-local" name="startDate" id="couponStartDate" class="form-control"
+                                   value="{{ start_date_formatted }}" required>
+                        </div>
+                        <div class="form-text">تاریخ و ساعت شروع اعتبار کوپن</div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label fw-medium mb-2" for="couponEndDate">
+                            <i class="fas fa-calendar-times text-primary me-2"></i>تاریخ پایان
+                        </label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-light">
+                                <i class="fas fa-clock"></i>
+                            </span>
+                            <input type="datetime-local" name="endDate" id="couponEndDate" class="form-control"
+                                   value="{{ end_date_formatted }}" required>
+                        </div>
+                        <div class="form-text">تاریخ و ساعت پایان اعتبار کوپن</div>
+                    </div>
+
+                    <div class="mb-4">
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" name="isActive" id="isActive"
+                                   {% if coupon.isActive %}checked{% endif %}>
+                            <label class="form-check-label fw-medium" for="isActive">
+                                <i class="fas fa-toggle-on text-success me-2"></i>کوپن فعال باشد
+                            </label>
+                        </div>
+                        <div class="form-text">
+                            در صورت فعال بودن، کاربر می‌تواند در بازه زمانی تعیین‌شده از کوپن استفاده کند.
+                        </div>
+                    </div>
+
+                    <div class="d-flex justify-content-between pt-3 border-top">
+                        <a href="{% url 'panelAdmin:admin_coupon_list' %}" class="btn btn-outline-secondary">
+                            <i class="fas fa-arrow-right me-2"></i>بازگشت
+                        </a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-save me-2"></i>ذخیره تغییرات
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    (function () {
+        const form = document.getElementById('couponForm');
+        if (!form) return;
+
+        form.addEventListener('submit', function (e) {
+            const code = form.querySelector('[name="copon"]').value.trim();
+            const discount = parseInt(form.querySelector('[name="discount"]').value, 10);
+            const startDate = new Date(form.querySelector('[name="startDate"]').value);
+            const endDate = new Date(form.querySelector('[name="endDate"]').value);
+
+            if (code.length < 3 || code.length > 10) {
+                e.preventDefault();
+                alert('کد تخفیف باید بین ۳ تا ۱۰ کاراکتر باشد');
+                return;
+            }
+            if (!Number.isFinite(discount) || discount < 1 || discount > 100) {
+                e.preventDefault();
+                alert('درصد تخفیف باید بین ۱ تا ۱۰۰ باشد');
+                return;
+            }
+            if (endDate <= startDate) {
+                e.preventDefault();
+                alert('تاریخ پایان باید بعد از تاریخ شروع باشد');
+            }
+        });
+    })();
+</script>
+{% endblock %}

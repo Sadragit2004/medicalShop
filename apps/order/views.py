@@ -18,6 +18,14 @@ from django.views.decorators.csrf import csrf_exempt
 from apps.product.models import Product
 from .models import City, Logistics, Order, OrderDetail, State, UserAddress
 from .cart_activity import log_cart_activity
+from .coupons import (
+    CART_COUPON_SESSION_KEY,
+    clear_applied_coupon,
+    get_applied_coupon,
+    get_coupon_by_code,
+    get_coupon_for_order,
+    validate_coupon_for_user,
+)
 from .shop_cart import ShopCart
 
 
@@ -59,9 +67,9 @@ def _normalize_digits(value):
     return value
 
 
-def _cart_products_total_toman(cart_total):
+def _cart_products_total_toman(cart_total, discount=0):
     final_price, _tax = utils.price_by_delivery_tax(
-        int(cart_total), 0
+        int(cart_total), discount or 0
     )
 
     return int(
@@ -394,6 +402,8 @@ def _create_or_update_order_from_cart(request, payload):
         user,
     )
 
+    coupon = get_coupon_for_order(request)
+
     with transaction.atomic():
 
         address = _resolve_order_address(
@@ -411,6 +421,8 @@ def _create_or_update_order_from_cart(request, payload):
 
         order.status = "pending"
         order.isFinally = False
+        order.coupon = coupon
+        order.discount = int(coupon.discount) if coupon else 0
 
         order.logistics = provider
         order.logistics_type = mode
@@ -510,6 +522,8 @@ def _create_or_update_order_from_cart(request, payload):
     user.save()
 
     request.session[PENDING_CHECKOUT_ORDER_SESSION_KEY] = order.id
+
+    clear_applied_coupon(request)
 
     request.session.pop(
         PENDING_GUEST_CHECKOUT_SESSION_KEY,
@@ -648,6 +662,26 @@ def cart_page(request):
         cart_items = cart.get_cart_items()
         total_price = cart.calc_total_price()
 
+        if cart_items:
+            applied_coupon = get_applied_coupon(request)
+        else:
+            clear_applied_coupon(request)
+            applied_coupon = None
+
+        cart_subtotal_toman = _cart_products_total_toman(
+            total_price
+        )
+
+        products_total_toman = _cart_products_total_toman(
+            total_price,
+            applied_coupon.discount if applied_coupon else 0,
+        )
+
+        coupon_discount_toman = max(
+            cart_subtotal_toman - products_total_toman,
+            0,
+        )
+
         checkout_data = {
             key: (
                 _clean_checkout_text(value)
@@ -758,9 +792,12 @@ def cart_page(request):
             "total_price": total_price,
             "cart_count": cart.count,
 
-            "products_total_toman": _cart_products_total_toman(
-                total_price
-            ),
+            "products_total_toman": products_total_toman,
+
+            "cart_subtotal_toman": cart_subtotal_toman,
+
+            "applied_coupon": applied_coupon,
+            "coupon_discount_toman": coupon_discount_toman,
 
             "user_addresses": addresses,
             "selected_address_id": selected_address_id,
@@ -989,8 +1026,20 @@ def cart_shipping_preview(request):
                 "error": "سبد خرید شما خالی است.",
             }, status=400)
 
-        products_total = _cart_products_total_toman(
+        applied_coupon = get_applied_coupon(request)
+
+        products_total_before_discount = _cart_products_total_toman(
             cart_total
+        )
+
+        products_total = _cart_products_total_toman(
+            cart_total,
+            applied_coupon.discount if applied_coupon else 0,
+        )
+
+        discount_toman = max(
+            products_total_before_discount - products_total,
+            0,
         )
 
         destination = _get_cart_preview_destination(
@@ -1067,6 +1116,12 @@ def cart_shipping_preview(request):
             "provider_name": provider_name,
             "mode": mode,
             "products_total_toman": products_total,
+            "products_total_before_discount_toman": products_total_before_discount,
+            "discount_percent": (
+                int(applied_coupon.discount) if applied_coupon else 0
+            ),
+            "discount_toman": discount_toman,
+            "coupon_code": applied_coupon.copon if applied_coupon else "",
             "shipping_cost_toman": shipping_cost,
             "payable_total_toman": payable_total,
 
@@ -1105,6 +1160,73 @@ def cart_shipping_preview(request):
             "success": False,
             "error": "محاسبه هزینه ارسال انجام نشد.",
         }, status=500)
+
+
+@require_POST
+def apply_coupon(request):
+    """اعمال کد تخفیف روی سبد خرید کاربر واردشده."""
+    try:
+        try:
+            data = json.loads(request.body or b"{}")
+        except (json.JSONDecodeError, UnicodeDecodeError):
+            data = request.POST
+
+        if not request.user.is_authenticated:
+            return JsonResponse({
+                "success": False,
+                "error": "برای استفاده از کد تخفیف ابتدا وارد حساب کاربری شوید.",
+            }, status=400)
+
+        cart = ShopCart(request)
+        cart_total = cart.calc_total_price()
+
+        if cart_total <= 0:
+            return JsonResponse({
+                "success": False,
+                "error": "سبد خرید شما خالی است.",
+            }, status=400)
+
+        code = data.get("code") or data.get("coupon_code") or ""
+        coupon = get_coupon_by_code(code)
+        validate_coupon_for_user(coupon, request.user)
+
+        request.session[CART_COUPON_SESSION_KEY] = coupon.id
+        request.session.modified = True
+
+        return JsonResponse({
+            "success": True,
+            "message": (
+                f"کوپن «{coupon.copon}» با {coupon.discount}٪ تخفیف اعمال شد."
+            ),
+            "coupon": {
+                "code": coupon.copon,
+                "discount_percent": int(coupon.discount),
+            },
+        })
+
+    except ValueError as exc:
+        return JsonResponse({
+            "success": False,
+            "error": str(exc),
+        }, status=400)
+
+    except Exception:
+        logger.exception("Error in apply_coupon")
+        return JsonResponse({
+            "success": False,
+            "error": "اعمال کد تخفیف انجام نشد.",
+        }, status=500)
+
+
+@require_POST
+def remove_coupon(request):
+    """حذف کد تخفیف اعمال‌شده از سبد خرید."""
+    clear_applied_coupon(request)
+
+    return JsonResponse({
+        "success": True,
+        "message": "کد تخفیف از سبد خرید حذف شد.",
+    })
 
 
 # ============================================================
@@ -1259,6 +1381,7 @@ def update_cart_quantity(request):
 def clear_cart(request):
     try:
         ShopCart(request).delete_all_list()
+        clear_applied_coupon(request)
 
         request.session.pop(
             PENDING_CHECKOUT_ORDER_SESSION_KEY,
