@@ -61,7 +61,7 @@
                                 <option value="">عمومی (همه کاربران)</option>
                                 {% for u in users %}
                                 <option value="{{ u.id }}">
-                                    {{ u.mobileNumber }}{% if u.name or u.family %} - {{ u.name|default:'' }} {{ u.family|default:'' }}{% endif %}
+                                    {{ u }}
                                 </option>
                                 {% endfor %}
                             </select>

@@ -61,7 +61,7 @@
                                 <option value="" {% if not coupon.user_id %}selected{% endif %}>عمومی (همه کاربران)</option>
                                 {% for u in users %}
                                 <option value="{{ u.id }}" {% if coupon.user_id == u.id %}selected{% endif %}>
-                                    {{ u.mobileNumber }}{% if u.name or u.family %} - {{ u.name|default:'' }} {{ u.family|default:'' }}{% endif %}
+                                    {{ u }}
                                 </option>
                                 {% endfor %}
                             </select>

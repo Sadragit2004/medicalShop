@@ -49,6 +49,9 @@ class CustomUser(AbstractBaseUser, PermissionsMixin):
     objects = CustomUserManager()
 
     def __str__(self):
+        full_name = f"{self.name or ''} {self.family or ''}".strip()
+        if full_name:
+            return f"{self.mobileNumber} - {full_name}"
         return f"{self.mobileNumber}"
 
     @property
