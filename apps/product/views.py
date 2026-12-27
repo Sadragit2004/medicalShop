@@ -541,6 +541,13 @@ def product_detail(request, slug):
 
     pack_label = (product_type_name or "").strip() or "بسته"
 
+    product_unit_name = (
+        getattr(product_type_title, "unit_title", "")
+        if product_type_title
+        else ""
+    )
+    unit_title = (product_unit_name or "").strip() or "عدد"
+
     # ==================== انواع فروش ====================
     sale_types = list(
         ProductSaleType.objects.filter(
@@ -621,12 +628,12 @@ def product_detail(request, slug):
             mult = 1
             min_count = max(limited, 1)            # حداقل عدد
             max_count = product_stock
-            count_label = "عدد"
+            count_label = unit_title
         else:
             mult = 1
             min_count = 1
             max_count = product_stock
-            count_label = "عدد"
+            count_label = unit_title
 
         sale_options.append({
             "type": sale.typeSale,
@@ -727,7 +734,7 @@ def product_detail(request, slug):
     if default_sale_type and default_sale_type.typeSale == SaleType.CARTON:
         unit_label = pack_label
     else:
-        unit_label = "عدد"
+        unit_label = unit_title
 
     # اطلاعات ارسالی به تمپلیت
     context = {
@@ -815,6 +822,7 @@ def product_detail(request, slug):
 
         # برچسب‌ها
         "pack_label": pack_label,
+        "unit_title": unit_title,
         "unit_label": unit_label,
     }
 

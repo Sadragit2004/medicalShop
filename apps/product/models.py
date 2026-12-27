@@ -106,6 +106,13 @@ class TypeProductTitle(models.Model):
         blank=True,
         null=True,
     )
+    unit_title = models.CharField(
+        max_length=100,
+        verbose_name='کلمه به نام عدد',
+        blank=True,
+        null=True,
+        help_text='کلمه‌ای که به جای «عدد» در صفحه محصول نمایش داده می‌شود؛ مثلاً: عدد، قرص، شیشه، دانه. اگر خالی باشد «عدد» نمایش داده می‌شود.',
+    )
 
     def __str__(self):
         return f'{self.title}'
