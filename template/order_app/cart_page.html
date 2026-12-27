@@ -271,29 +271,6 @@
                     </div>
                 </div>
             </section>
-
-            <!-- کد تخفیف (خارج از باکس پرداخت) -->
-            <section class="ct-card ct-coupon-card" id="coupon-card" aria-labelledby="coupon-title">
-                <div class="ct-coupon-head">
-                    <div class="ct-coupon-title-wrap">
-                        <span class="ct-coupon-icon" aria-hidden="true">
-                            <svg viewBox="0 0 24 24"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8Z"/><circle cx="7.5" cy="7.5" r="1.2"/></svg>
-                        </span>
-                        <div>
-                            <h2 id="coupon-title">کد تخفیف</h2>
-                            <p class="ct-coupon-sub">کد کوپن خود را وارد کنید تا تخفیف روی کل فاکتور اعمال شود.</p>
-                        </div>
-                    </div>
-                </div>
-                <div class="ct-coupon-form">
-                    <div class="ct-coupon-input-wrap">
-                        <input type="text" id="coupon-code" name="coupon_code" value="{{ applied_coupon.copon|default:'' }}" maxlength="10" autocomplete="off" spellcheck="false" placeholder="مثلاً SPRING1403" aria-label="کد تخفیف">
-                        <button type="button" id="apply-coupon-btn" class="ct-coupon-apply">اعمال</button>
-                    </div>
-                    <button type="button" id="remove-coupon-btn" class="ct-coupon-remove" {% if not applied_coupon %}hidden{% endif %}>حذف کوپن</button>
-                </div>
-                <p id="coupon-message" class="ct-coupon-msg" role="status" aria-live="polite"></p>
-            </section>
         </div>
 
         <!-- خلاصه و پرداخت -->
@@ -317,6 +294,13 @@
                 <div class="ct-total">
                     <span>قابل پرداخت</span>
                     <strong><span id="payable-total">—</span> تومان</strong>
+                </div>
+
+                <div class="ct-coupon-box" id="coupon-card">
+                    <div class="ct-coupon-input-wrap">
+                        <input type="text" id="coupon-code" name="coupon_code" value="{{ applied_coupon.copon|default:'' }}" maxlength="10" autocomplete="off" spellcheck="false" placeholder="کد تخفیف : wxiden" aria-label="کد تخفیف">
+                        <button type="button" id="apply-coupon-btn" class="ct-coupon-apply">اعمال</button>
+                    </div>
                 </div>
 
                 {% if is_foreign_ip %}
@@ -3317,72 +3301,21 @@
 }
 
 /* کوپن تخفیف */
-.ct-coupon-card {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-}
-
-.ct-coupon-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-}
-
-.ct-coupon-title-wrap {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    min-width: 0;
-}
-
-.ct-coupon-icon {
-    flex: 0 0 38px;
-    width: 38px;
-    height: 38px;
-    display: grid;
-    place-items: center;
-    border-radius: 12px;
-    background: var(--tint);
-    color: var(--bd);
-}
-
-.ct-coupon-icon svg {
-    width: 20px;
-    height: 20px;
-}
-
-.ct-coupon-title-wrap h2 {
-    font-size: .98rem;
-    font-weight: 800;
-    line-height: 1.7;
-}
-
-.ct-coupon-sub {
-    margin-top: 2px !important;
-    color: var(--mute);
-    font-size: .78rem;
-    line-height: 1.8;
-}
-
-.ct-coupon-form {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 8px;
+.ct-coupon-box {
+    width: 100%;
+    margin-top: 10px;
 }
 
 .ct-coupon-input-wrap {
-    flex: 1 1 220px;
+    width: 100%;
     display: flex;
     align-items: center;
     gap: 6px;
     min-width: 0;
-    padding: 5px;
+    padding: 4px;
     background: #fff;
-    border: 1px solid #cfe2e6;
-    border-radius: 14px;
+    border: 1px solid #d7e6e9;
+    border-radius: 15px;
     transition: border-color .18s ease, box-shadow .18s ease;
 }
 
@@ -3395,39 +3328,36 @@
     flex: 1 1 auto;
     min-width: 0;
     height: 38px;
-    padding: 0 9px;
+    padding: 0 10px;
     border: 0;
     outline: 0;
     background: transparent;
     color: var(--ink);
     font-family: inherit;
-    font-size: .9rem;
-    font-weight: 700;
-    letter-spacing: .06em;
-    direction: ltr;
-    text-align: left;
+    font-size: .84rem;
+    font-weight: 600;
+    direction: rtl;
+    text-align: right;
 }
 
 .ct-coupon-input-wrap input::placeholder {
     color: #96abb1;
     font-weight: 500;
-    letter-spacing: 0;
-    direction: rtl;
-    text-align: right;
+    opacity: 1;
 }
 
 .ct-coupon-apply {
     flex: 0 0 auto;
-    min-width: 84px;
+    min-width: 68px;
     height: 38px;
-    padding: 0 20px;
-    border-radius: 10px;
+    padding: 0 16px;
+    border-radius: 11px;
     background: linear-gradient(135deg, #22a6bd, #0a7b90);
     color: #fff;
     font-family: inherit;
-    font-size: .86rem;
+    font-size: .82rem;
     font-weight: 800;
-    box-shadow: 0 4px 10px rgba(10, 123, 144, .22);
+    box-shadow: 0 3px 8px rgba(10, 123, 144, .2);
     transition: filter .18s ease, transform .18s ease, opacity .18s ease;
 }
 
@@ -3443,34 +3373,6 @@
     opacity: .65;
     cursor: default;
     transform: none;
-}
-
-.ct-coupon-remove {
-    flex: 0 0 auto;
-    padding: 6px 4px;
-    color: var(--bad);
-    font-family: inherit;
-    font-size: .8rem;
-    font-weight: 700;
-}
-
-.ct-coupon-remove:hover {
-    text-decoration: underline;
-}
-
-.ct-coupon-msg {
-    min-height: 18px;
-    color: var(--mute);
-    font-size: .8rem;
-    line-height: 1.8;
-}
-
-.ct-coupon-msg.is-ok {
-    color: #23714a;
-}
-
-.ct-coupon-msg.is-err {
-    color: var(--bad);
 }
 
 .ct-row--discount,
@@ -3496,14 +3398,9 @@
     color: #7e959d;
 }
 
-.dark .ct-coupon-msg.is-ok,
 .dark .ct-row--discount,
 .dark .ct-row--discount strong {
     color: #7ee0b0;
-}
-
-.dark .ct-coupon-msg.is-err {
-    color: #ff91a5;
 }
 </style>
 {% endblock %}
