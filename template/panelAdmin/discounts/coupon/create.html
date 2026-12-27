@@ -17,6 +17,10 @@
 </div>
 {% endblock %}
 
+{% block extra_css %}
+{% include 'panelAdmin/discounts/coupon/_coupon_user_select_css.html' %}
+{% endblock %}
+
 {% block content %}
 <div class="row">
     <div class="col-md-8 mx-auto">
@@ -53,10 +57,7 @@
                         <label class="form-label fw-medium mb-2" for="couponUser">
                             <i class="fas fa-user text-primary me-2"></i>مشتری (اختصاصی)
                         </label>
-                        <div class="input-group">
-                            <span class="input-group-text bg-light">
-                                <i class="fas fa-user-tag"></i>
-                            </span>
+                        <div class="coupon-user-select">
                             <select name="user" id="couponUser" class="form-select">
                                 <option value="">عمومی (همه کاربران)</option>
                                 {% for u in users %}
@@ -243,6 +244,7 @@
 {% endblock %}
 
 {% block extra_js %}
+{% include 'panelAdmin/discounts/coupon/_coupon_user_select_js.html' %}
 <script>
     $(document).ready(function() {
         // تنظیم تاریخ‌های پیش‌فرض

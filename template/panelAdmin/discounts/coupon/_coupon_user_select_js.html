@@ -1,0 +1,250 @@
+<script>
+    (function () {
+        'use strict';
+
+        function normalize(value) {
+            return (value || '').toString()
+                .replace(/[يى]/g, 'ی')
+                .replace(/ك/g, 'ک')
+                .replace(/[\u200c\u200e\u200f]/g, '')
+                .replace(/[۰-۹]/g, function (digit) {
+                    return String('۰۱۲۳۴۵۶۷۸۹'.indexOf(digit));
+                })
+                .replace(/[٠-٩]/g, function (digit) {
+                    return String('٠١٢٣٤٥٦٧٨٩'.indexOf(digit));
+                })
+                .replace(/\s+/g, ' ')
+                .toLowerCase();
+        }
+
+        function initCouponUserSelect() {
+            var select = document.getElementById('couponUser');
+            if (!select || select.dataset.enhanced === '1') return;
+
+            var host = select.closest('.coupon-user-select');
+            if (!host) return;
+
+            select.dataset.enhanced = '1';
+            select.classList.add('coupon-user-native');
+
+            var options = Array.prototype.map.call(select.options, function (option) {
+                return {
+                    value: option.value,
+                    text: option.textContent.trim()
+                };
+            });
+
+            var picker = document.createElement('div');
+            picker.className = 'coupon-picker';
+
+            var toggle = document.createElement('button');
+            toggle.type = 'button';
+            toggle.className = 'coupon-picker-toggle';
+            toggle.setAttribute('aria-haspopup', 'listbox');
+            toggle.setAttribute('aria-expanded', 'false');
+
+            var valueEl = document.createElement('span');
+            valueEl.className = 'coupon-picker-value';
+
+            var chevron = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+            chevron.setAttribute('class', 'coupon-picker-chevron');
+            chevron.setAttribute('viewBox', '0 0 16 16');
+            chevron.setAttribute('aria-hidden', 'true');
+            chevron.innerHTML = '<path d="M3.2 5.6 8 10.4l4.8-4.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>';
+
+            toggle.appendChild(valueEl);
+            toggle.appendChild(chevron);
+
+            var dropdown = document.createElement('div');
+            dropdown.className = 'coupon-picker-dropdown';
+            dropdown.hidden = true;
+
+            var searchWrap = document.createElement('div');
+            searchWrap.className = 'coupon-picker-search-wrap';
+
+            var searchIcon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+            searchIcon.setAttribute('class', 'coupon-picker-search-icon');
+            searchIcon.setAttribute('viewBox', '0 0 16 16');
+            searchIcon.setAttribute('aria-hidden', 'true');
+            searchIcon.innerHTML = '<circle cx="7" cy="7" r="4.6" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="m10.5 10.5 3.3 3.3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>';
+
+            var search = document.createElement('input');
+            search.type = 'text';
+            search.className = 'coupon-picker-search';
+            search.placeholder = 'جستجو با نام یا شماره موبایل...';
+            search.autocomplete = 'off';
+            search.spellcheck = false;
+            search.setAttribute('aria-label', 'جستجوی مشتری');
+
+            searchWrap.appendChild(searchIcon);
+            searchWrap.appendChild(search);
+
+            var list = document.createElement('ul');
+            list.className = 'coupon-picker-list';
+            list.setAttribute('role', 'listbox');
+
+            var empty = document.createElement('div');
+            empty.className = 'coupon-picker-empty';
+            empty.textContent = 'مشتری‌ای با این مشخصات پیدا نشد';
+            empty.hidden = true;
+
+            dropdown.appendChild(searchWrap);
+            dropdown.appendChild(list);
+            dropdown.appendChild(empty);
+
+            picker.appendChild(toggle);
+            picker.appendChild(dropdown);
+            host.appendChild(picker);
+
+            var visibleOptions = [];
+            var activeIndex = -1;
+
+            function findOption(value) {
+                for (var i = 0; i < options.length; i++) {
+                    if (options[i].value === value) return options[i];
+                }
+                return null;
+            }
+
+            function updateLabel() {
+                var selected = findOption(select.value);
+                valueEl.textContent = selected ? selected.text : 'انتخاب مشتری';
+            }
+
+            function highlightActive() {
+                var items = list.querySelectorAll('.coupon-picker-option');
+                for (var i = 0; i < items.length; i++) {
+                    if (i === activeIndex) {
+                        items[i].classList.add('is-active');
+                        if (typeof items[i].scrollIntoView === 'function') {
+                            items[i].scrollIntoView({ block: 'nearest' });
+                        }
+                    } else {
+                        items[i].classList.remove('is-active');
+                    }
+                }
+            }
+
+            function choose(option) {
+                select.value = option.value;
+                select.dispatchEvent(new Event('change', { bubbles: true }));
+                updateLabel();
+                close();
+                toggle.focus();
+            }
+
+            function render(term) {
+                var query = normalize(term).trim();
+                var matches = options.filter(function (option) {
+                    return !query || normalize(option.text).indexOf(query) !== -1;
+                });
+
+                list.innerHTML = '';
+                matches.forEach(function (option) {
+                    var item = document.createElement('li');
+                    item.className = 'coupon-picker-option';
+                    if (option.value === select.value) {
+                        item.classList.add('is-selected');
+                    }
+                    item.setAttribute('role', 'option');
+                    item.setAttribute('aria-selected', option.value === select.value ? 'true' : 'false');
+                    item.textContent = option.text;
+                    item.addEventListener('click', function () {
+                        choose(option);
+                    });
+                    item.addEventListener('mousemove', function () {
+                        var index = visibleOptions.indexOf(option);
+                        if (index !== -1 && index !== activeIndex) {
+                            activeIndex = index;
+                            highlightActive();
+                        }
+                    });
+                    list.appendChild(item);
+                });
+
+                visibleOptions = matches;
+                activeIndex = matches.length ? 0 : -1;
+                empty.hidden = matches.length !== 0;
+                list.hidden = matches.length === 0;
+                highlightActive();
+            }
+
+            function open() {
+                picker.classList.add('is-open');
+                toggle.setAttribute('aria-expanded', 'true');
+                dropdown.hidden = false;
+                search.value = '';
+                render('');
+                search.focus();
+            }
+
+            function close() {
+                picker.classList.remove('is-open');
+                toggle.setAttribute('aria-expanded', 'false');
+                dropdown.hidden = true;
+            }
+
+            toggle.addEventListener('click', function () {
+                if (dropdown.hidden) {
+                    open();
+                } else {
+                    close();
+                }
+            });
+
+            toggle.addEventListener('keydown', function (event) {
+                if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+                    event.preventDefault();
+                    open();
+                } else if (event.key === 'Escape') {
+                    close();
+                }
+            });
+
+            search.addEventListener('input', function () {
+                render(search.value);
+            });
+
+            search.addEventListener('keydown', function (event) {
+                if (event.key === 'ArrowDown') {
+                    event.preventDefault();
+                    if (visibleOptions.length) {
+                        activeIndex = (activeIndex + 1) % visibleOptions.length;
+                        highlightActive();
+                    }
+                } else if (event.key === 'ArrowUp') {
+                    event.preventDefault();
+                    if (visibleOptions.length) {
+                        activeIndex = (activeIndex - 1 + visibleOptions.length) % visibleOptions.length;
+                        highlightActive();
+                    }
+                } else if (event.key === 'Enter') {
+                    event.preventDefault();
+                    if (activeIndex >= 0 && visibleOptions[activeIndex]) {
+                        choose(visibleOptions[activeIndex]);
+                    }
+                } else if (event.key === 'Escape') {
+                    event.preventDefault();
+                    close();
+                    toggle.focus();
+                } else if (event.key === 'Tab') {
+                    close();
+                }
+            });
+
+            document.addEventListener('click', function (event) {
+                if (!dropdown.hidden && !picker.contains(event.target)) {
+                    close();
+                }
+            });
+
+            updateLabel();
+        }
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', initCouponUserSelect);
+        } else {
+            initCouponUserSelect();
+        }
+    })();
+</script>
