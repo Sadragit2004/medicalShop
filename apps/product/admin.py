@@ -230,7 +230,7 @@ class ProductAdmin(admin.ModelAdmin):
             'classes': ('collapse',)
         }),
         ('توضیحات', {
-            'fields': ('shortDescription', 'description','typetitle')
+            'fields': ('shortDescription', 'description', 'typetitle', 'unit_title')
         }),
     )
 

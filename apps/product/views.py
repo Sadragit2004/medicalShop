@@ -541,12 +541,8 @@ def product_detail(request, slug):
 
     pack_label = (product_type_name or "").strip() or "بسته"
 
-    product_unit_name = (
-        getattr(product_type_title, "unit_title", "")
-        if product_type_title
-        else ""
-    )
-    unit_title = (product_unit_name or "").strip() or "عدد"
+    product_unit_name = getattr(product, "unit_title", "") or ""
+    unit_title = product_unit_name.strip() or "عدد"
 
     # ==================== انواع فروش ====================
     sale_types = list(
