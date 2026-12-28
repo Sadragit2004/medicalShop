@@ -739,13 +739,8 @@
             row.classList.toggle('is-off', o.available === false);
         });
 
-        if (prov()) return false;
-
-        const first = form.querySelector('input[name="logistics_id"]:not(:disabled)');
-
-        if (first) first.checked = true;
-
-        return !!first;
+        // هیچ روش ارسالی به‌صورت خودکار انتخاب نمی‌شود.
+        return false;
     }
 
     async function preview() {
@@ -780,7 +775,9 @@
             if (!s) {
                 shipTotal.textContent = 'انتخاب نشده';
                 setPay('—');
-                shipMsg.textContent = 'روش ارسال را انتخاب کنید.';
+                shipMsg.textContent = hasAddress()
+                    ? 'روش ارسال را انتخاب کنید.'
+                    : (isAuth ? 'ابتدا آدرس تحویل را انتخاب کنید.' : 'ابتدا آدرس تحویل را وارد کنید.');
                 return;
             }
 
@@ -1340,19 +1337,9 @@
     });
 
     /* ---------- مقداردهی اولیه ---------- */
-    if (isAuth && !addr()) {
-        const firstAddr = form.querySelector('input[name="selected_address"]');
-        if (firstAddr) firstAddr.checked = true;
-    }
-
     if (isAuth) {
         updateSelectedAddressSummary();
         setAddressAccordion(false);
-    }
-
-    if (!prov()) {
-        const firstProv = form.querySelector('input[name="logistics_id"]:not(:disabled)');
-        if (firstProv) firstProv.checked = true;
     }
 
     document.querySelectorAll('[data-quantity-control]').forEach(c => {

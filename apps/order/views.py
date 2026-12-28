@@ -729,14 +729,11 @@ def cart_page(request):
             checkout_data.get("selected_address") or ""
         )
 
+        # هیچ آدرسی به‌صورت پیش‌فرض انتخاب نمی‌شود؛ انتخاب با خود کاربر است.
         selected_address_id = (
             requested_address_id
             if requested_address_id in saved_address_ids
-            else (
-                str(addresses[0].id)
-                if addresses
-                else ""
-            )
+            else ""
         )
 
         address_mode = (
@@ -773,14 +770,11 @@ def cart_page(request):
             checkout_data.get("logistics_id") or ""
         )
 
+        # هیچ روش ارسالی به‌صورت پیش‌فرض انتخاب نمی‌شود؛ انتخاب با خود کاربر است.
         selected_logistics_id = (
             requested_logistics_id
             if requested_logistics_id in valid_logistics_ids
-            else (
-                valid_logistics_ids[0]
-                if valid_logistics_ids
-                else ""
-            )
+            else ""
         )
 
         checkout_data["address_mode"] = address_mode
