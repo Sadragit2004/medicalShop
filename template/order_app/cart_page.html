@@ -311,7 +311,8 @@
                 {% endif %}
 
                 <div class="ct-cta">
-                    <button type="submit" id="pay-button" class="ct-pay">
+                    <p class="ct-pay-hint" id="pay-hint" role="status" aria-live="polite" hidden></p>
+                    <button type="submit" id="pay-button" class="ct-pay" disabled>
                         <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
                         <span id="pay-button-label">پرداخت اینترنتی</span>
                     </button>
@@ -407,14 +408,14 @@
     const gSt = $('g-state'), gCi = $('g-city'), gDet = $('g-detail'), gPost = $('g-postal');
     const modal = $('address-modal'), mSt = $('m-state'), mCi = $('m-city'), mDet = $('m-detail'), mPost = $('m-postal'), mSave = $('address-modal-save');
     const shipTotal = $('shipping-total'), payable = $('payable-total'), shipMsg = $('shipping-message'), cod = $('cod-note');
-    const pay = $('pay-button'), payLabel = $('pay-button-label');
+    const pay = $('pay-button'), payLabel = $('pay-button-label'), payHint = $('pay-hint');
     const couponInput = $('coupon-code'), applyCouponBtn = $('apply-coupon-btn'), removeCouponBtn = $('remove-coupon-btn');
     const couponMessage = $('coupon-message'), discountRow = $('coupon-discount-row'), discountTotal = $('coupon-discount-total');
     let couponBusy = false, appliedCouponCode = "{{ applied_coupon.copon|default:''|escapejs }}";
     const fFirst = $('field-first-name'), fLast = $('field-last-name'), fPhone = $('field-phone');
     const bAddr = $('block-address'), bShip = $('block-shipping');
 
-    let reqNo = 0, pending = false, busy = false, lastFocus = null;
+    let reqNo = 0, pending = false, busy = false, submitting = false, lastFocus = null, previewError = '';
 
     mode.value = isAuth ? 'saved' : 'new';
 
@@ -481,12 +482,53 @@
         .replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d));
 
     const prov = () => form.querySelector('input[name="logistics_id"]:checked:not(:disabled)');
+    const availableProvs = () => [...form.querySelectorAll('input[name="logistics_id"]:not(:disabled)')];
     const addr = () => form.querySelector('input[name="selected_address"]:checked');
     const hasAddress = () => isAuth ? !!addr() : !!(gSt.value && gCi.value && gDet.value.trim());
 
     const setPay = v => {
         payable.textContent = v;
     };
+
+    function payBlockReason() {
+        if (!hasAddress()) {
+            return isAuth
+                ? 'برای فعال شدن پرداخت، آدرس تحویل را انتخاب کنید.'
+                : 'برای فعال شدن پرداخت، آدرس تحویل را وارد کنید.';
+        }
+
+        if (pending) return 'در حال محاسبه هزینه ارسال؛ چند لحظه صبر کنید...';
+
+        if (previewError) return previewError;
+
+        if (!prov()) {
+            return availableProvs().length
+                ? 'برای فعال شدن پرداخت، روش ارسال را انتخاب کنید.'
+                : 'برای این آدرس روش ارسال فعالی در دسترس نیست.';
+        }
+
+        if (payable.textContent.trim() === '—') {
+            return 'مبلغ نهایی هنوز محاسبه نشده است. لطفاً انتخاب‌های خود را بررسی کنید.';
+        }
+
+        return '';
+    }
+
+    function refreshPayState() {
+        if (!pay) return;
+
+        const reason = payBlockReason();
+
+        pay.disabled = submitting || !!reason;
+        pay.classList.toggle('is-locked', !!reason);
+        pay.setAttribute('aria-disabled', String(pay.disabled));
+
+        if (payHint) {
+            payHint.textContent = submitting ? '' : reason;
+            payHint.hidden = submitting || !reason;
+            payHint.dataset.t = reason ? 'warn' : '';
+        }
+    }
 
     const toast = (msg, type = 'ok') => {
         document.querySelectorAll('.ct-toast').forEach(e => e.remove());
@@ -574,7 +616,9 @@
             : (digits.length < 10 || digits.length > 13) ? 'شماره تماس معتبر نیست.' : '');
 
         mark(bAddr, hasAddress() ? '' : (isAuth ? 'یک آدرس تحویل انتخاب یا اضافه کنید.' : 'آدرس تحویل را وارد کنید.'));
-        mark(bShip, prov() ? '' : 'روش ارسال را انتخاب کنید.');
+        mark(bShip, prov() ? '' : (availableProvs().length
+            ? 'روش ارسال را انتخاب کنید.'
+            : 'در حال حاضر روش ارسال فعالی برای این آدرس در دسترس نیست.'));
 
         if (first) {
             const parentAccordion = first.closest('[data-checkout-accordion]');
@@ -732,8 +776,10 @@
             row.dataset.mode = o.mode || '';
 
             if (radio) {
-                radio.disabled = o.available === false;
-                if (radio.disabled && radio.checked) radio.checked = false;
+                const available = o.available !== false;
+
+                radio.disabled = !available;
+                if (!available && radio.checked) radio.checked = false;
             }
 
             row.classList.toggle('is-off', o.available === false);
@@ -741,18 +787,25 @@
 
         if (prov()) return false;
 
-        const first = form.querySelector('input[name="logistics_id"]:not(:disabled)');
+        // فقط وقتی دقیقاً یک روش ارسال در دسترس است، خودکار انتخاب می‌شود.
+        // با چند گزینه، انتخاب روش ارسال با خود کاربر است.
+        const available = availableProvs();
 
-        if (first) first.checked = true;
+        if (available.length !== 1) return false;
 
-        return !!first;
+        available[0].checked = true;
+        setErr(bShip, '');
+
+        return true;
     }
 
     async function preview() {
         const n = ++reqNo;
 
         pending = true;
+        previewError = '';
         shipMsg.textContent = 'در حال محاسبه هزینه ارسال...';
+        refreshPayState();
 
         try {
             const d = await post(previewUrl, {
@@ -780,7 +833,11 @@
             if (!s) {
                 shipTotal.textContent = 'انتخاب نشده';
                 setPay('—');
-                shipMsg.textContent = 'روش ارسال را انتخاب کنید.';
+                shipMsg.textContent = !hasAddress()
+                    ? (isAuth ? 'برای مشاهده روش‌های ارسال، ابتدا آدرس تحویل را انتخاب کنید.' : 'برای مشاهده روش‌های ارسال، آدرس تحویل را وارد کنید.')
+                    : (availableProvs().length
+                        ? 'روش ارسال را انتخاب کنید.'
+                        : 'برای این آدرس روش ارسال فعالی در دسترس نیست.');
                 return;
             }
 
@@ -799,12 +856,16 @@
         } catch (e) {
             if (n !== reqNo) return;
 
+            previewError = e.message || 'محاسبه هزینه ارسال انجام نشد.';
             shipTotal.textContent = 'خطا';
             setPay('—');
-            shipMsg.textContent = e.message;
+            shipMsg.textContent = previewError;
 
         } finally {
-            if (n === reqNo) pending = false;
+            if (n === reqNo) {
+                pending = false;
+                refreshPayState();
+            }
         }
     }
 
@@ -1328,36 +1389,32 @@
 
         $('recipient-phone').value = normDigits($('recipient-phone').value).trim();
 
-        pay.disabled = true;
+        submitting = true;
+        refreshPayState();
         pay.classList.add('is-loading');
         payLabel.textContent = 'در حال ثبت سفارش...';
     });
 
     window.addEventListener('pageshow', () => {
-        pay.disabled = false;
+        submitting = false;
         pay.classList.remove('is-loading');
         payLabel.textContent = 'پرداخت اینترنتی';
+        refreshPayState();
     });
 
     /* ---------- مقداردهی اولیه ---------- */
-    if (isAuth && !addr()) {
-        const firstAddr = form.querySelector('input[name="selected_address"]');
-        if (firstAddr) firstAddr.checked = true;
-    }
-
+    // انتخاب خودکار آدرس/روش ارسال فقط در بک‌اند و وقتی دقیقاً یک گزینه وجود دارد
+    // انجام می‌شود؛ اینجا هیچ گزینه‌ای به‌صورت پیش‌فرض تیک نمی‌خورد.
     if (isAuth) {
         updateSelectedAddressSummary();
         setAddressAccordion(false);
     }
 
-    if (!prov()) {
-        const firstProv = form.querySelector('input[name="logistics_id"]:not(:disabled)');
-        if (firstProv) firstProv.checked = true;
-    }
-
     document.querySelectorAll('[data-quantity-control]').forEach(c => {
         btns(c, +c.querySelector('.quantity-input')?.value || 1);
     });
+
+    refreshPayState();
 
     (async () => {
         if (!isAuth && gSt?.value && gCi?.value) {
@@ -2555,6 +2612,56 @@
     stroke: #fbbf24;
 }
 
+/* راهنمای فعال شدن دکمه پرداخت */
+.ct-pay-hint {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin: 0 0 9px;
+    padding: 9px 11px;
+    border-radius: 13px;
+    border: 1px solid rgba(217, 119, 6, .28);
+    border-inline-start: 3px solid #d97706;
+    background: rgba(217, 119, 6, .09);
+    color: #92400e;
+    font-size: .78rem;
+    font-weight: 700;
+    line-height: 1.85;
+    animation: ct-err-in .2s ease-out;
+}
+
+.ct-pay-hint[hidden] {
+    display: none;
+}
+
+.ct-pay-hint::before {
+    content: "!";
+    flex: 0 0 17px;
+    width: 17px;
+    height: 17px;
+    margin-top: 3px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: #d97706;
+    color: #fff;
+    font-size: .66rem;
+    font-weight: 800;
+    line-height: 1;
+}
+
+.dark .ct-pay-hint {
+    background: rgba(251, 191, 36, .12);
+    border-color: rgba(251, 191, 36, .30);
+    border-inline-start-color: #fbbf24;
+    color: #fbbf24;
+}
+
+.dark .ct-pay-hint::before {
+    background: #fbbf24;
+    color: #202a30;
+}
+
 /* دکمه پرداخت داخل باکس خلاصه */
 .ct-sum .ct-cta {
     margin-top: 10px;
@@ -2586,6 +2693,20 @@
 
 .ct-pay:active {
     transform: scale(.98);
+}
+
+.ct-pay:disabled,
+.ct-pay:disabled:hover,
+.ct-pay:disabled:active {
+    cursor: not-allowed;
+    filter: grayscale(.45);
+    opacity: .55;
+    box-shadow: none;
+    transform: none;
+}
+
+.ct-pay.is-loading:disabled {
+    cursor: wait;
 }
 
 .ct-pay svg {

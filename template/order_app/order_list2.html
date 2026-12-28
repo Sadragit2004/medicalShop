@@ -234,6 +234,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .info-box { min-width: 0; padding: 9px 11px; border: 1px solid var(--border); border-radius: 12px; background: var(--card-soft); }
 .info-box span { display: block; margin-bottom: 3px; color: var(--muted); font-size: 10px; }
 .info-box strong { display: block; color: var(--text); font-size: 13px; font-weight: 800; overflow-wrap: anywhere; }
+.info-box.shipping-box { grid-column: 1 / -1; border-color: rgba(35, 159, 180, .32); background: var(--primary-soft, var(--card-soft)); }
+.info-box.shipping-box span i { margin-left: 4px; color: var(--primary); }
 .products-preview { display: -webkit-box; overflow: hidden; padding: 7px 10px; border-radius: 11px; background: var(--card-soft); color: var(--muted); font-size: 11px; line-height: 1.7; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
 .products-preview i { margin-left: 5px; color: var(--primary); }
 .order-footer { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
@@ -1318,6 +1320,8 @@ textarea.manual-control { min-height: 76px; resize: vertical; line-height: 1.8; 
             const safeAmount = escapeHtml(order.amount_display);
             const safeDate = escapeHtml(order.jalali_date);
             const safeStatusLabel = escapeHtml(statusLabel);
+            const safeShipping = escapeHtml(order.shipping_method || 'ثبت نشده');
+            const shippingBox = `<div class="info-box shipping-box"><span><i class="fa-solid fa-truck-fast" aria-hidden="true"></i>روش ارسال (لجستیک مشتری)</span><strong>${safeShipping}</strong></div>`;
             const productPreview = order.products_preview
                 ? `<div class="products-preview"><i class="fa-solid fa-box" aria-hidden="true"></i>${escapeHtml(order.products_preview)}</div>`
                 : '';
@@ -1344,6 +1348,7 @@ textarea.manual-control { min-height: 76px; resize: vertical; line-height: 1.8; 
                     <div class="customer-detail-item"><small>تخفیف سفارش</small><strong>${formatNumber(order.discount || 0)}٪</strong></div>
                     <div class="customer-detail-item"><small>آخرین بروزرسانی سفارش</small><strong>${escapeHtml(order.updated_date || '-')}</strong></div>
                     <div class="customer-detail-item"><small>کد کامل سفارش</small><strong>${escapeHtml(order.order_code || order.id || '-')}</strong></div>
+                    <div class="customer-detail-item"><small>روش ارسال / لجستیک مشتری</small><strong>${safeShipping}</strong></div>
                     <div class="customer-detail-item customer-addresses"><small>آدرس ارسال همین سفارش</small><strong>${escapeHtml(order.address || 'ثبت نشده')}</strong><strong>کد پستی: ${escapeHtml(order.postal_code || '-')}</strong></div>
                     <div class="customer-detail-item customer-addresses"><small>سایر آدرس‌های ذخیره‌شده مشتری</small><div class="customer-addresses-list">${savedAddressesHtml}</div></div>
                     <div class="customer-detail-item customer-addresses"><small>توضیحات سفارش</small><strong>${escapeHtml(order.description || '-')}</strong></div>
@@ -1365,6 +1370,7 @@ textarea.manual-control { min-height: 76px; resize: vertical; line-height: 1.8; 
                     <div class="order-info">
                         <div class="info-box"><span>مبلغ سفارش</span><strong>${safeAmount} تومان</strong></div>
                         <div class="info-box"><span>تاریخ ثبت</span><strong>${safeDate}</strong></div>
+                        ${shippingBox}
                     </div>
                     ${productPreview}
                 </div>

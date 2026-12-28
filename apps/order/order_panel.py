@@ -140,6 +140,31 @@ def _customer_addresses(user, exclude_id=None):
     return result
 
 
+def _order_shipping_method(order):
+    """نمایش روش ارسال/لجستیک انتخاب‌شده مشتری برای لیست سفارشات."""
+    logistics = order.logistics
+
+    if not logistics:
+        return "ثبت نشده"
+
+    name = (logistics.name or "").strip() or "شرکت حمل‌ونقل"
+
+    if order.logistics_type == "free":
+        return f"{name} — ارسال رایگان"
+
+    if order.logistics_type == "cod":
+        return f"{name} — پس‌کرایه (پرداخت هزینه ارسال هنگام تحویل)"
+
+    if order.logistics_type == "calculated":
+        if order.shipping_cost:
+            return f"{name} — هزینه ارسال {int(order.shipping_cost):,} تومان"
+        return f"{name} — هزینه ارسال محاسبه‌شده"
+
+    type_label = dict(Order.LOGISTICS_TYPE_CHOICES).get(order.logistics_type, "")
+
+    return f"{name} — {type_label}" if type_label else name
+
+
 def _serialize_order(order):
     customer = order.customer
 
@@ -208,6 +233,16 @@ def _serialize_order(order):
         "description": order.description or "-",
         "discount": order.discount,
         "is_finally": order.isFinally,
+        "logistics_name": (
+            (order.logistics.name or "").strip()
+            if order.logistics_id and order.logistics
+            else ""
+        ),
+        "logistics_type": order.logistics_type,
+        "logistics_type_display": dict(Order.LOGISTICS_TYPE_CHOICES).get(
+            order.logistics_type, ""
+        ),
+        "shipping_method": _order_shipping_method(order),
     }
 
 
@@ -637,6 +672,7 @@ class OrderListView(LoginRequiredMixin, AdminRequiredMixin, View):
                 "customer",
                 "address__state",
                 "address__city",
+                "logistics",
             )
             .prefetch_related(
                 "details__product",
@@ -672,6 +708,7 @@ class OrderListView(LoginRequiredMixin, AdminRequiredMixin, View):
                     | Q(details__product__title__icontains=search_query)
                     | Q(details__product__brand__title__icontains=search_query)
                     | Q(address__addressDetail__icontains=search_query)
+                    | Q(logistics__name__icontains=search_query)
                 )
                 .distinct()
             )

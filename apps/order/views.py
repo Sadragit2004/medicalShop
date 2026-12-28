@@ -729,12 +729,14 @@ def cart_page(request):
             checkout_data.get("selected_address") or ""
         )
 
+        # فقط وقتی یک آدرس ذخیره‌شده وجود دارد به‌صورت خودکار انتخاب می‌شود؛
+        # با چند آدرس، انتخاب با خود کاربر است.
         selected_address_id = (
             requested_address_id
             if requested_address_id in saved_address_ids
             else (
                 str(addresses[0].id)
-                if addresses
+                if len(addresses) == 1
                 else ""
             )
         )
@@ -773,12 +775,14 @@ def cart_page(request):
             checkout_data.get("logistics_id") or ""
         )
 
+        # فقط وقتی یک روش ارسال معتبر وجود دارد به‌صورت خودکار انتخاب می‌شود؛
+        # با چند روش ارسال، انتخاب با خود کاربر است.
         selected_logistics_id = (
             requested_logistics_id
             if requested_logistics_id in valid_logistics_ids
             else (
                 valid_logistics_ids[0]
-                if valid_logistics_ids
+                if len(valid_logistics_ids) == 1
                 else ""
             )
         )
