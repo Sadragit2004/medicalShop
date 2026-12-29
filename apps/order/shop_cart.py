@@ -3,6 +3,8 @@ from apps.product.models import Product
 from apps.discount.models import DiscountBasket
 from django.utils import timezone
 
+from .logistics import calculate_total_weight_kg
+
 
 class ShopCart:
     DEFAULT_PACK_TITLE = 'بسته'
@@ -249,6 +251,42 @@ class ShopCart:
         for item in self.get_cart_items():
             total += item['total_price']
         return total
+
+    def get_total_weight_kg(self):
+        """وزن کل سبد خرید بر اساس وزن هر عدد محصول (گرم) و تعداد."""
+        product_ids = set()
+        for key, item in self.shop_cart.items():
+            product_id = item.get('product_id')
+            if product_id is None:
+                product_id = str(key).split(':')[0]
+            try:
+                product_ids.add(int(product_id))
+            except (TypeError, ValueError):
+                continue
+
+        weights = {}
+        if product_ids:
+            weights = dict(
+                Product.objects.filter(id__in=product_ids)
+                .values_list('id', 'weight_grams')
+            )
+
+        lines = []
+        for key, item in self.shop_cart.items():
+            product_id = item.get('product_id')
+            if product_id is None:
+                product_id = str(key).split(':')[0]
+            try:
+                product_id = int(product_id)
+            except (TypeError, ValueError):
+                continue
+
+            lines.append((
+                weights.get(product_id) or 0,
+                item.get('qty', 0),
+            ))
+
+        return calculate_total_weight_kg(lines)
 
     def __iter__(self):
         """برای backward compatibility"""

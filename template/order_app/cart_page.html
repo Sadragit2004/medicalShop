@@ -253,10 +253,11 @@
                                     <input type="radio" id="logistics-{{ provider.id }}" name="logistics_id" value="{{ provider.id }}" {% if selected_logistics_id == provider.id|stringformat:'s' %}checked{% endif %} {% if not provider.checkout_mode_valid %}disabled{% endif %}>
                                     <span class="ct-checkmark" aria-hidden="true"></span>
                                     <span class="ct-copy">
-                                        <strong>{{ provider.name }}</strong>
+                                        <strong>{{ provider.display_title }}</strong>
                                         <small>{% if provider.description %}{{ provider.description }}{% elif provider.checkout_mode == 'free' %}ارسال رایگان{% elif provider.checkout_mode == 'cod' %}هزینه ارسال هنگام تحویل پرداخت می‌شود{% elif provider.checkout_mode == 'calculated' %}هزینه بر اساس آدرس مقصد محاسبه می‌شود{% else %}{{ provider.checkout_mode_error }}{% endif %}</small>
                                     </span>
                                     <strong class="ct-ship-price" data-provider-price="{{ provider.id }}">{% if provider.checkout_mode == 'free' %}رایگان{% elif provider.checkout_mode == 'cod' %}پس‌کرایه{% elif provider.checkout_mode == 'calculated' %}با انتخاب آدرس{% else %}در دسترس نیست{% endif %}</strong>
+                                    <span class="ct-suggest-badge" data-suggest-badge hidden>پیشنهاد سیستم</span>
                                 </label>
                                 {% empty %}
                                 <p class="ct-bad">در حال حاضر روش ارسالی فعال نیست. لطفاً با پشتیبانی تماس بگیرید.</p>
@@ -415,6 +416,7 @@
     const bAddr = $('block-address'), bShip = $('block-shipping');
 
     let reqNo = 0, pending = false, busy = false, lastFocus = null;
+    let logisticsTouched = false;
 
     mode.value = isAuth ? 'saved' : 'new';
 
@@ -717,7 +719,7 @@
         }
     }
 
-    function updatePrices(options) {
+    function updatePrices(options, suggestedId) {
         const map = new Map(options.map(o => [String(o.logistics_id), o]));
 
         document.querySelectorAll('[data-provider-row]').forEach(row => {
@@ -726,10 +728,15 @@
 
             const price = row.querySelector('[data-provider-price]');
             const radio = row.querySelector('input[name="logistics_id"]');
+            const badge = row.querySelector('[data-suggest-badge]');
 
             if (price) price.textContent = o.display || '—';
 
             row.dataset.mode = o.mode || '';
+
+            if (badge) {
+                badge.hidden = String(row.dataset.providerRow) !== suggestedId;
+            }
 
             if (radio) {
                 radio.disabled = o.available === false;
@@ -738,9 +745,6 @@
 
             row.classList.toggle('is-off', o.available === false);
         });
-
-        // هیچ روش ارسالی به‌صورت خودکار انتخاب نمی‌شود.
-        return false;
     }
 
     async function preview() {
@@ -763,9 +767,26 @@
             $('products-total').textContent = money(d.products_total_before_discount_toman ?? d.products_total_toman);
             syncCouponUI(d);
 
-            if (updatePrices(d.options || [])) {
-                preview();
-                return;
+            const suggestedId = String(d.suggested_logistics_id || '');
+            updatePrices(d.options || [], suggestedId);
+
+            // پیشنهاد سیستم فقط وقتی اعمال می‌شود که کاربر خودش روشی انتخاب نکرده باشد
+            // یا روش انتخاب‌شده دیگر برای این آدرس/سفارش در دسترس نباشد.
+            const current = prov();
+            const shouldApplySuggestion = suggestedId && (
+                !current ||
+                (!logisticsTouched && String(current.value) !== suggestedId)
+            );
+
+            if (shouldApplySuggestion) {
+                const suggestedRadio = document.getElementById('logistics-' + suggestedId);
+
+                if (suggestedRadio && !suggestedRadio.disabled && !suggestedRadio.checked) {
+                    suggestedRadio.checked = true;
+                    logisticsTouched = false;
+                    preview();
+                    return;
+                }
             }
 
             const s = d.selected_option;
@@ -928,6 +949,7 @@
         updateSelectedAddressSummary();
         setAddressAccordion(false);
         setErr(bAddr, '');
+        logisticsTouched = false;
         preview();
     }
 
@@ -1068,6 +1090,7 @@
 
                 renderGuest(mSt.selectedOptions[0].text, mCi.selectedOptions[0].text);
 
+                logisticsTouched = false;
                 preview();
                 toast('آدرس انتخاب شد.');
             }
@@ -1288,6 +1311,7 @@
 
     form.addEventListener('change', e => {
         if (e.target.name === 'logistics_id') {
+            logisticsTouched = true;
             setErr(bShip, '');
             preview();
 
@@ -1295,6 +1319,7 @@
             updateSelectedAddressSummary();
             setAddressAccordion(false);
             setErr(bAddr, '');
+            logisticsTouched = false;
             preview();
         }
     });
@@ -2402,6 +2427,20 @@
     color: var(--bd);
     font-size: .82rem;
     white-space: nowrap;
+}
+
+.ct-suggest-badge {
+    position: absolute;
+    top: 5px;
+    left: 10px;
+    padding: 1px 6px;
+    border-radius: 6px;
+    background: var(--card);
+    color: var(--bd);
+    font-size: .62rem;
+    font-weight: 700;
+    line-height: 1.7;
+    pointer-events: none;
 }
 
 .ct-hint {

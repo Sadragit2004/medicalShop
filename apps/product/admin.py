@@ -212,18 +212,23 @@ class FeatureValueAdmin(admin.ModelAdmin):
 
 @admin.register(Product)
 class ProductAdmin(admin.ModelAdmin):
-    list_display = ('title', 'brand', 'main_image_preview', 'price_range', 'average_rating_display', 'isActive', 'createdAt','vidiolink')
+    list_display = ('title', 'brand', 'weight_grams', 'main_image_preview', 'price_range', 'average_rating_display', 'isActive', 'createdAt','vidiolink')
     list_filter = (IsActiveFilter, 'brand', 'category')
     search_fields = ('title', 'slug', 'description', 'shortDescription')
     prepopulated_fields = {'slug': ('title',)}
     filter_horizontal = ('category',)
     list_per_page = 20
+    list_editable = ('weight_grams',)
     inlines = [ProductFeatureInline, ProductGalleryInline, ProductSaleTypeInline]
     actions = ['make_active', 'make_inactive']
 
     fieldsets = (
         ('اطلاعات اصلی', {
             'fields': ('title', 'slug', 'brand', 'category', 'isActive','stock','vidiolink')
+        }),
+        ('وزن محصول (برای انتخاب خودکار روش ارسال)', {
+            'fields': ('weight_grams',),
+            'description': 'وزن یک عدد از محصول را به گرم وارد کنید؛ مثلاً هر سرنگ ۱۰ گرم. این وزن در سبد خرید برای انتخاب خودکار شرکت حمل‌ونقل استفاده می‌شود. امکان ویرایش سریع وزن از صفحه لیست محصولات هم وجود دارد.',
         }),
         ('تصاویر', {
             'fields': ('mainImage', 'main_image_preview'),

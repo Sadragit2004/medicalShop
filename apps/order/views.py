@@ -18,6 +18,14 @@ from django.views.decorators.csrf import csrf_exempt
 from apps.product.models import Product
 from .models import City, Logistics, Order, OrderDetail, State, UserAddress
 from .cart_activity import log_cart_activity
+from .logistics import (
+    MATCH,
+    NEEDS_ADDRESS,
+    choose_default_logistics,
+    is_logistics_allowed,
+    location_status,
+    weight_status,
+)
 from .coupons import (
     CART_COUPON_SESSION_KEY,
     clear_applied_coupon,
@@ -403,6 +411,7 @@ def _create_or_update_order_from_cart(request, payload):
     )
 
     coupon = get_coupon_for_order(request)
+    order_weight_kg = cart.get_total_weight_kg()
 
     with transaction.atomic():
 
@@ -410,6 +419,16 @@ def _create_or_update_order_from_cart(request, payload):
             user,
             payload,
         )
+
+        if not is_logistics_allowed(
+            provider,
+            address.state_id,
+            address.city_id,
+            order_weight_kg,
+        ):
+            raise ValueError(
+                "روش ارسال انتخاب‌شده برای این آدرس یا سفارش مناسب نیست."
+            )
 
         order = Order(customer=user)
 
@@ -874,11 +893,17 @@ def _get_cart_preview_destination(data, user):
             "city"
         ).first()
 
-        return (
-            address.coordinates()
-            if address
-            else None
-        )
+        if not address:
+            return None
+
+        destination_lat, destination_lng = address.coordinates()
+
+        return {
+            "lat": destination_lat,
+            "lng": destination_lng,
+            "state_id": address.city.state_id,
+            "city_id": address.city_id,
+        }
 
     state_id = data.get("state_id")
     city_id = data.get("city_id")
@@ -895,22 +920,29 @@ def _get_cart_preview_destination(data, user):
     except (TypeError, ValueError):
         return None
 
-    return (
-        (city.lat, city.lng)
-        if city
-        else None
-    )
+    if not city:
+        return None
+
+    return {
+        "lat": city.lat,
+        "lng": city.lng,
+        "state_id": city.state_id,
+        "city_id": city.id,
+    }
 
 
 def _build_cart_logistics_option(
     provider,
     products_total,
     destination,
+    weight_kg,
 ):
     base = {
         "logistics_id": str(provider.id),
-        "name": provider.name,
+        "name": provider.display_title,
+        "title": provider.display_title,
         "available": True,
+        "suggested": False,
         "mode": "",
         "display": "",
         "shipping_cost_toman": None,
@@ -932,6 +964,45 @@ def _build_cart_logistics_option(
 
     base["mode"] = mode
 
+    state_id = destination["state_id"] if destination else None
+    city_id = destination["city_id"] if destination else None
+
+    place_status = location_status(provider, state_id, city_id)
+
+    if place_status == NEEDS_ADDRESS:
+
+        return {
+            **base,
+            "available": False,
+            "display": "با انتخاب آدرس",
+            "message": (
+                "برای مشاهده این روش ارسال، ابتدا آدرس تحویل را انتخاب کنید."
+            ),
+        }
+
+    if place_status != MATCH:
+
+        return {
+            **base,
+            "available": False,
+            "display": "در دسترس نیست",
+            "message": (
+                "این روش ارسال برای آدرس انتخاب‌شده در دسترس نیست."
+            ),
+        }
+
+    if weight_status(provider, weight_kg) != MATCH:
+
+        # Weight details are intentionally not exposed to the customer.
+        return {
+            **base,
+            "available": False,
+            "display": "در دسترس نیست",
+            "message": (
+                "این روش ارسال برای سفارش شما در دسترس نیست."
+            ),
+        }
+
     if mode == "free":
 
         return {
@@ -940,7 +1011,7 @@ def _build_cart_logistics_option(
             "shipping_cost_toman": 0,
             "payable_total_toman": products_total,
             "message": (
-                f"ارسال سفارش از طریق {provider.name} رایگان است."
+                f"ارسال سفارش از طریق {provider.display_title} رایگان است."
             ),
         }
 
@@ -952,15 +1023,15 @@ def _build_cart_logistics_option(
             "shipping_cost_toman": 0,
             "payable_total_toman": products_total,
             "message": (
-                f"هزینه ارسال {provider.name} هنگام تحویل دریافت می‌شود "
+                f"هزینه ارسال {provider.display_title} هنگام تحویل دریافت می‌شود "
                 "و در مبلغ پرداخت آنلاین نیست."
             ),
         }
 
     if (
         not destination
-        or destination[0] is None
-        or destination[1] is None
+        or destination["lat"] is None
+        or destination["lng"] is None
     ):
 
         return {
@@ -973,8 +1044,8 @@ def _build_cart_logistics_option(
 
     try:
         result = provider.calculate_cost(
-            destination[0],
-            destination[1],
+            destination["lat"],
+            destination["lng"],
         )
 
         shipping_cost = int(
@@ -999,7 +1070,7 @@ def _build_cart_logistics_option(
         "shipping_cost_toman": shipping_cost,
         "payable_total_toman": products_total + shipping_cost,
         "message": (
-            f"هزینه ارسال {provider.name} بر اساس آدرس مقصد محاسبه شد."
+            f"هزینه ارسال {provider.display_title} بر اساس آدرس مقصد محاسبه شد."
         ),
     }
 
@@ -1041,6 +1112,8 @@ def cart_shipping_preview(request):
             request.user,
         )
 
+        weight_kg = cart.get_total_weight_kg()
+
         providers = list(
             Logistics.objects.filter(
                 is_active=True
@@ -1052,9 +1125,32 @@ def cart_shipping_preview(request):
                 provider,
                 products_total,
                 destination,
+                weight_kg,
             )
             for provider in providers
         ]
+
+        eligible_ids = [
+            option["logistics_id"]
+            for option in options
+            if option["available"]
+        ]
+
+        suggested_provider = choose_default_logistics(
+            providers,
+            eligible_ids,
+        )
+
+        suggested_id = (
+            str(suggested_provider.id)
+            if suggested_provider
+            else ""
+        )
+
+        for option in options:
+            option["suggested"] = (
+                option["logistics_id"] == suggested_id
+            )
 
         selected_id = str(
             data.get("logistics_id") or ""
@@ -1108,6 +1204,7 @@ def cart_shipping_preview(request):
         return JsonResponse({
             "success": True,
             "provider_name": provider_name,
+            "suggested_logistics_id": suggested_id,
             "mode": mode,
             "products_total_toman": products_total,
             "products_total_before_discount_toman": products_total_before_discount,

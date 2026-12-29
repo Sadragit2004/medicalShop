@@ -1,4 +1,7 @@
+from decimal import Decimal
+
 from django.db import models
+from django.core.validators import MinValueValidator
 from django.utils.text import slugify
 from django.urls import reverse
 from apps.user.models.user import CustomUser
@@ -153,6 +156,14 @@ class Product(BaseModel):
         help_text='کلمه‌ای که به جای «عدد» در صفحه محصول نمایش داده می‌شود؛ مثلاً: عدد، قرص، شیشه، دانه. اگر خالی باشد «عدد» نمایش داده می‌شود.',
     )
     stock = models.PositiveIntegerField(verbose_name="موجودی", default=0)
+    weight_grams = models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        default=0,
+        validators=[MinValueValidator(Decimal("0"))],
+        verbose_name="وزن هر عدد (گرم)",
+        help_text="وزن یک عدد از محصول به گرم؛ برای محاسبه خودکار روش ارسال استفاده می‌شود. مثال: هر سرنگ ۱۰ گرم.",
+    )
     shortDescription = models.TextField(
         verbose_name="توضیح کوتاه",
         max_length=500,

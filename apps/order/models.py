@@ -4,6 +4,8 @@ import uuid
 
 import jdatetime
 import utils
+from django.core.exceptions import ValidationError
+from django.core.validators import MinValueValidator
 from django.db import models
 from django.utils import timezone
 
@@ -83,7 +85,49 @@ class Logistics(models.Model):
     """A shipping company/carrier such as Chapar, Tipax or Post."""
 
     name = models.CharField(max_length=150, verbose_name="شرکت حمل‌ونقل")
+    title = models.CharField(
+        max_length=200,
+        blank=True,
+        verbose_name="عنوان نمایشی",
+        help_text="اگر خالی باشد، برای لجستیک شهری یا استانی به‌صورت خودکار «حمل و نقل مخصوص ...» تنظیم می‌شود و مدیر می‌تواند آن را تغییر دهد.",
+    )
     description = models.TextField(blank=True, null=True, verbose_name="توضیحات")
+
+    # Optional service area: both empty means the carrier serves every destination.
+    state = models.ForeignKey(
+        State,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="logistics",
+        verbose_name="استان (اختیاری)",
+    )
+    city = models.ForeignKey(
+        City,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="logistics",
+        verbose_name="شهر (اختیاری)",
+    )
+
+    # Weight range of the whole order in kilograms; empty bound means unlimited.
+    min_weight_kg = models.DecimalField(
+        max_digits=8,
+        decimal_places=2,
+        null=True,
+        blank=True,
+        validators=[MinValueValidator(Decimal("0"))],
+        verbose_name="حداقل وزن سفارش (کیلوگرم)",
+    )
+    max_weight_kg = models.DecimalField(
+        max_digits=8,
+        decimal_places=2,
+        null=True,
+        blank=True,
+        validators=[MinValueValidator(Decimal("0"))],
+        verbose_name="حداکثر وزن سفارش (کیلوگرم)",
+    )
 
     # Each carrier independently declares which customer-facing methods it supports.
     supports_free = models.BooleanField(default=False, verbose_name="پشتیبانی از ارسال رایگان")
@@ -108,6 +152,104 @@ class Logistics(models.Model):
 
     def __str__(self):
         return self.name
+
+    @staticmethod
+    def _build_auto_title(state_id, city_id):
+        if city_id:
+            city_name = (
+                City.objects.filter(pk=city_id)
+                .values_list("name", flat=True)
+                .first()
+            )
+            if city_name:
+                return f"حمل و نقل مخصوص {city_name}"
+
+        if state_id:
+            state_name = (
+                State.objects.filter(pk=state_id)
+                .values_list("name", flat=True)
+                .first()
+            )
+            if state_name:
+                return f"حمل و نقل مخصوص {state_name}"
+
+        return ""
+
+    @property
+    def display_title(self):
+        return (self.title or "").strip() or self.name
+
+    def clean(self):
+        errors = {}
+
+        city_state_id = None
+        if self.city_id:
+            city_state_id = (
+                City.objects.filter(pk=self.city_id)
+                .values_list("state_id", flat=True)
+                .first()
+            )
+            if city_state_id and not self.state_id:
+                self.state_id = city_state_id
+
+        if (
+            self.state_id
+            and city_state_id
+            and city_state_id != self.state_id
+        ):
+            errors["city"] = "شهر انتخاب‌شده متعلق به این استان نیست."
+
+        if (
+            self.min_weight_kg is not None
+            and self.max_weight_kg is not None
+            and self.min_weight_kg > self.max_weight_kg
+        ):
+            errors["max_weight_kg"] = (
+                "حداکثر وزن نباید کمتر از حداقل وزن باشد."
+            )
+
+        if errors:
+            raise ValidationError(errors)
+
+    def save(self, *args, **kwargs):
+        if self.city_id:
+            city_state_id = (
+                City.objects.filter(pk=self.city_id)
+                .values_list("state_id", flat=True)
+                .first()
+            )
+            if city_state_id:
+                self.state_id = city_state_id
+
+        old = None
+        if self.pk:
+            old = (
+                Logistics.objects.filter(pk=self.pk)
+                .values("title", "state_id", "city_id")
+                .first()
+            )
+
+        manual_title = (self.title or "").strip()
+        new_auto_title = self._build_auto_title(
+            self.state_id,
+            self.city_id,
+        )
+
+        if old:
+            old_auto_title = self._build_auto_title(
+                old["state_id"],
+                old["city_id"],
+            )
+            title_is_auto = bool(old_auto_title) and manual_title == old_auto_title
+
+            if not manual_title or title_is_auto:
+                self.title = new_auto_title
+            else:
+                self.title = manual_title
+        else:
+            self.title = manual_title or new_auto_title
+
+        super().save(*args, **kwargs)
 
     def supports_mode(self, mode):
         return {

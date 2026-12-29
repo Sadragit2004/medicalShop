@@ -468,6 +468,18 @@
                                     <div class="form-text"><i class="fas fa-info-circle me-1"></i>تعداد موجود در انبار</div>
                                 </div>
 
+                                <div class="col-md-6">
+                                    <label for="weight_grams" class="form-label fw-bold">وزن هر عدد (گرم)</label>
+                                    <input type="number"
+                                           class="form-control form-control-lg"
+                                           id="weight_grams"
+                                           name="weight_grams"
+                                           value="{{ product.weight_grams|default_if_none:0 }}"
+                                           min="0"
+                                           step="0.01">
+                                    <div class="form-text"><i class="fas fa-info-circle me-1"></i>برای انتخاب خودکار روش ارسال استفاده می‌شود؛ مثال: هر سرنگ ۱۰ گرم.</div>
+                                </div>
+
                                 <div class="col-12">
                                     <label for="shortDescription" class="form-label required fw-bold">توضیح کوتاه</label>
                                     <textarea class="form-control"

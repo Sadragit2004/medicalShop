@@ -6,6 +6,8 @@ from django.http import JsonResponse, HttpResponse
 from django.db.models import Q, Prefetch
 from django.views.decorators.http import require_POST
 from django.core.files.storage import default_storage
+from django.core.exceptions import ValidationError
+from decimal import Decimal, InvalidOperation
 import json
 import os
 import uuid
@@ -569,6 +571,23 @@ def product_list(request):
     })
 
 
+def _parse_weight_grams(raw_value, default=Decimal("0")):
+    """وزن هر عدد محصول (گرم) را به Decimal معتبر تبدیل می‌کند."""
+    text = str(raw_value if raw_value is not None else "").strip()
+    if not text:
+        return default
+
+    try:
+        value = Decimal(text)
+    except (InvalidOperation, ValueError):
+        raise ValidationError("وزن وارد شده معتبر نیست")
+
+    if value < 0:
+        raise ValidationError("وزن نمی‌تواند منفی باشد")
+
+    return value
+
+
 def product_create(request):
     """ایجاد محصول جدید"""
     categories = Category.objects.all()
@@ -604,6 +623,10 @@ def product_create(request):
                     description=request.POST.get('description'),
                     shortDescription=request.POST.get('shortDescription'),
                     stock=int(request.POST.get('stock', 0)),  # اضافه شد
+                    weight_grams=_parse_weight_grams(
+                        request.POST.get('weight_grams'),
+                        Decimal("0"),
+                    ),
                     isActive=request.POST.get('isActive') == 'on'
                 )
 
@@ -771,6 +794,10 @@ def product_update(request, product_id):
                 product.description = request.POST.get('description', product.description)
                 product.shortDescription = request.POST.get('shortDescription', product.shortDescription).strip()
                 product.stock = int(request.POST.get('stock', product.stock))
+                product.weight_grams = _parse_weight_grams(
+                    request.POST.get('weight_grams'),
+                    product.weight_grams,
+                )
                 product.isActive = request.POST.get('isActive') == 'on'
 
                 # مدیریت تصویر اصلی

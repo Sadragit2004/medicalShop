@@ -39,6 +39,10 @@ class LogisticsAdmin(admin.ModelAdmin):
 
     list_display = (
         "name",
+        "title",
+        "state",
+        "city",
+        "weight_range",
         "shipping_methods",
         "base_price",
         "price_per_km",
@@ -48,12 +52,16 @@ class LogisticsAdmin(admin.ModelAdmin):
 
     list_filter = (
         "is_active",
+        "state",
+        "city",
         "supports_free",
         "supports_cod",
         "supports_calculated",
     )
 
-    search_fields = ("name", "description")
+    search_fields = ("name", "title", "description", "state__name", "city__name")
+
+    autocomplete_fields = ("state", "city")
 
     readonly_fields = (
         "created_at",
@@ -64,8 +72,23 @@ class LogisticsAdmin(admin.ModelAdmin):
         ("اطلاعات شرکت حمل‌ونقل", {
             "fields": (
                 "name",
+                "title",
                 "description",
                 "is_active",
+            )
+        }),
+        ("محدوده جغرافیایی سرویس (اختیاری)", {
+            "description": "اگر استانی یا شهری انتخاب شود، این لجستیک فقط برای سفارش‌های همان منطقه پیشنهاد و قابل انتخاب می‌شود. خالی بودن هر دو یعنی در همه مناطق قابل استفاده است. در صورت انتخاب شهر، عنوان به‌صورت خودکار «حمل و نقل مخصوص ...» تنظیم می‌شود و قابل ویرایش است.",
+            "fields": (
+                "state",
+                "city",
+            )
+        }),
+        ("محدوده وزن سفارش (کیلوگرم، اختیاری)", {
+            "description": "وزن کل سفارش (مجموع وزن محصولات ضربدر تعداد) باید بین حداقل و حداکثر وزن باشد. خالی گذاشتن هر کدام یعنی بدون محدودیت از آن سمت.",
+            "fields": (
+                "min_weight_kg",
+                "max_weight_kg",
             )
         }),
         ("روش‌های ارسال قابل ارائه به مشتری", {
@@ -108,6 +131,24 @@ class LogisticsAdmin(admin.ModelAdmin):
         return "، ".join(methods) if methods else "بدون روش ارسال"
 
     shipping_methods.short_description = "روش‌های ارسال"
+
+    def weight_range(self, obj):
+        if obj.min_weight_kg is None and obj.max_weight_kg is None:
+            return "بدون محدودیت"
+
+        minimum = (
+            f"{obj.min_weight_kg:g}"
+            if obj.min_weight_kg is not None
+            else "بدون حداقل"
+        )
+        maximum = (
+            f"{obj.max_weight_kg:g}"
+            if obj.max_weight_kg is not None
+            else "بدون حداکثر"
+        )
+        return f"{minimum} تا {maximum} کیلوگرم"
+
+    weight_range.short_description = "محدوده وزن"
 
 
 class OrderAdminForm(forms.ModelForm):
